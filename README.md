@@ -116,6 +116,8 @@ Apply `202611140022_paddle_stack_auto_requeue.sql` after 021 to return all four 
 
 Apply `202612050050_paddle_stack_pick_players.sql` to add **Pick players** on a free court during open play. Owners and managers can drag or tap four waiting players into the lineup. Paddle Stack pairs those players and leaves everyone else in queue order. **Call next 4** still uses the regular rotation.
 
+Apply `202612050051_paddle_stack_queue_stats.sql` to show each waiting player’s last finished match, opponents, and series points on the staff board. Players earn one point per win in the current session.
+
 Apply `202611140023_cashier_walk_ins.sql` after 022 before deploying front desk access to **Court calendar**. The Front Desk Staff role is stored as `cashier` in `public.staff_members`. Front desk staff can record private walk-ins and open-play passes with cash on their open register shift or with a manually verified GCash reference. For online payment reviews and remaining balances, use **Reservations**. Court blocks, venue settings, inventory edits, and Booking Finance require a manager or owner.
 
 Apply `202611140024_account_roles.sql` after 023 for **Access** in the admin sidebar. Owners can assign Player, Front Desk Staff, Manager, and Owner. Managers can switch accounts between Player and Front Desk Staff. The account must confirm its email before receiving staff access. Switch an account to Player to remove staff permissions while preserving its bookings. Staff must close any open register shift first. If the project has only managers and no owner, use the Supabase Table Editor to set your confirmed staff account’s `public.staff_members.role` to `owner` once. The migration preserves existing roles.

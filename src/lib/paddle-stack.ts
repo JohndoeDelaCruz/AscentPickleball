@@ -18,6 +18,15 @@ export const stackSkillLabels = {
 export type StackSkill = keyof typeof stackSkillLabels;
 export type StackPlayer = { id: string; name: string; skill_level?: StackSkill };
 
+export type StackPlayerStats = {
+  series_points: number;
+  last_match: {
+    points_for: number;
+    points_against: number;
+    opponents: string[];
+  };
+};
+
 export type StackGame = {
   id: string;
   revision: number;
@@ -54,6 +63,7 @@ export type StackBoard = {
   score_court: number | null;
   checked_in: number;
   next_players?: string[];
+  player_stats?: Record<string, StackPlayerStats>;
   waiting: StackPlayer[];
   resting: StackPlayer[];
   courts: StackCourt[];

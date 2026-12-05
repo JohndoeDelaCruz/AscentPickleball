@@ -335,9 +335,43 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       await assert.rejects(() => pick(owner, choices, 2), /still waiting in this session/);
 
       const game = picked.courts[0].game!;
-      await call(staff, "paddle_stack_score", [session, game.id, 0, "finish"]);
+      assert.deepEqual(picked.player_stats, {});
+      await call(staff, "paddle_stack_score", [session, game.id, 0, "point_a"]);
+      await call(staff, "paddle_stack_score", [session, game.id, 1, "finish"]);
+      const firstStats = (await board()).player_stats!;
+      for (const player of queued) {
+        const position = game.players.indexOf(player.name);
+        if (position < 0) {
+          assert.equal(firstStats[player.id], undefined);
+        } else {
+          const won = position < 2;
+          assert.deepEqual(firstStats[player.id], {
+            series_points: won ? 1 : 0,
+            last_match: {
+              points_for: won ? 1 : 0, points_against: won ? 0 : 1,
+              opponents: won ? game.players.slice(2) : game.players.slice(0, 2),
+            },
+          });
+        }
+      }
+      assert.equal((await call<StackBoard>(customer, "get_paddle_stack", [session, null, true])).player_stats, undefined);
+      assert.equal((await call<StackBoard>("", "get_paddle_stack", [session])).player_stats, undefined);
+
       await pick(owner, choices, 2);
-      assert.deepEqual(new Set((await board()).courts[1].game!.players), new Set(game.players));
+      const rematch = (await board()).courts[1].game!;
+      assert.deepEqual(new Set(rematch.players), new Set(game.players));
+      await call(staff, "paddle_stack_score", [session, rematch.id, 0, "finish"]);
+      const afterTie = (await board()).player_stats!;
+      for (const player of queued.filter(({ id }) => choices.includes(id))) {
+        const onTeamA = rematch.players.indexOf(player.name) < 2;
+        assert.deepEqual(afterTie[player.id], {
+          series_points: firstStats[player.id].series_points,
+          last_match: {
+            points_for: 0, points_against: 0,
+            opponents: onTeamA ? rematch.players.slice(2) : rematch.players.slice(0, 2),
+          },
+        });
+      }
     });
   } finally {
     await db.close();

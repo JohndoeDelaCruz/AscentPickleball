@@ -198,6 +198,103 @@
   flex: 1 1 85px;
 }
 
+.queueNote {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.queueScroll {
+  max-block-size: clamp(15rem, 50svh, 28rem);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  scroll-padding-block: 6px;
+  padding: 4px;
+}
+
+.queueScroll:focus-visible {
+  outline-offset: -2px;
+}
+
+.queueScroll li {
+  align-items: flex-start;
+}
+
+.playerProfile {
+  display: grid;
+  flex: 1 1 13rem;
+  min-width: 0;
+  gap: 4px;
+}
+
+.playerIdentity,
+.lastMatch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.playerIdentity strong {
+  flex: initial;
+}
+
+.seriesPoints {
+  margin-inline-start: auto;
+  padding: 2px 7px;
+  border: 1px solid #d0dcc7;
+  border-radius: 999px;
+  background: #f6f8f1;
+  color: #365943;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.lastMatch {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.matchResult {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.matchResult[data-result="Won"] { color: #2b593c; }
+.matchResult[data-result="Lost"] { color: #9c3434; }
+
+.playerActions .removePlayer {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.removePlayer svg {
+  color: #9c3434;
+}
+
+.playerActions .removePlayer:hover:not(:disabled) {
+  background: #fff2ee;
+  border-color: #e5c6c1;
+}
+
+.checkoutActions {
+  justify-content: flex-end;
+}
+
+.checkoutActions .confirmCheckout {
+  color: white;
+  background: #9c3434;
+  border-color: #9c3434;
+}
+
+.checkoutActions .confirmCheckout:hover:not(:disabled) {
+  color: white;
+  background: #7d2929;
+}
+
 .nextPlayer {
   background: #edf2e3;
   border-radius: 8px;
