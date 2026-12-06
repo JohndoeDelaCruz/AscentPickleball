@@ -613,6 +613,12 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
         {!isClosed && <button className="button button-small" disabled={busy || liveGame} onClick={() => setConfirmClose(true)}>
           Close session
         </button>}
+        {isClosed && board.reopen_closed_at && (
+          <button type="button" className="button button-dark button-small" disabled={busy || state.connectionLost}
+            onClick={() => void run("paddle_stack_reopen", { p_closed_at: board.reopen_closed_at })}>
+            {busy ? "Reopening…" : "Reopen session"}
+          </button>
+        )}
       </div>
       <div id="staff-session-rankings" hidden={!showRankings}>
         {showRankings && <PaddleStackRankings rankings={board.rankings} final={isClosed} />}

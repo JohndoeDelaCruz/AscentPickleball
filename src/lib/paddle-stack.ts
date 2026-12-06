@@ -80,6 +80,7 @@ export type StackBoard = {
   status: "check_in" | "playing" | "ending" | "closed";
   score_court: number | null;
   checked_in: number;
+  reopen_closed_at?: string;
   next_players?: string[];
   player_stats?: Record<string, StackPlayerStats>;
   rankings?: StackRankings;

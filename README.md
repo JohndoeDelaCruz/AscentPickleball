@@ -122,6 +122,8 @@ Apply `202612060052_paddle_stack_drag_queue.sql` before deploying the queue cont
 
 Apply `202612060054_open_play_rankings.sql` before deploying session rankings. Staff can open **Rankings** for the selected Paddle Stack session. Signed-in players can follow **View rankings** from the active Open play session. Players qualify after three scored matches and are ranked by win rate, then wins, then point differential.
 
+Apply `202612060055_paddle_stack_reopen.sql` to let owners and managers reopen a closed Paddle Stack session before its scheduled end. The original queue and standings are restored. Assign a new scorekeeper link after reopening.
+
 ### Player Home and installation
 
 Apply `202612060053_player_profiles.sql` before deploying the player profile editor. Supabase stores each profile and its resized photo in an account-owned row, which is removed with the account. Existing customers can use Player Home without filling out a profile. Personal match history requires linking Paddle Stack results to player accounts.

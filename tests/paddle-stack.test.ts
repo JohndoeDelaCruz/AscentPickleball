@@ -503,6 +503,81 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       const nextSession = await call<string>(staff, "paddle_stack_open", [0, 24]);
       assert.deepEqual((await call<StackBoard>("", "get_paddle_stack", [nextSession])).rankings, { minimum_games: 3, players: [] });
     });
+
+    await t.test("only owners and managers can reopen a manually closed session before its scheduled end", async () => {
+      const manager = randomUUID(), owner = randomUUID();
+      await db.query("insert into auth.users(id, email) values ($1,'reopen-manager@example.test'), ($2,'reopen-owner@example.test')", [manager, owner]);
+      await db.query("insert into public.staff_members(user_id, role) values ($1,'manager'), ($2,'owner')", [manager, owner]);
+      const session = await call<string>(staff, "paddle_stack_open", [0, 24]);
+      const manage = (action: string, ...args: unknown[]) =>
+        call<string | null>(staff, "paddle_stack_manage", [session, action, ...args]);
+      const read = (user: string, key: string | null = null) =>
+        call<StackBoard | null>(user, "get_paddle_stack", [session, key, true]);
+      const reopen = (actor: string, closedAt: string) =>
+        call(actor, "paddle_stack_reopen", [session, closedAt]);
+
+      const queued = players.slice(0, 5).map(({ name }) => ({ id: randomUUID(), name }));
+      for (const player of queued) await manage("check_in", null, player.id, player.name);
+      await manage("call", 1, null, null, (await read(manager))?.next_players);
+      const game = (await read(manager))!.courts[0].game!;
+      const oldScorer = await manage("assign", 1);
+      assert.equal((await read("", oldScorer))?.score_court, 1);
+      await call(staff, "paddle_stack_score", [session, game.id, 0, "point_a"]);
+      await call(staff, "paddle_stack_score", [session, game.id, 1, "finish"]);
+      await manage("pause", null, queued[4].id);
+      const before = (await read(manager))!;
+      assert.equal(before.reopen_closed_at, undefined);
+
+      await manage("close");
+      const closed = (await read(manager))!;
+      const closedAt = closed.reopen_closed_at!;
+      assert.ok(closedAt);
+      assert.deepEqual(closed.waiting, []);
+      assert.equal((await read(staff))?.reopen_closed_at, undefined);
+      assert.equal((await read(customer))?.reopen_closed_at, undefined);
+      assert.equal((await read("", oldScorer))?.reopen_closed_at, undefined);
+      assert.equal((await read("", oldScorer))?.score_court, null);
+      await assert.rejects(() => reopen("", closedAt), /permission denied/);
+      await assert.rejects(() => reopen(customer, closedAt), /staff access/);
+      await assert.rejects(() => reopen(staff, closedAt), /Manager authorization/);
+
+      await reopen(manager, closedAt);
+      const reopened = (await read(manager))!;
+      assert.equal(reopened.status, "playing");
+      assert.equal(reopened.reopen_closed_at, undefined);
+      assert.deepEqual(reopened.waiting, before.waiting);
+      assert.deepEqual(reopened.resting, before.resting);
+      assert.deepEqual(reopened.next_players, before.next_players);
+      assert.deepEqual(reopened.rankings, before.rankings);
+      assert.deepEqual(reopened.results, before.results);
+      assert.equal((await read("", oldScorer))?.score_court, null);
+
+      const newScorer = await manage("assign", 1);
+      await reopen(owner, closedAt);
+      assert.equal((await read("", newScorer))?.score_court, 1);
+      await manage("close");
+      const nextClosedAt = (await read(owner))!.reopen_closed_at!;
+      assert.ok(nextClosedAt);
+      assert.notEqual(nextClosedAt, closedAt);
+      await assert.rejects(() => reopen(owner, closedAt), /session was closed again/);
+
+      await db.query("update public.venue_settings set schedule_config = $1", [JSON.stringify({ weekly: [], overrides: [] })]);
+      await assert.rejects(() => reopen(owner, nextClosedAt), /no longer on the schedule/);
+      assert.equal((await read(owner))?.status, "closed");
+      await db.query("update public.venue_settings set schedule_config = $1", [JSON.stringify(schedule)]);
+      await reopen(owner, nextClosedAt);
+      assert.equal((await read(owner))?.status, "playing");
+
+      await manage("close");
+      const lastClosedAt = (await read(owner))!.reopen_closed_at!;
+      await db.query("update private.paddle_stack_sessions set play_date = play_date - 7 where id = $1", [session]);
+      assert.equal((await read(owner))?.reopen_closed_at, undefined);
+      await assert.rejects(() => reopen(owner, lastClosedAt), /scheduled session has ended/);
+      await db.query("update private.paddle_stack_sessions set closed_at = null where id = $1", [session]);
+      assert.equal((await read(owner))?.status, "closed");
+      assert.equal((await read(owner))?.reopen_closed_at, undefined);
+      await assert.rejects(() => reopen(owner, lastClosedAt), /scheduled session has ended/);
+    });
   } finally {
     await db.close();
   }
