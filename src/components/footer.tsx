@@ -45,7 +45,10 @@ export function Footer({ signedIn, staff, year }: { signedIn: boolean; staff: bo
         <span>
           Made for the love of the game. <Starburst className="tiny-ball" />
         </span>
-        <Link href="/privacy">Privacy policy</Link>
+        <div className="footer-legal-links">
+          <Link href="/privacy">Privacy policy</Link>
+          <Link href="/terms">Terms of Service</Link>
+        </div>
       </div>
     </footer>
   );

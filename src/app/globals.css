@@ -560,6 +560,11 @@ img {
   font-size: 14px;
   color: #a3b49a;
 }
+.footer-legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
 .tiny-ball {
   display: inline-block;
   width: 18px;
@@ -2388,6 +2393,10 @@ dialog.modal[data-placement="right"] {
   font-size: 14px;
   color: var(--muted);
   line-height: 1.9;
+}
+.prose a {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
 }
 .membership-home {
   display: grid;

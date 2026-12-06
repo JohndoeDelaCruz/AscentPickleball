@@ -26,7 +26,10 @@ export const metadata: Metadata = {
   },
   description:
     "Your next great game starts here. Explore Ascent Pickleball’s two courts, find your time, and get your crew together.",
-  icons: { apple: "/pwa/icon-192.png" },
+  icons: {
+    icon: { url: "/icon.png", type: "image/png", sizes: "64x64" },
+    apple: "/pwa/icon-192.png",
+  },
 };
 
 export const viewport: Viewport = { themeColor: "#f4f5ed", viewportFit: "cover" };
