@@ -140,7 +140,13 @@ export default async function MyBookings() {
       {player && (
         <section className={`panel ${styles.matchRecord}`} aria-labelledby="customer-match-record">
           <h2 id="customer-match-record">Match record</h2>
-          <p>Personal match history will appear when Paddle Stack results are linked to your account.</p>
+          <dl className={styles.matchStats}>
+            <div><dt>Played</dt><dd>0</dd></div>
+            <div><dt>Wins</dt><dd>0</dd></div>
+            <div><dt>Losses</dt><dd>0</dd></div>
+            <div><dt>Win rate</dt><dd>0%</dd></div>
+          </dl>
+          <p>No matches linked to your account yet.</p>
         </section>
       )}
 
