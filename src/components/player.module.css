@@ -235,13 +235,13 @@
 }
 
 .membershipIcon {
-  display: grid;
-  flex: 0 0 15px;
-  place-items: center;
-  height: 15px;
-  border-radius: 50%;
-  background: #216cc1;
-  color: #fff;
+  flex: none;
+  color: #216cc1;
+  fill: currentColor;
+}
+
+.membershipIcon path + path {
+  stroke: #fff;
 }
 
 .identityMeta {

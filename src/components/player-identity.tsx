@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { CalendarDays, Check, Pencil, Plus } from "lucide-react";
+import { BadgeCheck, CalendarDays, Pencil } from "lucide-react";
 import { TIME_ZONE } from "@/lib/booking";
 import { membershipApplyPath, type membershipStatus } from "@/lib/membership-applications";
 import { playerAccountPath, playerHands, playerPhotoSettings, playerProfilePath, playerSkills, type PlayerProfile } from "@/lib/player";
@@ -35,7 +35,6 @@ export function PlayerIdentity({ name, joined, profile, membership, showEdit = f
   const joinedAt = new Date(joined);
   const isMember = membership === "Active";
   const canJoin = membership === null;
-  const MembershipIcon = isMember ? Check : Plus;
   const membershipHref = membership === "Awaiting payment" ? membershipApplyPath
     : canJoin ? "/membership"
     : membership === undefined ? playerAccountPath : `${playerAccountPath}#account-membership-heading`;
@@ -67,9 +66,7 @@ export function PlayerIdentity({ name, joined, profile, membership, showEdit = f
         <div className={styles.accountLine}>
           {accountLabel && <p className={styles.accountName}>@{accountLabel}</p>}
           <Link href={membershipHref} className={styles.membershipLink} data-active={isMember || undefined}>
-            {(isMember || canJoin) && (
-              <span className={styles.membershipIcon} aria-hidden="true"><MembershipIcon size={11} strokeWidth={3} /></span>
-            )}
+            {(isMember || canJoin) && <BadgeCheck className={styles.membershipIcon} size={15} aria-hidden="true" />}
             {membershipLabel}
           </Link>
         </div>
