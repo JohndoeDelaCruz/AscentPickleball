@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight, BadgeCheck, CalendarDays, Pencil } from "lucide-react";
 import { TIME_ZONE } from "@/lib/booking";
@@ -6,12 +7,13 @@ import styles from "./player.module.css";
 
 const joinedDate = new Intl.DateTimeFormat("en-PH", { month: "long", year: "numeric", timeZone: TIME_ZONE });
 
-export function PlayerIdentity({ name, joined, profile, member, showEdit = false }: {
+export function PlayerIdentity({ name, joined, profile, member, showEdit = false, avatarControl }: {
   name: unknown;
   joined: string;
   profile: PlayerProfile;
   member?: boolean;
   showEdit?: boolean;
+  avatarControl?: ReactNode;
 }) {
   const displayName = typeof name === "string" && name.trim() ? name.trim() : "Player";
   const initials = displayName.split(/\s+/).slice(0, 2)
@@ -24,9 +26,12 @@ export function PlayerIdentity({ name, joined, profile, member, showEdit = false
       <div className={styles.identity}>
         <div className={styles.cover} aria-hidden="true" />
         <div className={styles.identityActions}>
-          <span className={styles.avatar} aria-hidden="true">
-            {profile.avatar_data ? <img src={profile.avatar_data} alt="" width={78} height={78} /> : initials}
-          </span>
+          <div className={styles.avatarFrame}>
+            <span className={styles.avatar} aria-hidden="true">
+              {profile.avatar_data ? <img src={profile.avatar_data} alt="" width={78} height={78} /> : initials}
+            </span>
+            {avatarControl}
+          </div>
           {showEdit && (
             <Link href={`${playerProfilePath}#edit-player-profile`} className={styles.edit}>
               <Pencil size={15} aria-hidden="true" /> Edit profile
