@@ -5,18 +5,20 @@ import { ArrowRight, ArrowUpRight, BadgeCheck, CalendarDays, ChevronRight, Clock
 import { z } from "zod";
 import { CurrentMatches } from "@/components/current-matches";
 import { OffDutyCloseout } from "@/components/off-duty-closeout";
+import { PlayerIdentity } from "@/components/player-identity";
 import { addDays, formatDate, formatHour, localDate, money, TIME_ZONE } from "@/lib/booking";
 import { pickupDeadline, pickupOrderPath, pickupOrderSchema } from "@/lib/counter-orders";
 import { courtName } from "@/lib/courts";
 import { getCurrentMembership, getSession, getVenue } from "@/lib/data";
 import { membershipApplyPath, membershipStatus } from "@/lib/membership-applications";
 import { bookingPayments } from "@/lib/payment";
+import { getPlayerProfile } from "@/lib/player-data";
 import type { Shift } from "@/lib/pos";
 import { createClient } from "@/lib/supabase/server";
 import { bookingStatusLabel, type Booking } from "@/lib/types";
 import styles from "./my-bookings.module.css";
 
-export const metadata: Metadata = { title: "My bookings" };
+export const metadata: Metadata = { title: "Player Home", robots: { index: false, follow: false } };
 
 const bookingColumns = "id,court_id,booking_type,participant_count,booking_date,start_hour,duration,total_amount,payment_option,initial_payment_amount,paid_amount,status,hold_expires_at";
 type BookingSummary = Pick<Booking,
@@ -30,7 +32,7 @@ const deadlineClock = new Intl.DateTimeFormat("en-PH", {
 });
 
 export default async function MyBookings() {
-  const { user, offDuty } = await getSession();
+  const { user, staff, offDuty } = await getSession();
   if (!user) redirect("/login?next=/my-bookings");
 
   const db = await createClient();
@@ -52,6 +54,7 @@ export default async function MyBookings() {
     membership,
     { data: pickupRows },
     openShiftResult,
+    player,
   ] = await Promise.all([
     getVenue(),
     upcoming()
@@ -63,6 +66,7 @@ export default async function MyBookings() {
     getCurrentMembership(user.id),
     db.rpc("list_my_counter_orders"),
     offDuty ? db.rpc("pos_own_open_shift").maybeSingle() : null,
+    staff ? null : getPlayerProfile(user.id),
   ]);
 
   const bookings: BookingSummary[] = upcomingRows ?? [];
@@ -87,15 +91,20 @@ export default async function MyBookings() {
       : booking.court_id === null ? "Private court" : courtName(venue.courts, booking.court_id);
 
   return (
-    <main id="main" className={`container content-page ${styles.page}`}>
-      <header className={styles.heading}>
-        <h1>My bookings</h1>
-        {(bookings.length > 0 || bookingsError) && (
-          <Link href="/book" className="button button-dark button-small">
-            Book a court <ArrowUpRight size={16} aria-hidden="true" />
-          </Link>
-        )}
-      </header>
+    <main id="main" className={`container content-page ${styles.page}${player ? ` ${styles.playerHome}` : ""}`}>
+      {player ? (
+        <PlayerIdentity name={user.user_metadata?.full_name} joined={user.created_at} profile={player.profile}
+          member={currentMembershipStatus === "Active"} showEdit />
+      ) : (
+        <header className={styles.heading}>
+          <h1>My bookings</h1>
+          {(bookings.length > 0 || bookingsError) && (
+            <Link href="/book" className="button button-dark button-small">
+              Book a court <ArrowUpRight size={16} aria-hidden="true" />
+            </Link>
+          )}
+        </header>
+      )}
       {offDuty && (
         <div className="notice" role="status">
           <span>Another front desk staff member is on duty today. If you’re covering the shift, ask a manager to update today’s assignment.</span>
@@ -120,13 +129,24 @@ export default async function MyBookings() {
         </section>
       )}
 
+      {player && (
+        <section className={`panel ${styles.matchRecord}`} aria-labelledby="customer-match-record">
+          <h2 id="customer-match-record">Match record</h2>
+          <p>Personal match history will appear when Paddle Stack results are linked to your account.</p>
+        </section>
+      )}
+
       <div className={styles.columns}>
         <section aria-labelledby="customer-upcoming">
           <header className={styles.sectionHeader}>
             <h2 id="customer-upcoming">{hasToday ? "Today and upcoming" : "Upcoming bookings"}</h2>
-            <Link href="/my-bookings/all" prefetch={false} className={styles.textLink}>
-              See all bookings <ArrowUpRight size={15} aria-hidden="true" />
-            </Link>
+            {player && (bookings.length > 0 || bookingsError) ? (
+              <Link href="/book" className="button button-small">Book a court <ArrowUpRight size={15} aria-hidden="true" /></Link>
+            ) : !player && (
+              <Link href="/my-bookings/all" prefetch={false} className={styles.textLink}>
+                See all bookings <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
+            )}
           </header>
           {bookingsError ? (
             <div className="error-message" role="alert">Upcoming bookings couldn’t be loaded. Please refresh and try again.</div>

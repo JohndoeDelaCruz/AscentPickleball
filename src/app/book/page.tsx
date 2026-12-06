@@ -22,7 +22,7 @@ export default async function BookPage({
     review?: string;
   }>;
 }) {
-  const [{ venue, ready, openPlayReady }, { user }, params] = await Promise.all(
+  const [{ venue, ready, openPlayReady }, { user, staff }, params] = await Promise.all(
     [getVenue(), getSession(), searchParams],
   );
   return (
@@ -33,6 +33,7 @@ export default async function BookPage({
         openPlayReady={openPlayReady}
         initialOpenPlay={params.play === "open"}
         signedIn={Boolean(user)}
+        syncPlayerMode={Boolean(user) && !staff}
         userName={user?.user_metadata?.full_name || ""}
         initialDate={params.date}
         initialSession={readInteger(params.session)}

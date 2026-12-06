@@ -1,0 +1,53 @@
+import Link from "next/link";
+import { ArrowUpRight, BadgeCheck, CalendarDays, Pencil } from "lucide-react";
+import { TIME_ZONE } from "@/lib/booking";
+import { playerHands, playerProfilePath, playerSkills, type PlayerProfile } from "@/lib/player";
+import styles from "./player.module.css";
+
+const joinedDate = new Intl.DateTimeFormat("en-PH", { month: "long", year: "numeric", timeZone: TIME_ZONE });
+
+export function PlayerIdentity({ name, joined, profile, member, showEdit = false }: {
+  name: unknown;
+  joined: string;
+  profile: PlayerProfile;
+  member?: boolean;
+  showEdit?: boolean;
+}) {
+  const displayName = typeof name === "string" && name.trim() ? name.trim() : "Player";
+  const initials = displayName.split(/\s+/).slice(0, 2)
+    .map((word) => Array.from(word)[0]).join("").toLocaleUpperCase();
+  const joinedAt = new Date(joined);
+
+  return (
+    <>
+      <div className={styles.identity}>
+        <div className={styles.cover} aria-hidden="true" />
+        <div className={styles.identityActions}>
+          <span className={styles.avatar} aria-hidden="true">
+            {profile.avatar_data ? <img src={profile.avatar_data} alt="" width={78} height={78} /> : initials}
+          </span>
+          {showEdit && (
+            <Link href={`${playerProfilePath}#edit-player-profile`} className={styles.edit}>
+              <Pencil size={15} aria-hidden="true" /> Edit profile
+            </Link>
+          )}
+        </div>
+        <div className={styles.name}>
+          <h1>{displayName}</h1>
+          <div className={styles.identityMeta}>
+            {profile.nickname && <span>{profile.nickname}</span>}
+            {profile.skill_level && <span className={styles.skill}>{playerSkills[profile.skill_level]}</span>}
+          </div>
+        </div>
+      </div>
+      <div className={styles.playerDetails}>
+        {profile.bio && <p className={styles.bio}>{profile.bio}</p>}
+        {profile.playing_hand && <p className={styles.muted}>{playerHands[profile.playing_hand]}</p>}
+        <div className={styles.accountMeta}>
+          {!Number.isNaN(joinedAt.getTime()) && <span><CalendarDays size={15} aria-hidden="true" /><time dateTime={joined}>Joined {joinedDate.format(joinedAt)}</time></span>}
+          {member && <Link href="/account#account-membership-heading"><BadgeCheck size={16} aria-hidden="true" /> Ascent member <ArrowUpRight size={13} aria-hidden="true" /></Link>}
+        </div>
+      </div>
+    </>
+  );
+}

@@ -6,9 +6,10 @@ import { ArrowUpRight } from "lucide-react";
 import { Brand } from "./brand";
 import { Starburst } from "./starburst";
 import { isWorkspacePath } from "@/lib/workspace";
-export function Footer({ staff, year }: { staff: boolean; year: number }) {
+import { isPlayerPath } from "@/lib/player";
+export function Footer({ signedIn, staff, year }: { signedIn: boolean; staff: boolean; year: number }) {
   const path = usePathname();
-  if (path === "/login" || (staff && isWorkspacePath(path))) return null;
+  if (path === "/login" || (staff && isWorkspacePath(path)) || (signedIn && !staff && isPlayerPath(path))) return null;
   return (
     <footer className="site-footer">
       <div className="container footer-top">

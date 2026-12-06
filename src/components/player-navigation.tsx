@@ -1,0 +1,37 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import { CalendarDays, House, UserRound, Users } from "lucide-react";
+import { isPlayerPath, playerBookingsPath, playerHomePath, playerOpenPlayPath, playerProfilePath } from "@/lib/player";
+import styles from "./player.module.css";
+
+const links = [
+  { label: "Home", href: playerHomePath, icon: House },
+  { label: "Bookings", href: playerBookingsPath, icon: CalendarDays },
+  { label: "Open play", href: playerOpenPlayPath, icon: Users },
+  { label: "Profile", href: playerProfilePath, icon: UserRound },
+] as const;
+
+export function PlayerNavigation() {
+  const path = usePathname();
+  const search = useSearchParams();
+  if (!isPlayerPath(path)) return null;
+
+  const active = path === playerHomePath ? playerHomePath
+    : path === "/account" || path === playerProfilePath ? playerProfilePath
+    : path === "/book" && search.get("play") === "open" ? playerOpenPlayPath
+    : playerBookingsPath;
+
+  return (
+    <nav className={styles.navigation} aria-label="Player navigation" data-player-nav>
+      <div className={styles.navigationInner}>
+        {links.map(({ label, href, icon: Icon }) => (
+          <Link key={href} href={href} aria-current={href === active ? "page" : undefined}>
+            <Icon size={19} aria-hidden="true" /><span>{label}</span>
+          </Link>
+        ))}
+      </div>
+    </nav>
+  );
+}

@@ -1,7 +1,10 @@
-import type { Metadata } from "next";
+import { Suspense } from "react";
+import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, DM_Sans } from "next/font/google";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
+import { PlayerNavigation } from "@/components/player-navigation";
+import { PwaProvider } from "@/components/pwa";
 import { getSession } from "@/lib/data";
 import "./globals.css";
 
@@ -23,7 +26,10 @@ export const metadata: Metadata = {
   },
   description:
     "Your next great game starts here. Explore Ascent Pickleball’s two courts, find your time, and get your crew together.",
+  icons: { apple: "/pwa/icon-192.png" },
 };
+
+export const viewport: Viewport = { themeColor: "#f4f5ed", viewportFit: "cover" };
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -34,9 +40,12 @@ export default async function RootLayout({
         <a href="#main" className="skip-link">
           Skip to content
         </a>
-        <Header signedIn={Boolean(user)} staff={staff} />
-        {children}
-        <Footer staff={staff} year={new Date().getFullYear()} />
+        <PwaProvider>
+          <Header signedIn={Boolean(user)} staff={staff} />
+          {children}
+          {user && !staff && <Suspense><PlayerNavigation /></Suspense>}
+          <Footer signedIn={Boolean(user)} staff={staff} year={new Date().getFullYear()} />
+        </PwaProvider>
       </body>
     </html>
   );

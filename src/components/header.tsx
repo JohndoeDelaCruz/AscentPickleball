@@ -7,6 +7,7 @@ import { ArrowUpRight, Menu, X, LogOut, UserRound } from "lucide-react";
 import { Brand } from "./brand";
 import { createClient } from "@/lib/supabase/client";
 import { isWorkspacePath } from "@/lib/workspace";
+import { isPlayerPath } from "@/lib/player";
 
 export function Header({
   signedIn,
@@ -23,7 +24,6 @@ export function Header({
   const pathname = usePathname();
   const isHome = pathname === "/";
   const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
-  const isCustomerOverview = signedIn && !staff && pathname === "/my-bookings";
 
   useEffect(() => {
     if (!isHome) return;
@@ -38,7 +38,7 @@ export function Header({
     };
   }, [isHome]);
 
-  if (pathname === "/login" || (staff && isWorkspacePath(pathname))) return null;
+  if (pathname === "/login" || (staff && isWorkspacePath(pathname)) || (signedIn && !staff && isPlayerPath(pathname))) return null;
   async function signOut() {
     await createClient().auth.signOut();
     setOpen(false);
@@ -91,32 +91,25 @@ export function Header({
                 href={staff ? "/staff" : signedIn ? "/my-bookings" : "/login"}
                 className="nav-account"
               >
-                {staff ? "Dashboard" : signedIn ? "My bookings" : "Log in"}
+                {staff ? "Dashboard" : signedIn ? "Player home" : "Log in"}
               </Link>
-              {!isCustomerOverview && (
-                <>
-                  <Link
-                    href="/book"
-                    className="button button-dark button-small nav-book-button"
-                  >
-                    Book a court <ArrowUpRight size={16} />
-                  </Link>
-                  <Link
-                    href={signedIn ? (staff ? "/staff" : "/book") : "/login"}
-                    className="button button-dark button-small nav-mobile-primary"
-                    onClick={() => setOpen(false)}
-                  >
-                    {signedIn ? (staff ? "Dashboard" : "Book a court") : "Log in / Sign up"}
-                    {signedIn && !staff && <ArrowUpRight size={16} aria-hidden="true" />}
-                  </Link>
-                </>
-              )}
+              <Link href="/book" className="button button-dark button-small nav-book-button">
+                Book a court <ArrowUpRight size={16} />
+              </Link>
+              <Link
+                href={signedIn ? (staff ? "/staff" : "/book") : "/login"}
+                className="button button-dark button-small nav-mobile-primary"
+                onClick={() => setOpen(false)}
+              >
+                {signedIn ? (staff ? "Dashboard" : "Book a court") : "Log in / Sign up"}
+                {signedIn && !staff && <ArrowUpRight size={16} aria-hidden="true" />}
+              </Link>
             </>
           )}
           {signedIn && (
             <Link
               href="/account"
-              className={`icon-button account-settings${isCustomerOverview ? " overview-account" : ""}`}
+              className="icon-button account-settings"
               aria-label="Account settings"
               title="Account settings"
             >
@@ -166,7 +159,7 @@ export function Header({
                   </Link>
                 ))}
                 <Link href="/my-bookings" onClick={() => setOpen(false)}>
-                  My bookings
+                  {signedIn && !staff ? "Player home" : "My bookings"}
                 </Link>
                 {staff && (
                   <Link href="/staff" onClick={() => setOpen(false)}>

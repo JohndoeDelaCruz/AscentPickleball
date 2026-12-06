@@ -13,7 +13,7 @@ import {
 import { bookingPayments } from "@/lib/payment";
 import { bookingStatusLabel, type Booking } from "@/lib/types";
 import { courtName } from "@/lib/courts";
-export const metadata: Metadata = { title: "All bookings" };
+export const metadata: Metadata = { title: "All bookings", robots: { index: false, follow: false } };
 
 const pageSize = 100;
 
@@ -50,7 +50,7 @@ export default async function AllBookings({
       <div className="page-heading">
         <Link href="/my-bookings" className="breadcrumb">
           <ArrowLeft size={13} aria-hidden="true" />
-          My bookings
+          Player home
         </Link>
         <h1>All bookings</h1>
       </div>

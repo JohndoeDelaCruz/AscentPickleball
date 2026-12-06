@@ -41,6 +41,18 @@ body {
 body > main {
   flex: 1;
 }
+html:has([data-player-nav]) {
+  scroll-padding-top: 12px;
+}
+body:has([data-player-nav]) {
+  --player-nav-space: 60px;
+  --player-paper: #fffef8;
+  padding-bottom: calc(var(--player-nav-space) + env(safe-area-inset-bottom, 0px));
+  background: #f4f5ed;
+}
+body:has([data-player-nav]) :is(.button, button.icon-button) {
+  border-radius: 999px;
+}
 .site-header,
 .site-footer {
   flex-shrink: 0;
