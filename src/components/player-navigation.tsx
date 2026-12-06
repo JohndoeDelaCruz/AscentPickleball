@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { CalendarDays, House, UserRound, Users } from "lucide-react";
 import { isPlayerBoardPath } from "@/lib/paddle-stack";
-import { isPlayerPath, playerBookingsPath, playerHomePath, playerOpenPlayPath, playerProfilePath } from "@/lib/player";
+import { isPlayerPath, playerAccountPath, playerBookingsPath, playerHomePath, playerOpenPlayPath, playerProfilePath } from "@/lib/player";
 import styles from "./player.module.css";
 
 const links = [
@@ -21,7 +21,7 @@ export function PlayerNavigation() {
   if (!isPlayerPath(path)) return null;
 
   const active = path === playerHomePath ? playerHomePath
-    : path === "/account" || path === playerProfilePath ? playerProfilePath
+    : path === playerAccountPath || path === playerProfilePath ? playerProfilePath
     : isPlayerBoardPath(path) || (path === "/book" && search.get("play") === "open") ? playerOpenPlayPath
     : playerBookingsPath;
   const activeIndex = links.findIndex(({ href }) => href === active);

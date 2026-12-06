@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition, type ChangeEvent, type FormEvent } from "react";
-import { Pencil, Plus } from "lucide-react";
+import Link from "next/link";
+import { Pencil, Plus, Settings } from "lucide-react";
 import { savePlayerProfile } from "@/app/profile/actions";
-import { playerHands, playerSkills, type PlayerProfile } from "@/lib/player";
+import { playerAccountPath, playerHands, playerSkills, type PlayerProfile } from "@/lib/player";
 import { PlayerIdentity } from "./player-identity";
 import styles from "./player.module.css";
 
@@ -96,6 +97,11 @@ export function PlayerProfileForm({ name, joined, member, profile, available }: 
   return (
     <form className={styles.profileEditor} method="post" onSubmit={submit}>
       <PlayerIdentity name={name} joined={joined} member={member} profile={{ ...profile, avatar_data: avatar }}
+        coverAction={
+          <Link href={playerAccountPath} className={styles.roundShortcut} aria-label="Account settings" title="Account settings">
+            <Settings size={20} aria-hidden="true" />
+          </Link>
+        }
         avatarControl={available && (
           <button type="button" className={styles.avatarButton} disabled={disabled}
             aria-label={avatar ? "Change profile photo" : "Add profile photo"}

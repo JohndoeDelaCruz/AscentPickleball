@@ -2494,9 +2494,6 @@ dialog.modal[data-placement="right"] {
 .membership-apply-page > .panel + .panel {
   margin-top: 20px;
 }
-.account-page > .membership-account-status {
-  margin-bottom: 20px;
-}
 .membership-apply-page .qr-image {
   max-width: min(230px, 100%);
 }
@@ -3397,9 +3394,6 @@ dialog.modal[data-placement="right"] {
 }
 .nav-mobile-primary {
   display: none;
-}
-.account-page {
-  max-width: 760px;
 }
 .account-link {
   margin-top: 12px;

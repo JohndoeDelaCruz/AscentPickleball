@@ -4,10 +4,11 @@ import { isPlayerBoardPath } from "./paddle-stack";
 export const playerHomePath = "/my-bookings";
 export const playerBookingsPath = "/my-bookings/all";
 export const playerProfilePath = "/profile";
+export const playerAccountPath = "/account";
 export const playerOpenPlayPath = "/book?play=open";
 
 export function isPlayerPath(path: string) {
-  return [playerHomePath, playerBookingsPath, playerProfilePath, "/book", "/account"].includes(path)
+  return [playerHomePath, playerBookingsPath, playerProfilePath, playerAccountPath, "/book"].includes(path)
     || path.startsWith("/booking/") || isPlayerBoardPath(path);
 }
 

@@ -8,13 +8,17 @@ import { ChangePasswordForm } from "@/components/change-password-form";
 import { DeleteOwnAccount } from "@/components/account-deletion";
 import { WorkspacePageHeading } from "@/components/workspace-page-heading";
 import { MembershipStatus } from "@/components/membership-status";
+import { playerProfilePath } from "@/lib/player";
+import { signOutPlayer } from "./actions";
+import { PlayerSignOutButton } from "./player-sign-out-button";
+import styles from "@/components/player.module.css";
 
 export const metadata: Metadata = {
   title: "Account settings",
   robots: { index: false, follow: false },
 };
 
-export default async function AccountPage() {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ signout?: string }> }) {
   const { user, staff, role } = await getSession();
   if (!user) redirect("/login?next=/account");
   const application = await getCurrentMembership(user.id);
@@ -33,15 +37,25 @@ export default async function AccountPage() {
       </div>
     </>
   );
+  const { signout } = await searchParams;
   return (
-    <main id="main" className="container content-page account-page">
-      <div className="page-heading">
-        <h1>Account settings</h1>
-        <p>{user.email}</p>
-        <Link className="text-link" href="/my-bookings">
-          <ArrowLeft size={17} /> Back to my bookings
+    <main id="main" className={`${styles.profilePage} ${styles.settingsPage}`}>
+      <header className={styles.settingsHeader}>
+        <Link href={playerProfilePath} className={styles.roundShortcut} aria-label="Back to profile" title="Back to profile">
+          <ArrowLeft size={20} aria-hidden="true" />
         </Link>
-      </div>
+        <h1>Account settings</h1>
+      </header>
+      <section className={styles.settingsAccount} aria-labelledby="signed-in-heading">
+        <div className={styles.settingsIdentity}>
+          <h2 id="signed-in-heading">Signed in as</h2>
+          <p>{user.email}</p>
+        </div>
+        <form action={signOutPlayer}>
+          {signout === "failed" && <p className="error-message" role="alert">We couldn’t sign you out. Please try again.</p>}
+          <PlayerSignOutButton />
+        </form>
+      </section>
       {application !== undefined && <MembershipStatus application={application} account />}
       <ChangePasswordForm />
       <DeleteOwnAccount email={user.email} />

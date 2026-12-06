@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import sharp from "sharp";
 import { getSession } from "@/lib/data";
 import { playerHomePath, playerProfilePath, playerProfileSchema } from "@/lib/player";
@@ -46,10 +45,4 @@ export async function savePlayerProfile(formData: FormData): Promise<{ error?: s
   revalidatePath(playerHomePath);
   revalidatePath(playerProfilePath);
   return {};
-}
-
-export async function signOutPlayer() {
-  const db = await createClient();
-  const { error } = await db.auth.signOut({ scope: "local" });
-  redirect(error ? `${playerProfilePath}?signout=failed` : "/login");
 }
