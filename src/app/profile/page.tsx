@@ -22,7 +22,7 @@ export default async function PlayerProfilePage() {
     <main id="main" className={styles.profilePage}>
       <PlayerProfileForm name={typeof name === "string" ? name : undefined} joined={user.created_at}
         profile={profile} available={available} coverAvailable={coverAvailable}
-        member={Boolean(membership && membershipStatus(membership) === "Active")} />
+        membership={membership && membershipStatus(membership)} />
     </main>
   );
 }

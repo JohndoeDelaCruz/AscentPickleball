@@ -77,7 +77,7 @@ export default async function MyBookings() {
   const paymentDue = paymentDay === today ? "today"
     : paymentDay === addDays(today, 1) ? "tomorrow"
       : paymentDay ? formatDate(paymentDay, { month: "short", day: "numeric" }) : "";
-  const currentMembershipStatus = membership ? membershipStatus(membership, today) : null;
+  const currentMembershipStatus = membership && membershipStatus(membership, today);
   const pickup = z.array(pickupOrderSchema).safeParse(pickupRows).data
     ?.filter((order) => order.status === "pending" && Date.parse(order.expires_at) > now.getTime())
     .sort((a, b) => Date.parse(a.expires_at) - Date.parse(b.expires_at))[0];
@@ -94,7 +94,7 @@ export default async function MyBookings() {
     <main id="main" className={`container content-page ${styles.page}${player ? ` ${styles.playerHome}` : ""}`}>
       {player ? (
         <PlayerIdentity name={user.user_metadata?.full_name} joined={user.created_at} profile={player.profile}
-          member={currentMembershipStatus === "Active"} showEdit
+          membership={currentMembershipStatus} showEdit
           coverAction={
             <Link href="/order" prefetch={false} className={styles.pickupShortcut} aria-label="My pickup orders">
               <span className={styles.pickupShortcutLabel} aria-hidden="true">My pickup orders</span>
@@ -224,49 +224,53 @@ export default async function MyBookings() {
           )}
         </section>
 
-        <aside className={styles.sidebar} aria-label={pickup || !player ? "Membership and pickup orders" : "Membership"}>
-          <section className={`panel ${styles.sideCard}`} aria-labelledby="customer-membership">
-            <h2 id="customer-membership"><BadgeCheck size={18} aria-hidden="true" /> Membership</h2>
-            {membership && currentMembershipStatus && (
-              <>
-                <span className={styles.status}
-                  data-tone={currentMembershipStatus === "Active" ? "green" : membership.status === "approved" ? undefined : "amber"}>
-                  {currentMembershipStatus}
-                </span>
-                <p className={styles.itemName}>{membership.plan_name}</p>
-                {membership.status === "approved" && membership.expires_on && (
-                  <p>{currentMembershipStatus === "Expired" ? "Expired on" : "Expires on"} {formatDate(membership.expires_on)}</p>
+        {(!player || pickup) && (
+          <aside className={styles.sidebar} aria-label={player ? "Pickup orders" : "Membership and pickup orders"}>
+            {!player && (
+              <section className={`panel ${styles.sideCard}`} aria-labelledby="customer-membership">
+                <h2 id="customer-membership"><BadgeCheck size={18} aria-hidden="true" /> Membership</h2>
+                {membership && currentMembershipStatus && (
+                  <>
+                    <span className={styles.status}
+                      data-tone={currentMembershipStatus === "Active" ? "green" : membership.status === "approved" ? undefined : "amber"}>
+                      {currentMembershipStatus}
+                    </span>
+                    <p className={styles.itemName}>{membership.plan_name}</p>
+                    {membership.status === "approved" && membership.expires_on && (
+                      <p>{currentMembershipStatus === "Expired" ? "Expired on" : "Expires on"} {formatDate(membership.expires_on)}</p>
+                    )}
+                  </>
                 )}
-              </>
+                {membership === undefined && <p>Membership status couldn’t be loaded.</p>}
+                {membership === null && <p>Explore member rates and benefits.</p>}
+                {currentMembershipStatus === "Awaiting payment" ? (
+                  <Link href={membershipApplyPath} className={styles.textLink}>
+                    Continue membership payment <ArrowRight size={15} aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <Link href={membership === null ? "/membership" : "/account#account-membership-heading"} className={styles.textLink}>
+                    {membership === null ? "View membership plans" : "View membership"} <ArrowUpRight size={15} aria-hidden="true" />
+                  </Link>
+                )}
+              </section>
             )}
-            {membership === undefined && <p>Membership status couldn’t be loaded.</p>}
-            {membership === null && <p>Explore member rates and benefits.</p>}
-            {currentMembershipStatus === "Awaiting payment" ? (
-              <Link href={membershipApplyPath} className={styles.textLink}>
-                Continue membership payment <ArrowRight size={15} aria-hidden="true" />
-              </Link>
-            ) : (
-              <Link href={membership === null ? "/membership" : "/account#account-membership-heading"} className={styles.textLink}>
-                {membership === null ? "View membership plans" : "View membership"} <ArrowUpRight size={15} aria-hidden="true" />
+            {pickup && (
+              <section className={`panel ${styles.sideCard}`} aria-labelledby="customer-pickup">
+                <h2 id="customer-pickup"><ShoppingBag size={18} aria-hidden="true" /> Pickup order</h2>
+                <p className={styles.itemName}>{pickup.quantity} × {pickup.product_name}</p>
+                <p>Pick up by {pickupDeadline(pickup.expires_at)}</p>
+                <Link href={pickupOrderPath(pickup.product_id, pickup.id)} prefetch={false} className={styles.textLink}>
+                  View pickup order <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              </section>
+            )}
+            {!player && (
+              <Link href="/order" prefetch={false} className={`${styles.textLink} ${styles.ordersLink}`}>
+                My pickup orders <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
             )}
-          </section>
-          {pickup && (
-            <section className={`panel ${styles.sideCard}`} aria-labelledby="customer-pickup">
-              <h2 id="customer-pickup"><ShoppingBag size={18} aria-hidden="true" /> Pickup order</h2>
-              <p className={styles.itemName}>{pickup.quantity} × {pickup.product_name}</p>
-              <p>Pick up by {pickupDeadline(pickup.expires_at)}</p>
-              <Link href={pickupOrderPath(pickup.product_id, pickup.id)} prefetch={false} className={styles.textLink}>
-                View pickup order <ArrowRight size={15} aria-hidden="true" />
-              </Link>
-            </section>
-          )}
-          {!player && (
-            <Link href="/order" prefetch={false} className={`${styles.textLink} ${styles.ordersLink}`}>
-              My pickup orders <ArrowUpRight size={15} aria-hidden="true" />
-            </Link>
-          )}
-        </aside>
+          </aside>
+        )}
       </div>
       <CurrentMatches />
     </main>

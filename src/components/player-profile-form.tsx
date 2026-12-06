@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type ChangeEvent, type ComponentProps, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, Pencil, Plus } from "lucide-react";
 import { savePlayerProfile } from "@/app/profile/actions";
@@ -43,10 +43,10 @@ async function preparePhoto(file: File, width: number, height: number): Promise<
   }
 }
 
-export function PlayerProfileForm({ name, joined, member, profile, available, coverAvailable }: {
+export function PlayerProfileForm({ name, joined, membership, profile, available, coverAvailable }: {
   name?: string;
   joined: string;
-  member: boolean;
+  membership: ComponentProps<typeof PlayerIdentity>["membership"];
   profile: PlayerProfile;
   available: boolean;
   coverAvailable: boolean;
@@ -114,7 +114,7 @@ export function PlayerProfileForm({ name, joined, member, profile, available, co
 
   return (
     <form className={styles.profileEditor} id="edit-player-profile" method="post" onSubmit={submit} onReset={cancel}>
-      <PlayerIdentity name={name} joined={joined} member={member}
+      <PlayerIdentity name={name} joined={joined} membership={membership}
         profile={{ ...profile, avatar_data: avatar, cover_data: cover }}
         coverAction={coverAvailable && (
           <button type="button" className={styles.coverEdit} disabled={disabled}

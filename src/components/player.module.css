@@ -186,10 +186,59 @@
   letter-spacing: -.045em;
 }
 
-.accountName {
+.accountLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
   margin: 2px 0 0;
+}
+
+.accountName {
+  min-width: 0;
+  margin: 0;
   color: var(--muted);
   font-size: 14px;
+}
+
+.membershipLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  max-width: 100%;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.membershipLink:hover {
+  background: #edf1e5;
+}
+
+.membershipLink[data-active] {
+  border-color: #b8d3f2;
+  background: #eef5fd;
+  color: #154e8b;
+}
+
+.membershipLink[data-active]:hover {
+  background: #e1edfc;
+}
+
+.membershipCheck {
+  display: grid;
+  flex: 0 0 15px;
+  place-items: center;
+  height: 15px;
+  border-radius: 50%;
+  background: #216cc1;
+  color: #fff;
 }
 
 .identityMeta {
@@ -218,28 +267,12 @@
 }
 
 .joined {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.joined,
-.memberLink {
   display: flex;
   align-items: center;
   gap: 5px;
-}
-
-.joined {
   margin-top: 5px;
-}
-
-.memberLink {
-  justify-self: start;
-  min-height: 44px;
-  color: var(--ink);
+  color: var(--muted);
   font-size: 13px;
-  font-weight: 700;
-  text-underline-offset: 3px;
 }
 
 .panel {
