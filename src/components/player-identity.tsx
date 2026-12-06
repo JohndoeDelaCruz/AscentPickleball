@@ -20,7 +20,6 @@ export function PlayerIdentity({ name, joined, profile, member, showEdit = false
   const initials = displayName.split(/\s+/).slice(0, 2)
     .map((word) => Array.from(word)[0]).join("").toLocaleUpperCase();
   const joinedAt = new Date(joined);
-  const hasDetails = profile.bio || profile.playing_hand;
 
   return (
     <>
@@ -45,12 +44,7 @@ export function PlayerIdentity({ name, joined, profile, member, showEdit = false
         </div>
         <div className={styles.name}>
           <h1>{displayName}</h1>
-          {hasDetails && (
-            <div className={styles.playerDetails}>
-              {profile.bio && <p className={styles.bio}>{profile.bio}</p>}
-              {profile.playing_hand && <p className={styles.muted}>{playerHands[profile.playing_hand]}</p>}
-            </div>
-          )}
+          {profile.bio && <p className={styles.bio}>{profile.bio}</p>}
           {!Number.isNaN(joinedAt.getTime()) && (
             <div className={styles.joined}>
               <CalendarDays size={15} aria-hidden="true" />
@@ -59,7 +53,8 @@ export function PlayerIdentity({ name, joined, profile, member, showEdit = false
           )}
           <div className={styles.identityMeta}>
             {profile.nickname && <span>{profile.nickname}</span>}
-            {profile.skill_level && <span className={styles.skill}>{playerSkills[profile.skill_level]}</span>}
+            {profile.skill_level && <span className={styles.identityBadge}>{playerSkills[profile.skill_level]}</span>}
+            {profile.playing_hand && <span className={styles.identityBadge}>{playerHands[profile.playing_hand]}</span>}
           </div>
         </div>
       </div>

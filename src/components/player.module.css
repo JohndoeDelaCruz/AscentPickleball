@@ -173,27 +173,18 @@
   font-size: 13px;
 }
 
-.skill {
+.identityBadge {
   border-radius: 5px;
   padding: 2px 7px;
   background: #eaf0e1;
   color: var(--ink);
 }
 
-.playerDetails {
-  display: grid;
-  gap: 4px;
-  margin-top: 6px;
+.bio {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
 }
 
-.playerDetails p {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.bio { white-space: pre-wrap; }
-
-.muted,
 .joined {
   color: var(--muted);
   font-size: 13px;
