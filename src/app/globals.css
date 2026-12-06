@@ -1394,6 +1394,47 @@ img {
   color: #626966;
   font-size: 14px;
 }
+.auth-social {
+  display: grid;
+  gap: 12px;
+}
+.auth-google {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1px solid #747775;
+  border-radius: 999px;
+  background: #fff;
+  color: #1f1f1f;
+  font: 500 14px/20px var(--font-google-button), Arial, sans-serif;
+  text-align: center;
+}
+.auth-google img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+.auth-google:hover:not(:disabled) {
+  background: #f7f8fb;
+}
+.auth-email-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #626966;
+  font-size: 13px;
+}
+.auth-email-divider::before,
+.auth-email-divider::after {
+  flex: 1;
+  height: 1px;
+  background: #daddd9;
+  content: "";
+}
 .auth-form .button {
   width: 100%;
   padding-block: 10px;

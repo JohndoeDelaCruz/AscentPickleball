@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff, UserRound } from "lucide-react";
@@ -15,11 +16,13 @@ export function AuthForm({
   next,
   recovery = false,
   initialError = "",
+  initialGoogleError = "",
   initialMessage = "",
 }: {
   next?: string;
   recovery?: boolean;
   initialError?: string;
+  initialGoogleError?: string;
   initialMessage?: string;
 }) {
   const [mode, setMode] = useState<"login" | "signup" | "forgot" | "reset">(
@@ -29,22 +32,56 @@ export function AuthForm({
   const [password, setPassword] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [name, setName] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [pendingMethod, setPendingMethod] = useState<"email" | "google" | null>(null);
   const [error, setError] = useState(initialError);
+  const [googleError, setGoogleError] = useState(initialGoogleError);
   const [message, setMessage] = useState(initialMessage);
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaRevision, setCaptchaRevision] = useState(0);
+  const busy = pendingMethod !== null;
+  const offersGoogle = mode === "login" || mode === "signup";
   const needsCaptcha = mode !== "reset";
   const router = useRouter();
   const safeNext = safeRedirect(next, "");
+
+  useEffect(() => {
+    function resume(event: PageTransitionEvent) {
+      if (event.persisted) setPendingMethod(null);
+    }
+    window.addEventListener("pageshow", resume);
+    return () => window.removeEventListener("pageshow", resume);
+  }, []);
+
+  async function continueWithGoogle() {
+    if (busy || !offersGoogle) return;
+    setPendingMethod("google");
+    setError("");
+    setMessage("");
+    setGoogleError("");
+    try {
+      const { error } = await createClient().auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: authCallbackUrl(window.location.origin, safeNext, "google"),
+          queryParams: { prompt: "select_account" },
+        },
+      });
+      if (error) throw error;
+    } catch {
+      setGoogleError("We couldn’t open Google sign-in. Try again or use your email.");
+      setPendingMethod(null);
+    }
+  }
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (busy) return;
+    setGoogleError("");
     if (needsCaptcha && !captchaTokenSchema.safeParse(captchaToken).success) {
       setError("Complete the security check before continuing.");
       return;
     }
-    setBusy(true);
+    setPendingMethod("email");
     setError("");
     setMessage("");
     try {
@@ -114,7 +151,7 @@ export function AuthForm({
         setCaptchaToken("");
         setCaptchaRevision((value) => value + 1);
       }
-      setBusy(false);
+      setPendingMethod(null);
     }
   }
   function changeMode(value: typeof mode) {
@@ -123,6 +160,7 @@ export function AuthForm({
     setCaptchaToken("");
     setCaptchaRevision((revision) => revision + 1);
     setError("");
+    setGoogleError("");
     setMessage("");
   }
   return (
@@ -163,6 +201,24 @@ export function AuthForm({
             </div>
           )}
         </div>
+        {offersGoogle && (
+          <div className="auth-social">
+            {googleError && <div className="error-message" role="alert">{googleError}</div>}
+            <button
+              type="button"
+              className="auth-google"
+              disabled={busy}
+              aria-busy={pendingMethod === "google" || undefined}
+              onClick={continueWithGoogle}
+            >
+              <Image src="/google-g.png" alt="" width={18} height={18} />
+              <span>
+                {pendingMethod === "google" ? "Opening Google…" : mode === "signup" ? "Sign up with Google" : "Sign in with Google"}
+              </span>
+            </button>
+            <div className="auth-email-divider">or use email</div>
+          </div>
+        )}
         <div className="auth-fields">
           {mode === "signup" && (
             <label className="field">
@@ -248,7 +304,7 @@ export function AuthForm({
           className="button button-dark"
           disabled={busy || (needsCaptcha && !captchaToken)}
         >
-          {busy
+          {pendingMethod === "email"
             ? "One moment…"
             : mode === "signup"
               ? "Create account"

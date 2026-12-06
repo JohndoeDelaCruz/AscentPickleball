@@ -43,6 +43,13 @@ After deploying the site with `/auth/confirm`, open **Authentication → Email T
 
 Send a fresh signup email and open it in a separate browser from the signup form. **Confirm and continue** verifies the email and signs the customer into the browser where they opened the link. A customer who started signup from a booking returns to that booking flow. Previously sent links still use the browser where signup started. If one has already verified the email, the customer can sign in with their email and password. [Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-templates)
 
+## Google sign-in and signup
+
+1. In **Google Auth Platform**, configure the consent screen for Ascent Pickleball, choose an **External** audience for customers, and use the basic identity scopes `openid`, `userinfo.email`, and `userinfo.profile`. [Google consent setup](https://developers.google.com/workspace/guides/configure-oauth-consent)
+2. In **Clients**, create a **Web application** OAuth client. Add `https://ascentpickleball.vercel.app` under **Authorized JavaScript origins**. Under **Authorized redirect URIs**, paste the Supabase callback URL shown in **Authentication → Sign In / Providers → Google**. For the existing project, it is `https://rmrzxyytjrckicbgerdj.supabase.co/auth/v1/callback`. [Supabase Google setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+3. Enable **Google** in Supabase and enter the Google Client ID and Client Secret there. In **URL Configuration**, set the Site URL to `https://ascentpickleball.vercel.app` and include `https://ascentpickleball.vercel.app/auth/callback` in Redirect URLs. [Supabase redirect configuration](https://supabase.com/docs/guides/auth/redirect-urls)
+4. Deploy the app and test with a new Google account and an existing Ascent account that uses the same verified email. Test from a booking page to confirm the customer returns to it. Supabase manages identity linking and Ascent continues to use the account’s saved access role. [Supabase Auth identities](https://supabase.com/docs/guides/auth/identities)
+
 ## Turnstile authentication protection
 
 The app includes Cloudflare Turnstile on sign-in, sign-up, password-reset requests, and the signed-in password-change form's current-password verification. It uses the public sitekey `0x4AAAAAAFnx7p5dsT8C-AVD` by default. To change it, set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in Vercel (Production and any applicable Preview environments), then redeploy. No secret key is stored in the app.
