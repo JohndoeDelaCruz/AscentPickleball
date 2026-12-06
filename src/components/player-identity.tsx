@@ -10,13 +10,12 @@ const joinedDate = new Intl.DateTimeFormat("en-PH", { month: "long", year: "nume
 
 type MembershipState = ReturnType<typeof membershipStatus>;
 const membershipLabels = {
-  Active: "Ascent member",
   Expired: "Membership expired",
   "Awaiting payment": "Continue membership payment",
   "Pending verification": "Membership under review",
   "Payment rejected": "Membership payment rejected",
   Refunded: "Membership refunded",
-} satisfies Record<MembershipState, string>;
+} satisfies Record<Exclude<MembershipState, "Active">, string>;
 
 export function PlayerIdentity({ name, joined, profile, membership, showEdit = false, avatarControl, coverAction }: {
   name: unknown;
@@ -35,10 +34,11 @@ export function PlayerIdentity({ name, joined, profile, membership, showEdit = f
   const joinedAt = new Date(joined);
   const isMember = membership === "Active";
   const canJoin = membership === null;
+  const membershipDetailsHref = `${playerAccountPath}#account-membership-heading`;
   const membershipHref = membership === "Awaiting payment" ? membershipApplyPath
     : canJoin ? "/membership"
-    : membership === undefined ? playerAccountPath : `${playerAccountPath}#account-membership-heading`;
-  const membershipLabel = membership ? membershipLabels[membership]
+    : membership === undefined ? playerAccountPath : membershipDetailsHref;
+  const membershipLabel = isMember ? null : membership ? membershipLabels[membership]
     : canJoin ? "Get membership" : "Membership status unavailable";
 
   return (
@@ -62,14 +62,26 @@ export function PlayerIdentity({ name, joined, profile, membership, showEdit = f
         )}
       </div>
       <div className={styles.name}>
-        <h1>{displayName}</h1>
-        <div className={styles.accountLine}>
-          {accountLabel && <p className={styles.accountName}>@{accountLabel}</p>}
-          <Link href={membershipHref} className={styles.membershipLink} data-active={isMember || undefined}>
-            {(isMember || canJoin) && <BadgeCheck className={styles.membershipIcon} size={15} aria-hidden="true" />}
-            {membershipLabel}
-          </Link>
+        <div className={styles.nameLine}>
+          <h1>{displayName}</h1>
+          {isMember && (
+            <Link href={membershipDetailsHref} className={styles.activeMembershipBadge}
+              aria-label="View active membership details" title="Active membership">
+              <BadgeCheck className={styles.membershipIcon} size={20} aria-hidden="true" />
+            </Link>
+          )}
         </div>
+        {(accountLabel || membershipLabel) && (
+          <div className={styles.accountLine}>
+            {accountLabel && <p className={styles.accountName}>@{accountLabel}</p>}
+            {membershipLabel && (
+              <Link href={membershipHref} className={styles.membershipLink}>
+                {canJoin && <BadgeCheck className={styles.membershipIcon} size={15} aria-hidden="true" />}
+                {membershipLabel}
+              </Link>
+            )}
+          </div>
+        )}
         {profile.bio && <p className={styles.bio}>{profile.bio}</p>}
         {!Number.isNaN(joinedAt.getTime()) && (
           <div className={styles.joined}>

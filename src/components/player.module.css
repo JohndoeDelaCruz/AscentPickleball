@@ -180,7 +180,14 @@
   overflow-wrap: anywhere;
 }
 
+.nameLine {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .name h1 {
+  min-width: 0;
   margin: 0;
   font: 750 clamp(1.65rem, 5vw, 2.15rem)/1.12 var(--font-body), Arial, sans-serif;
   letter-spacing: -.045em;
@@ -224,13 +231,15 @@
   background: #edf1e5;
 }
 
-.membershipLink[data-active] {
-  border-color: #b8d3f2;
-  background: #eef5fd;
-  color: #154e8b;
+.activeMembershipBadge {
+  display: grid;
+  flex: 0 0 28px;
+  min-height: 28px;
+  place-items: center;
+  border-radius: 50%;
 }
 
-.membershipLink[data-active]:hover {
+.activeMembershipBadge:hover {
   background: #e1edfc;
 }
 
