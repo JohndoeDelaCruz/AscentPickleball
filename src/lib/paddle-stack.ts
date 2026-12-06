@@ -81,6 +81,7 @@ export type StackBoard = {
   score_court: number | null;
   checked_in: number;
   reopen_closed_at?: string;
+  opening_shuffle_pending?: boolean;
   next_players?: string[];
   player_stats?: Record<string, StackPlayerStats>;
   rankings?: StackRankings;

@@ -8,6 +8,7 @@ export function Modal({
   closing = false,
   className,
   placement,
+  headerDetails,
 }: {
   title: string;
   onClose: () => void;
@@ -15,6 +16,7 @@ export function Modal({
   closing?: boolean;
   className?: string;
   placement?: "right";
+  headerDetails?: React.ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -56,7 +58,10 @@ export function Modal({
       aria-labelledby={titleId}
     >
       <div className="modal-header">
-        <h2 id={titleId}>{title}</h2>
+        <div>
+          <h2 id={titleId}>{title}</h2>
+          {headerDetails}
+        </div>
         <button
           type="button"
           className="icon-button"

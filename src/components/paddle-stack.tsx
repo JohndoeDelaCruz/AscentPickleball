@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent, type HTMLAttributes, type ReactNode } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { ArrowUpToLine, Copy, ExternalLink, GripVertical, ListOrdered, QrCode, Shuffle, Trash2, Trophy, UserPlus } from "lucide-react";
+import { ArrowUpToLine, Copy, ExternalLink, GripVertical, ListOrdered, QrCode, Trash2, Trophy, UserPlus } from "lucide-react";
 import { z } from "zod";
 import { formatDate, formatHour, isPastSlot } from "@/lib/booking";
 import { createClient } from "@/lib/supabase/client";
@@ -148,7 +148,7 @@ function BoardHeading({ board }: { board: StackBoard }) {
 function PlayerOrder({
   waiting,
   nextPlayers,
-  queueControl,
+  openingShufflePending,
   actions,
   playerStats,
   dropProps,
@@ -160,7 +160,7 @@ function PlayerOrder({
 }: {
   waiting: StackPlayer[];
   nextPlayers?: string[];
-  queueControl?: React.ReactNode;
+  openingShufflePending?: boolean;
   actions?: (player: StackPlayer) => React.ReactNode;
   playerStats?: StackBoard["player_stats"];
   dropProps?: HTMLAttributes<HTMLElement>;
@@ -170,7 +170,7 @@ function PlayerOrder({
   queueHint?: string;
   touchHint?: string;
 }) {
-  const next = new Set(nextPlayers ?? waiting.slice(0, 4).map((player) => player.id));
+  const next = new Set(openingShufflePending ? [] : nextPlayers ?? waiting.slice(0, 4).map((player) => player.id));
   const queue = (
     <ol className={styles.players}>
       {waiting.map((player, index) => (
@@ -188,11 +188,9 @@ function PlayerOrder({
   );
   return (
     <section className={`panel ${styles.panel}`} aria-label="Waiting queue" {...dropProps}>
-      <div className={styles.queueHeading}>
-        <h2><ListOrdered size={20} aria-hidden="true" /> Up next</h2>
-        {queueControl}
-      </div>
+      <h2><ListOrdered size={20} aria-hidden="true" /> Up next</h2>
       {actions && <p className={styles.queueNote}>{waiting.length} waiting{playerStats && " · 1 series point per win"}</p>}
+      {openingShufflePending && <p className={styles.queueNote}>The first call shuffles everyone waiting.</p>}
       {queueHint && <p className={`${styles.queueNote} ${styles.dragHint}`}>{queueHint}</p>}
       {touchHint && <p className={`${styles.queueNote} ${styles.touchHint}`}>{touchHint}</p>}
       {waiting.length ? (
@@ -683,7 +681,8 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
       {!isClosed && (
         <div className={styles.queues} ref={queueRef} data-queue-press={queueEnabled || undefined}>
           <span className="sr-only" role="status">{queueAnnouncement}</span>
-          <PlayerOrder waiting={board.waiting} nextPlayers={nextFour} playerStats={board.player_stats}
+          <PlayerOrder waiting={board.waiting} nextPlayers={nextFour} openingShufflePending={board.opening_shuffle_pending}
+            playerStats={board.player_stats}
             actions={(player) => playerActions(player, true)}
             dropProps={queueDropProps("waiting")} dropBefore={drop?.to === "waiting" ? drop.before : null}
             liftedPlayer={lifted?.id}
@@ -693,14 +692,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
               : "Drag the grip or hold a row to move a player between cards.") : undefined}
             touchHint={canCheckIn ? (canReorderQueue
               ? "Touch and hold a row to move it."
-              : "Touch and hold a row to move it between cards.") : undefined}
-            queueControl={canCheckIn && (
-              <button type="button" className="button button-small"
-                disabled={busy || state.connectionLost || board.waiting.length < 2}
-                onClick={() => void run("paddle_stack_shuffle", { p_expected: waitingIds })}>
-                <Shuffle size={16} aria-hidden="true" /> Shuffle queue
-              </button>
-            )} />
+              : "Touch and hold a row to move it between cards.") : undefined} />
           <section className={`panel ${styles.panel}`} aria-label="Sitting out" {...queueDropProps("resting")}>
             <h2>Sitting out</h2>
             {board.resting.length ? (
@@ -738,11 +730,23 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
         </section>
       )}
       {showRankings && (
-        <Modal title={isClosed ? "Final rankings" : "Session rankings"} placement="right" closing={rankingsClosing}
+        <Modal title="Session rankings" className={styles.rankingsPanel} placement="right" closing={rankingsClosing}
+          headerDetails={
+            <div className={styles.rankingsSession}>
+              <span>
+                <time dateTime={board.play_date}>{formatDate(board.play_date, { month: "short", day: "numeric" })}</time>
+                {" · "}{sessionHours(board)}
+              </span>
+              <span className={styles.rankingsStatus} data-status={state.connectionLost ? undefined : board.status}>
+                {state.connectionLost ? "Reconnecting" : isClosed ? "Final" : board.status === "playing" ? "Live"
+                  : board.status === "ending" ? "Finishing games" : "Check-in"}
+              </span>
+            </div>
+          }
           onClose={() => setShowRankings(null)}>
-          <div className={styles.rankingsPanelContent}>
-            {state.connectionLost && <p className="notice" role="status">Live updates are paused. Reconnecting…</p>}
-            <PaddleStackRankings rankings={board.rankings} final={isClosed} showHeading={false} />
+          <div className={styles.rankingsPanelContent} role="region" aria-label="Rankings details" tabIndex={0}>
+            {state.connectionLost && <p className="notice" role="status">Showing the last standings while the connection recovers.</p>}
+            <PaddleStackRankings rankings={board.rankings} final={isClosed} inPanel />
           </div>
         </Modal>
       )}
@@ -833,7 +837,8 @@ function LiveBoard({ session, scorer, scorerRequested, initialView }: {
           <div role="tabpanel" id="live-board-panel-queue" aria-labelledby="live-board-tab-queue"
             hidden={view !== "queue"} tabIndex={0}>
             {board.status === "check_in" || board.status === "playing" ? (
-              <PlayerOrder waiting={board.waiting} nextPlayers={board.next_players} />
+              <PlayerOrder waiting={board.waiting} nextPlayers={board.next_players}
+                openingShufflePending={board.opening_shuffle_pending} />
             ) : <p className="notice">The queue is closed for this session.</p>}
           </div>
         </>
