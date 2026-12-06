@@ -6,6 +6,7 @@ export const playerBookingsPath = "/my-bookings/all";
 export const playerProfilePath = "/profile";
 export const playerAccountPath = "/account";
 export const playerOpenPlayPath = "/book?play=open";
+export const playerNameMaxLength = 100;
 
 export function isPlayerPath(path: string) {
   return [playerHomePath, playerBookingsPath, playerProfilePath, playerAccountPath, "/book"].includes(path)
@@ -28,7 +29,7 @@ export const playerPhotoSettings = {
 const webpPhoto = /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/;
 
 export const playerProfileSchema = z.object({
-  nickname: z.string().trim().max(24),
+  nickname: z.string().trim().max(playerNameMaxLength),
   bio: z.string().trim().max(120),
   skill_level: z.enum(["beginner", "intermediate", "advanced"]).nullable(),
   playing_hand: z.enum(["left", "right"]).nullable(),

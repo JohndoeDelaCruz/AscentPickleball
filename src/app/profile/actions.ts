@@ -6,6 +6,10 @@ import { getSession } from "@/lib/data";
 import { playerHomePath, playerPhotoSettings, playerProfilePath, playerProfileSchema } from "@/lib/player";
 import { createClient } from "@/lib/supabase/server";
 
+const playerProfileUpdateSchema = playerProfileSchema.extend({
+  nickname: playerProfileSchema.shape.nickname.min(1),
+});
+
 async function resizePhoto(
   file: FormDataEntryValue | null,
   { label, width, height, maxUploadBytes, maxDataLength }: (typeof playerPhotoSettings)[keyof typeof playerPhotoSettings],
@@ -33,13 +37,15 @@ export async function savePlayerProfile(formData: FormData): Promise<{ error?: s
   const { user, staff } = await getSession();
   if (!user || staff) return { error: "Sign in with a player account to update your profile." };
 
-  const details = playerProfileSchema.safeParse({
-    nickname: formData.get("nickname"), bio: formData.get("bio"),
+  const enteredName = formData.get("nickname");
+  const details = playerProfileUpdateSchema.safeParse({
+    nickname: typeof enteredName === "string" ? enteredName.replace(/\s+/g, " ") : enteredName,
+    bio: formData.get("bio"),
     skill_level: formData.get("skill_level") || null,
     playing_hand: formData.get("playing_hand") || null,
     avatar_data: null,
   });
-  if (!details.success) return { error: "Check your nickname, bio, skill level, and playing hand." };
+  if (!details.success) return { error: "Check your name, bio, skill level, and playing hand." };
 
   const [photo, coverPhoto] = await Promise.all([
     resizePhoto(formData.get("photo"), playerPhotoSettings.avatar),

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition, type ChangeEvent, type Comp
 import { useRouter } from "next/navigation";
 import { Camera, Pencil, Plus } from "lucide-react";
 import { savePlayerProfile } from "@/app/profile/actions";
-import { playerHands, playerHomePath, playerPhotoSettings, playerSkills, type PlayerProfile } from "@/lib/player";
+import { playerHands, playerHomePath, playerNameMaxLength, playerPhotoSettings, playerSkills, type PlayerProfile } from "@/lib/player";
 import { PlayerIdentity } from "./player-identity";
 import { useToast } from "./toast";
 import styles from "./player.module.css";
@@ -160,7 +160,8 @@ export function PlayerProfileForm({ name, joined, membership, profile, available
                   onChange={(event) => updatePhotoChange("cover", event.target.checked ? null : undefined)} /> Use default cover
               </label>}
               <label className="field">
-                <span>Nickname</span><input name="nickname" defaultValue={profile.nickname} maxLength={24} autoComplete="nickname" />
+                <span>Name</span>
+                <input name="nickname" defaultValue={profile.nickname || name || ""} maxLength={playerNameMaxLength} autoComplete="name" required />
               </label>
               <label className="field">
                 <span>Bio</span><textarea name="bio" defaultValue={profile.bio} maxLength={120} rows={2} />
