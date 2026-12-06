@@ -20,6 +20,7 @@
 }
 
 .cover {
+  position: relative;
   display: flex;
   align-items: flex-start;
   justify-content: flex-end;
@@ -28,6 +29,24 @@
   padding: 12px;
   border-radius: 13px 13px 0 0;
   background: linear-gradient(90deg, #142f23ba, #17382b20), url('/ascent-courts-panorama.jpg') center 53% / cover, #18372a;
+}
+
+.coverPhoto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.cover > :not(.coverPhoto) {
+  position: relative;
+}
+
+.coverEdit {
+  margin-inline-end: auto;
 }
 
 .roundShortcut {

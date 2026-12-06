@@ -130,6 +130,8 @@ Apply `202612060056_paddle_stack_fair_rotation.sql` before deploying the updated
 
 Apply `202612060053_player_profiles.sql` before deploying the player profile editor. Supabase stores each profile and its resized photo in an account-owned row, which is removed with the account. Existing customers can use Player Home without filling out a profile. Personal match history requires linking Paddle Stack results to player accounts.
 
+Apply `202612060057_player_cover_photo.sql` to enable cover photos. Players can change or remove their cover in **Edit profile**. Player Home and Profile use the default court photo when a player hasn’t saved a cover.
+
 Customers can install Ascent from a supported browser’s menu. The installed app opens to `/my-bookings`. Bookings, availability, account data, and payments are fetched from the network.
 
 Apply `202611140023_cashier_walk_ins.sql` after 022 before deploying front desk access to **Court calendar**. The Front Desk Staff role is stored as `cashier` in `public.staff_members`. Front desk staff can record private walk-ins and open-play passes with cash on their open register shift or with a manually verified GCash reference. For online payment reviews and remaining balances, use **Reservations**. Court blocks, venue settings, inventory edits, and Booking Finance require a manager or owner.

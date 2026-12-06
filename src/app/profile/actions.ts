@@ -3,8 +3,31 @@
 import { revalidatePath } from "next/cache";
 import sharp from "sharp";
 import { getSession } from "@/lib/data";
-import { playerHomePath, playerProfilePath, playerProfileSchema } from "@/lib/player";
+import { playerHomePath, playerPhotoSettings, playerProfilePath, playerProfileSchema } from "@/lib/player";
 import { createClient } from "@/lib/supabase/server";
+
+async function resizePhoto(
+  file: FormDataEntryValue | null,
+  { label, width, height, maxUploadBytes, maxDataLength }: (typeof playerPhotoSettings)[keyof typeof playerPhotoSettings],
+): Promise<{ data?: string; error?: string }> {
+  if (!(file instanceof File) || file.size === 0) return {};
+  if (file.size > maxUploadBytes) return { error: `Choose a smaller ${label}.` };
+  try {
+    const source = sharp(await file.arrayBuffer(), { limitInputPixels: 4_194_304 });
+    const { format } = await source.metadata();
+    if (format !== "jpeg" && format !== "png" && format !== "webp") {
+      return { error: `Choose a JPEG, PNG, or WebP ${label}.` };
+    }
+    const cropped = source.rotate().resize(width, height, { fit: "cover" });
+    const encode = async (quality: number) =>
+      `data:image/webp;base64,${(await cropped.webp({ quality }).toBuffer()).toString("base64")}`;
+    let data = await encode(82);
+    if (data.length > maxDataLength) data = await encode(65);
+    return data.length <= maxDataLength ? { data } : { error: `Choose a smaller ${label}.` };
+  } catch {
+    return { error: `We couldn’t open that ${label}. Try another image.` };
+  }
+}
 
 export async function savePlayerProfile(formData: FormData): Promise<{ error?: string }> {
   const { user, staff } = await getSession();
@@ -18,28 +41,21 @@ export async function savePlayerProfile(formData: FormData): Promise<{ error?: s
   });
   if (!details.success) return { error: "Check your nickname, bio, skill level, and playing hand." };
 
-  const photo = formData.get("photo");
-  let avatar: string | null | undefined = formData.get("removePhoto") === "true" ? null : undefined;
-  if (photo instanceof File && photo.size > 0) {
-    if (photo.size > 400_000) return { error: "Choose a smaller profile photo." };
-    try {
-      const input = sharp(await photo.arrayBuffer(), { limitInputPixels: 4_194_304 });
-      const { format } = await input.metadata();
-      if (format !== "jpeg" && format !== "png" && format !== "webp") {
-        return { error: "Choose a JPEG, PNG, or WebP profile photo." };
-      }
-      const resized = await input.rotate().resize(256, 256, { fit: "cover" }).webp({ quality: 82 }).toBuffer();
-      avatar = `data:image/webp;base64,${resized.toString("base64")}`;
-    } catch {
-      return { error: "We couldn’t open that photo. Try another image." };
-    }
-  }
+  const [photo, coverPhoto] = await Promise.all([
+    resizePhoto(formData.get("photo"), playerPhotoSettings.avatar),
+    resizePhoto(formData.get("coverPhoto"), playerPhotoSettings.cover),
+  ]);
+  const photoError = photo.error ?? coverPhoto.error;
+  if (photoError) return { error: photoError };
+  const avatar = photo.data ?? (formData.get("removePhoto") === "true" ? null : undefined);
+  const cover = coverPhoto.data ?? (formData.get("removeCoverPhoto") === "true" ? null : undefined);
 
   const db = await createClient();
   const { nickname, bio, skill_level, playing_hand } = details.data;
   const { error } = await db.from("player_profiles").upsert({
     user_id: user.id, nickname, bio, skill_level, playing_hand,
     ...(avatar !== undefined ? { avatar_data: avatar } : {}),
+    ...(cover !== undefined ? { cover_data: cover } : {}),
   });
   if (error) return { error: "We couldn’t save your profile. Please try again." };
   revalidatePath(playerHomePath);

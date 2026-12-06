@@ -1991,16 +1991,24 @@ test("full database: atomic checkout, ledger integrity, permissions, booking dep
       await db.query("insert into auth.sessions select id,id from auth.users where id in ($1,$2,$3,$4)", [owner, manager, staff, customer]);
 
       const avatar = "data:image/webp;base64,dGVzdA==";
+      const cover = "data:image/webp;base64,Y292ZXI=";
       await assert.rejects(() => as(staff, () => db.query("insert into public.player_profiles(user_id) values($1)", [customer])), /row-level security/);
       await as(customer, () => db.query("insert into public.player_profiles(user_id,nickname,avatar_data) values($1,'Mika',$2)", [customer, avatar]));
+      await db.exec(await readFile("supabase/migrations/202612060057_player_cover_photo.sql", "utf8"));
+      assert.deepEqual((await as(customer, () => db.query("select avatar_data,cover_data from public.player_profiles"))).rows,
+        [{ avatar_data: avatar, cover_data: null }]);
       await assert.rejects(() => as("", () => db.query("select * from public.player_profiles"), "anon"), /permission denied/);
       assert.deepEqual((await as(manager, () => db.query("select * from public.player_profiles"))).rows, []);
-      assert.deepEqual((await as(manager, () => db.query("update public.player_profiles set nickname='Other' returning user_id"))).rows, []);
+      assert.deepEqual((await as(manager, () => db.query("update public.player_profiles set cover_data=$1 returning user_id", [cover]))).rows, []);
       await assert.rejects(() => as(customer, () => db.query("update public.player_profiles set avatar_data='https://example.test/photo.png'")), /check constraint/);
+      await assert.rejects(() => as(customer, () => db.query("update public.player_profiles set cover_data='https://example.test/cover.png'")), /check constraint/);
+      await assert.rejects(() => as(customer, () => db.query(
+        "update public.player_profiles set cover_data='data:image/webp;base64,' || repeat('A', 262144)")), /check constraint/);
+      await as(customer, () => db.query("update public.player_profiles set cover_data=$1", [cover]));
       await as(customer, () => db.query(`insert into public.player_profiles(user_id,bio) values($1,'Evening doubles')
         on conflict (user_id) do update set bio=excluded.bio`, [customer]));
-      assert.deepEqual((await as(customer, () => db.query("select nickname,bio,avatar_data from public.player_profiles"))).rows,
-        [{ nickname: "Mika", bio: "Evening doubles", avatar_data: avatar }]);
+      assert.deepEqual((await as(customer, () => db.query("select nickname,bio,avatar_data,cover_data from public.player_profiles"))).rows,
+        [{ nickname: "Mika", bio: "Evening doubles", avatar_data: avatar, cover_data: cover }]);
 
       const remove = async (actor: string, target = actor, role: string | null = null, confirmation = "DELETE", session = actor) => {
         await db.query("select set_config('request.jwt.claim.session_id',$1,false)", [session]);

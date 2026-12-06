@@ -6,12 +6,15 @@ import { createClient } from "./supabase/server";
 
 export const getPlayerProfile = cache(async (userId: string) => {
   const db = await createClient();
-  const { data, error } = await db.from("player_profiles")
-    .select("nickname,bio,skill_level,playing_hand,avatar_data").eq("user_id", userId).maybeSingle();
-  if (error) return { profile: emptyPlayerProfile, available: false };
-  if (!data) return { profile: emptyPlayerProfile, available: true };
+  const columns = "nickname,bio,skill_level,playing_hand,avatar_data";
+  const withCover = await db.from("player_profiles").select(`${columns},cover_data`).eq("user_id", userId).maybeSingle();
+  const coverAvailable = withCover.error?.code !== "42703";
+  const { data, error } = coverAvailable ? withCover
+    : await db.from("player_profiles").select(columns).eq("user_id", userId).maybeSingle();
+  if (error) return { profile: emptyPlayerProfile, available: false, coverAvailable: false };
+  if (!data) return { profile: emptyPlayerProfile, available: true, coverAvailable };
   const result = playerProfileSchema.safeParse(data);
   return result.success
-    ? { profile: result.data, available: true }
-    : { profile: emptyPlayerProfile, available: false };
+    ? { profile: result.data, available: true, coverAvailable }
+    : { profile: emptyPlayerProfile, available: false, coverAvailable: false };
 });

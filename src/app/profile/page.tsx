@@ -13,7 +13,7 @@ export default async function PlayerProfilePage() {
   if (!user) redirect("/login?next=/profile");
   if (staff) redirect("/account");
 
-  const [{ profile, available }, membership] = await Promise.all([
+  const [{ profile, available, coverAvailable }, membership] = await Promise.all([
     getPlayerProfile(user.id), getCurrentMembership(user.id),
   ]);
   const name = user.user_metadata?.full_name;
@@ -21,7 +21,8 @@ export default async function PlayerProfilePage() {
   return (
     <main id="main" className={styles.profilePage}>
       <PlayerProfileForm name={typeof name === "string" ? name : undefined} joined={user.created_at}
-        profile={profile} available={available} member={Boolean(membership && membershipStatus(membership) === "Active")} />
+        profile={profile} available={available} coverAvailable={coverAvailable}
+        member={Boolean(membership && membershipStatus(membership) === "Active")} />
     </main>
   );
 }

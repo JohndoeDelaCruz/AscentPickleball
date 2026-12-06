@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight, BadgeCheck, CalendarDays, Pencil } from "lucide-react";
 import { TIME_ZONE } from "@/lib/booking";
-import { playerHands, playerProfilePath, playerSkills, type PlayerProfile } from "@/lib/player";
+import { playerHands, playerPhotoSettings, playerProfilePath, playerSkills, type PlayerProfile } from "@/lib/player";
 import styles from "./player.module.css";
 
 const joinedDate = new Intl.DateTimeFormat("en-PH", { month: "long", year: "numeric", timeZone: TIME_ZONE });
@@ -25,7 +25,11 @@ export function PlayerIdentity({ name, joined, profile, member, showEdit = false
   return (
     <>
       <div className={styles.identity}>
-        <div className={styles.cover}>{coverAction}</div>
+        <div className={styles.cover}>
+          {profile.cover_data && <img className={styles.coverPhoto} src={profile.cover_data} alt=""
+            width={playerPhotoSettings.cover.width} height={playerPhotoSettings.cover.height} />}
+          {coverAction}
+        </div>
         <div className={styles.identityActions}>
           <div className={styles.avatarFrame}>
             <span className={styles.avatar} aria-hidden="true">

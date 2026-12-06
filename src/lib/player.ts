@@ -20,16 +20,24 @@ export const playerSkills = {
 
 export const playerHands = { left: "Left-handed", right: "Right-handed" } as const;
 
+export const playerPhotoSettings = {
+  avatar: { label: "profile photo", width: 256, height: 256, maxUploadBytes: 400_000, maxDataLength: 98_304 },
+  cover: { label: "cover photo", width: 960, height: 320, maxUploadBytes: 500_000, maxDataLength: 262_144 },
+} as const;
+
+const webpPhoto = /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/;
+
 export const playerProfileSchema = z.object({
   nickname: z.string().trim().max(24),
   bio: z.string().trim().max(120),
   skill_level: z.enum(["beginner", "intermediate", "advanced"]).nullable(),
   playing_hand: z.enum(["left", "right"]).nullable(),
-  avatar_data: z.string().max(98304).regex(/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/).nullable(),
+  avatar_data: z.string().max(playerPhotoSettings.avatar.maxDataLength).regex(webpPhoto).nullable(),
+  cover_data: z.string().max(playerPhotoSettings.cover.maxDataLength).regex(webpPhoto).nullable().default(null),
 });
 
 export type PlayerProfile = z.infer<typeof playerProfileSchema>;
 
 export const emptyPlayerProfile: PlayerProfile = {
-  nickname: "", bio: "", skill_level: null, playing_hand: null, avatar_data: null,
+  nickname: "", bio: "", skill_level: null, playing_hand: null, avatar_data: null, cover_data: null,
 };
