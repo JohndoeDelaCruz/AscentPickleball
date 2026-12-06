@@ -16,7 +16,9 @@ export function PlayerIdentity({ name, joined, profile, member, showEdit = false
   avatarControl?: ReactNode;
   coverAction?: ReactNode;
 }) {
-  const displayName = typeof name === "string" && name.trim() ? name.trim() : "Player";
+  const accountName = typeof name === "string" ? name.trim() : "";
+  const displayName = profile.nickname.trim() || accountName || "Player";
+  const accountLabel = accountName.toLowerCase().replace(/[^\p{L}\p{M}\p{N}_]/gu, "");
   const initials = displayName.split(/\s+/).slice(0, 2)
     .map((word) => Array.from(word)[0]).join("").toLocaleUpperCase();
   const joinedAt = new Date(joined);
@@ -44,6 +46,7 @@ export function PlayerIdentity({ name, joined, profile, member, showEdit = false
         </div>
         <div className={styles.name}>
           <h1>{displayName}</h1>
+          {accountLabel && <p className={styles.accountName}>@{accountLabel}</p>}
           {profile.bio && <p className={styles.bio}>{profile.bio}</p>}
           {!Number.isNaN(joinedAt.getTime()) && (
             <div className={styles.joined}>
@@ -52,7 +55,6 @@ export function PlayerIdentity({ name, joined, profile, member, showEdit = false
             </div>
           )}
           <div className={styles.identityMeta}>
-            {profile.nickname && <span>{profile.nickname}</span>}
             {profile.skill_level && <span className={styles.identityBadge}>{playerSkills[profile.skill_level]}</span>}
             {profile.playing_hand && <span className={styles.identityBadge}>{playerHands[profile.playing_hand]}</span>}
           </div>

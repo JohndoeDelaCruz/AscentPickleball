@@ -46,7 +46,32 @@
 }
 
 .coverEdit {
-  margin-inline-end: auto;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 48px;
+  height: 48px;
+  margin-inline: auto;
+  padding: 0;
+  border: 1px solid #ffffff80;
+  border-radius: 50%;
+  background: rgb(12 30 22 / 55%);
+  color: #fff;
+}
+
+.coverEditPlus {
+  position: absolute;
+  inset-block-start: 5px;
+  inset-inline-end: 5px;
+}
+
+.coverEdit:enabled:hover {
+  background: rgb(12 30 22 / 72%);
+}
+
+.coverEdit:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 
 .roundShortcut {
@@ -158,6 +183,12 @@
   margin: 0;
   font: 750 clamp(1.65rem, 5vw, 2.15rem)/1.12 var(--font-body), Arial, sans-serif;
   letter-spacing: -.045em;
+}
+
+.accountName {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 14px;
 }
 
 .identityMeta {
@@ -377,7 +408,7 @@
   border-radius: 999px;
   color: var(--muted);
   text-align: center;
-  font-size: 12px;
+  font-size: clamp(10px, 3.25vw, 12px);
   line-height: 1.2;
   text-decoration: none;
 }

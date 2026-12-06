@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition, type ChangeEvent, type FormEvent } from "react";
-import Link from "next/link";
-import { Camera, Pencil, Plus, Settings } from "lucide-react";
+import { Camera, Pencil, Plus } from "lucide-react";
 import { savePlayerProfile } from "@/app/profile/actions";
-import { playerAccountPath, playerHands, playerPhotoSettings, playerSkills, type PlayerProfile } from "@/lib/player";
+import { playerHands, playerPhotoSettings, playerSkills, type PlayerProfile } from "@/lib/player";
 import { PlayerIdentity } from "./player-identity";
 import styles from "./player.module.css";
 
@@ -111,18 +110,14 @@ export function PlayerProfileForm({ name, joined, member, profile, available, co
     <form className={styles.profileEditor} id="edit-player-profile" method="post" onSubmit={submit}>
       <PlayerIdentity name={name} joined={joined} member={member}
         profile={{ ...profile, avatar_data: avatar, cover_data: cover }}
-        coverAction={<>
-          {coverAvailable && (
-            <button type="button" className={`${styles.roundShortcut} ${styles.coverEdit}`} disabled={disabled}
-              aria-label={cover ? "Change cover photo" : "Add cover photo"}
-              onClick={() => coverInput.current?.click()}>
-              <Camera size={19} aria-hidden="true" />
-            </button>
-          )}
-          <Link href={playerAccountPath} className={styles.roundShortcut} aria-label="Account settings" title="Account settings">
-            <Settings size={20} aria-hidden="true" />
-          </Link>
-        </>}
+        coverAction={coverAvailable && (
+          <button type="button" className={styles.coverEdit} disabled={disabled}
+            aria-label={cover ? "Change cover photo" : "Add cover photo"}
+            onClick={() => coverInput.current?.click()}>
+            <Camera size={24} aria-hidden="true" />
+            <Plus className={styles.coverEditPlus} size={12} aria-hidden="true" />
+          </button>
+        )}
         avatarControl={available && (
           <button type="button" className={styles.avatarButton} disabled={disabled}
             aria-label={avatar ? "Change profile photo" : "Add profile photo"}
