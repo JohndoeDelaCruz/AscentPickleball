@@ -6,7 +6,6 @@ import { z } from "zod";
 import { CurrentMatches } from "@/components/current-matches";
 import { OffDutyCloseout } from "@/components/off-duty-closeout";
 import { PlayerIdentity } from "@/components/player-identity";
-import playerStyles from "@/components/player.module.css";
 import { addDays, formatDate, formatHour, localDate, money, TIME_ZONE } from "@/lib/booking";
 import { pickupDeadline, pickupOrderPath, pickupOrderSchema } from "@/lib/counter-orders";
 import { courtName } from "@/lib/courts";
@@ -97,9 +96,11 @@ export default async function MyBookings() {
         <PlayerIdentity name={user.user_metadata?.full_name} joined={user.created_at} profile={player.profile}
           member={currentMembershipStatus === "Active"} showEdit
           coverAction={
-            <Link href="/order" prefetch={false} className={playerStyles.roundShortcut}
-              aria-label="My pickup orders" title="My pickup orders">
-              <ShoppingBag size={19} aria-hidden="true" />
+            <Link href="/order" prefetch={false} className={styles.pickupShortcut} aria-label="My pickup orders">
+              <span className={styles.pickupShortcutLabel} aria-hidden="true">My pickup orders</span>
+              <span className={styles.pickupShortcutIcon} aria-hidden="true">
+                <ShoppingBag size={19} />
+              </span>
             </Link>
           } />
       ) : (

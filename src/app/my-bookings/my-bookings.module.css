@@ -24,6 +24,61 @@
   background: var(--player-paper, var(--white));
 }
 
+.pickupShortcut {
+  --pickup-icon-size: 44px;
+  --pickup-expanded-size: 11rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  inline-size: var(--pickup-expanded-size);
+  block-size: var(--pickup-icon-size);
+  max-inline-size: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--player-paper, var(--white));
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.pickupShortcutLabel {
+  flex: 1 0 max-content;
+  padding-inline-start: 14px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pickupShortcutIcon {
+  display: grid;
+  flex: 0 0 calc(var(--pickup-icon-size) - 2px);
+  place-items: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pickupShortcut {
+    --pickup-rest-size: var(--pickup-icon-size);
+    inline-size: var(--pickup-rest-size);
+    transition: inline-size 240ms ease-in-out;
+    animation: pickup-shortcut-intro 2600ms ease-in-out;
+  }
+
+  .pickupShortcut:focus-visible {
+    --pickup-rest-size: var(--pickup-expanded-size);
+  }
+
+  @media (hover: hover) {
+    .pickupShortcut:hover {
+      --pickup-rest-size: var(--pickup-expanded-size);
+    }
+  }
+
+  @keyframes pickup-shortcut-intro {
+    0%, 100% { inline-size: var(--pickup-rest-size); }
+    12%, 88% { inline-size: var(--pickup-expanded-size); }
+  }
+}
+
 .matchRecord {
   display: grid;
   gap: 6px;
