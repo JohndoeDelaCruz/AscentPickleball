@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { CalendarDays, Check, Pencil } from "lucide-react";
+import { CalendarDays, Check, Pencil, Plus } from "lucide-react";
 import { TIME_ZONE } from "@/lib/booking";
 import { membershipApplyPath, type membershipStatus } from "@/lib/membership-applications";
 import { playerAccountPath, playerHands, playerPhotoSettings, playerProfilePath, playerSkills, type PlayerProfile } from "@/lib/player";
@@ -34,11 +34,13 @@ export function PlayerIdentity({ name, joined, profile, membership, showEdit = f
     .map((word) => Array.from(word)[0]).join("").toLocaleUpperCase();
   const joinedAt = new Date(joined);
   const isMember = membership === "Active";
+  const canJoin = membership === null;
+  const MembershipIcon = isMember ? Check : Plus;
   const membershipHref = membership === "Awaiting payment" ? membershipApplyPath
-    : membership === null ? "/membership"
+    : canJoin ? "/membership"
     : membership === undefined ? playerAccountPath : `${playerAccountPath}#account-membership-heading`;
   const membershipLabel = membership ? membershipLabels[membership]
-    : membership === null ? "View membership plans" : "Membership status unavailable";
+    : canJoin ? "Get membership" : "Membership status unavailable";
 
   return (
     <div className={styles.identity}>
@@ -65,7 +67,9 @@ export function PlayerIdentity({ name, joined, profile, membership, showEdit = f
         <div className={styles.accountLine}>
           {accountLabel && <p className={styles.accountName}>@{accountLabel}</p>}
           <Link href={membershipHref} className={styles.membershipLink} data-active={isMember || undefined}>
-            {isMember && <span className={styles.membershipCheck} aria-hidden="true"><Check size={11} strokeWidth={3} /></span>}
+            {(isMember || canJoin) && (
+              <span className={styles.membershipIcon} aria-hidden="true"><MembershipIcon size={11} strokeWidth={3} /></span>
+            )}
             {membershipLabel}
           </Link>
         </div>
