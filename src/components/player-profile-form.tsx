@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition, type ChangeEvent, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { Camera, Pencil, Plus } from "lucide-react";
 import { savePlayerProfile } from "@/app/profile/actions";
-import { playerHands, playerPhotoSettings, playerSkills, type PlayerProfile } from "@/lib/player";
+import { playerHands, playerHomePath, playerPhotoSettings, playerSkills, type PlayerProfile } from "@/lib/player";
 import { PlayerIdentity } from "./player-identity";
+import { useToast } from "./toast";
 import styles from "./player.module.css";
 
 type PhotoDraft = { blob: Blob; preview: string };
@@ -49,15 +51,17 @@ export function PlayerProfileForm({ name, joined, member, profile, available, co
   available: boolean;
   coverAvailable: boolean;
 }) {
+  const router = useRouter();
+  const showToast = useToast();
   const photoInput = useRef<HTMLInputElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
   const [photos, setPhotos] = useState<Partial<Record<PhotoKind, PhotoDraft | null>>>({});
-  const [feedback, setFeedback] = useState<{ text: string; error?: boolean }>();
   const [preparingPhoto, startPreparingPhoto] = useTransition();
   const [pending, startTransition] = useTransition();
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
-  const disabled = !ready || pending || preparingPhoto || !available;
+  const busy = !ready || pending || preparingPhoto;
+  const disabled = busy || !available;
   const avatar = photos.avatar === null ? null : photos.avatar?.preview ?? profile.avatar_data;
   const cover = photos.cover === null ? null : photos.cover?.preview ?? profile.cover_data;
 
@@ -66,13 +70,12 @@ export function PlayerProfileForm({ name, joined, member, profile, available, co
     const file = input.files?.[0];
     input.value = "";
     if (!file || disabled) return;
-    setFeedback(undefined);
     startPreparingPhoto(async () => {
       const { width, height, label } = playerPhotoSettings[kind];
       const nextPhoto = await preparePhoto(file, width, height);
       if (!nextPhoto) {
         const photoLabel = kind === "avatar" ? "photo" : label;
-        setFeedback({ text: `We couldn’t open that ${photoLabel}. Try a JPEG, PNG, or WebP image.`, error: true });
+        showToast(`We couldn’t open that ${photoLabel}. Try a JPEG, PNG, or WebP image.`, "error");
         return;
       }
       setPhotos((current) => ({ ...current, [kind]: nextPhoto }));
@@ -81,7 +84,11 @@ export function PlayerProfileForm({ name, joined, member, profile, available, co
 
   function updatePhotoChange(kind: PhotoKind, value: null | undefined) {
     setPhotos((current) => ({ ...current, [kind]: value }));
-    setFeedback(undefined);
+  }
+
+  function cancel() {
+    setPhotos({});
+    router.replace(playerHomePath);
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -90,24 +97,23 @@ export function PlayerProfileForm({ name, joined, member, profile, available, co
     const fields = new FormData(event.currentTarget);
     if (photos.avatar) fields.set("photo", photos.avatar.blob, "profile-photo");
     if (photos.cover) fields.set("coverPhoto", photos.cover.blob, "cover-photo");
-    setFeedback(undefined);
     startTransition(async () => {
       try {
         const result = await savePlayerProfile(fields);
         if (result.error) {
-          setFeedback({ text: result.error, error: true });
+          showToast(result.error, "error");
           return;
         }
         setPhotos({});
-        setFeedback({ text: "Profile saved." });
+        showToast("Profile saved.");
       } catch {
-        setFeedback({ text: "We couldn’t save your profile. Please try again.", error: true });
+        showToast("We couldn’t save your profile. Please try again.", "error");
       }
     });
   }
 
   return (
-    <form className={styles.profileEditor} id="edit-player-profile" method="post" onSubmit={submit}>
+    <form className={styles.profileEditor} id="edit-player-profile" method="post" onSubmit={submit} onReset={cancel}>
       <PlayerIdentity name={name} joined={joined} member={member}
         profile={{ ...profile, avatar_data: avatar, cover_data: cover }}
         coverAction={coverAvailable && (
@@ -176,10 +182,16 @@ export function PlayerProfileForm({ name, joined, member, profile, available, co
                 </label>
               </div>
             </fieldset>
-            {feedback && <p className={feedback.error ? "error-message" : "success-message"} role={feedback.error ? "alert" : "status"}>{feedback.text}</p>}
-            <button type="submit" className="button button-dark button-small" disabled={disabled}>{pending ? "Saving…" : "Save profile"}</button>
           </div>
         ) : <p role="alert">Your player profile couldn’t load. Refresh to try again.</p>}
+        <div className={styles.editorActions}>
+          {available && (
+            <button type="submit" className="button button-dark button-small" disabled={disabled}>
+              {pending ? "Saving…" : "Save profile"}
+            </button>
+          )}
+          <button type="reset" className="button button-outline button-small" disabled={busy}>Cancel</button>
+        </div>
       </section>
     </form>
   );

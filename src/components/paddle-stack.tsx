@@ -26,6 +26,7 @@ import { PaddleStackRankings } from "./paddle-stack-rankings";
 import { useAnimatedModal } from "./use-animated-modal";
 import { useQueueLongPress } from "./use-queue-long-press";
 import { WorkspaceTabs } from "./workspace-tabs";
+import { useToast } from "./toast";
 import styles from "./paddle-stack.module.css";
 
 const sessionHours = (session: Pick<StackSession, "start_hour" | "end_hour">) =>
@@ -38,6 +39,7 @@ const sessionStatus: Record<StackBoard["status"], string> = {
 };
 
 function useStackBoard(session: string, staff = false, key: string | null = null) {
+  const showToast = useToast();
   const [board, setBoard] = useState<StackBoard | null>(null);
   const [loading, setLoading] = useState(true);
   const [connectionLost, setConnectionLost] = useState(false);
@@ -116,10 +118,13 @@ function useStackBoard(session: string, staff = false, key: string | null = null
     return result;
   }
 
-  const score = (game: StackGame, action: ScoreAction) =>
-    run("paddle_stack_score", {
+  const score = async (game: StackGame, action: ScoreAction) => {
+    const result = await run("paddle_stack_score", {
       p_game: game.id, p_revision: game.revision, p_action: action, p_key: key,
     });
+    if (result && action === "finish") showToast("Final score saved.");
+    return result;
+  };
   return { board, loading, connectionLost, busy, error, clearError: () => setError(""), run, score };
 }
 
@@ -340,6 +345,7 @@ export function PaddleStackStaff({
     if (selected >= 0) return selected;
     return Math.max(0, initialSessions.findIndex((slot) => !slot.closed_at && !isPastSlot(slot.play_date, slot.end_hour)));
   });
+  const showToast = useToast();
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState("");
   const slot = sessions[selection];
@@ -365,6 +371,7 @@ export function PaddleStackStaff({
       const id = z.uuid().parse(data);
       setSessions((current) => current.map((session, index) => index === selection ? { ...session, id } : session));
       select(selection, id);
+      showToast("Open-play check-in is open.");
     } catch (error) {
       setError(stackError(error, "The session couldn’t be opened. Try again."));
     } finally {
@@ -408,6 +415,7 @@ type QueueDrag = { player: StackPlayer; from: QueueState; expected: string[] };
 type QueueDrop = { to: QueueState; before: string | null };
 
 function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQueue: boolean }) {
+  const showToast = useToast();
   const state = useStackBoard(session, true);
   const { board, busy, run, score, clearError } = state;
   const [name, setName] = useState("");
@@ -419,16 +427,18 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
   const [confirmClose, setConfirmClose] = useState(false);
   const drag = useRef<QueueDrag | null>(null);
   const [drop, setDrop] = useState<QueueDrop | null>(null);
-  const [queueAnnouncement, setQueueAnnouncement] = useState("");
-  const manage = (action: string, args: Record<string, unknown> = {}) =>
-    run("paddle_stack_manage", { p_action: action, ...args });
+  async function manage(action: string, args: Record<string, unknown> = {}, confirmation?: string) {
+    const result = await run("paddle_stack_manage", { p_action: action, ...args });
+    if (result && confirmation) showToast(confirmation);
+    return result;
+  }
 
   async function checkIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     checkInId.current ??= crypto.randomUUID();
     if (await manage("check_in", {
       p_player: checkInId.current, p_name: name.trim(), ...(skill ? { p_skill: skill } : {}),
-    })) {
+    }, `${name.trim()} added to the queue.`)) {
       setName("");
       setSkill("");
       checkInId.current = null;
@@ -439,11 +449,10 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
   const queueEnabled = canCheckIn && !busy && !state.connectionLost;
   const waitingIds = board?.waiting.map((player) => player.id) ?? [];
   async function movePlayer({ player, from, expected }: QueueDrag, { to, before }: QueueDrop) {
-    setQueueAnnouncement("");
     if (await run("paddle_stack_move_player", {
       p_player: player.id, p_from: from, p_to: to, p_before: before, p_expected: expected,
     })) {
-      setQueueAnnouncement(`${player.name} ${to === "resting" ? "is sitting out." : "was moved in the waiting queue."}`);
+      showToast(`${player.name} ${to === "resting" ? "is sitting out." : "was moved in the waiting queue."}`);
     }
   }
 
@@ -564,13 +573,14 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
       {canCheckIn && board.next_players && (
         <select className={styles.skillSelect} aria-label={`Skill level for ${player.name}`}
           value={player.skill_level ?? ""} disabled={busy || state.connectionLost}
-          onChange={(event) => void manage("set_skill", { p_player: player.id, p_skill: event.target.value || null })}>
+          onChange={(event) => void manage("set_skill", { p_player: player.id, p_skill: event.target.value || null }, "Skill level saved.")}>
           <SkillOptions />
         </select>
       )}
       {(waiting || canCheckIn) && <button className="button button-small" disabled={busy}
         aria-label={`${waiting ? "Sit out" : "Requeue"} ${player.name}`}
-        onClick={() => void manage(waiting ? "pause" : "rejoin", { p_player: player.id })}>
+        onClick={() => void manage(waiting ? "pause" : "rejoin", { p_player: player.id },
+          waiting ? `${player.name} is sitting out.` : `${player.name} returned to the queue.`)}>
         {waiting ? "Sit out" : "Requeue"}
       </button>}
       {waiting && canCheckIn && canReorderQueue && (
@@ -613,7 +623,10 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
         </button>}
         {isClosed && board.reopen_closed_at && (
           <button type="button" className="button button-dark button-small" disabled={busy || state.connectionLost}
-            onClick={() => void run("paddle_stack_reopen", { p_closed_at: board.reopen_closed_at })}>
+            onClick={async () => {
+              if (await run("paddle_stack_reopen", { p_closed_at: board.reopen_closed_at }))
+                showToast("Open-play session reopened.");
+            }}>
             {busy ? "Reopening…" : "Reopen session"}
           </button>
         )}
@@ -622,7 +635,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
         <div className={styles.controls}>
           <p>Close check-in and the waiting queue for this session?</p>
           <button className="button button-dark button-small" disabled={busy} onClick={async () => {
-            await manage("close");
+            await manage("close", {}, "Open-play session closed.");
             setConfirmClose(false);
           }}>Close this session</button>
           <button className="button button-small" disabled={busy} onClick={() => setConfirmClose(false)}>Keep open</button>
@@ -663,7 +676,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
               <div className={styles.controls}>
                 <button className="button button-dark button-small"
                   disabled={busy || !canCall(court) || nextFour.length < 4}
-                  onClick={() => void manage("call", { p_court: court.id, p_expected: nextFour })}>
+                  onClick={() => void manage("call", { p_court: court.id, p_expected: nextFour }, `Next four called to ${court.name}.`)}>
                   Call next 4
                 </button>
                 <button className="button button-small" disabled={busy || !court.active} onClick={async () => {
@@ -672,7 +685,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
                     setShare({ path: `${playerBoardPath(session)}#score=${result.data}`, scorekeeper: true });
                 }}>{court.has_scorekeeper ? "Replace scorer link" : "Assign scorekeeper"}</button>
                 {court.has_scorekeeper && <button className="button button-small" disabled={busy}
-                  onClick={() => void manage("revoke", { p_court: court.id })}>Revoke scorer link</button>}
+                  onClick={() => void manage("revoke", { p_court: court.id }, "Scorekeeper link revoked.")}>Revoke scorer link</button>}
               </div>
             )}
           </CourtScore>
@@ -680,7 +693,6 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
       </div>
       {!isClosed && (
         <div className={styles.queues} ref={queueRef} data-queue-press={queueEnabled || undefined}>
-          <span className="sr-only" role="status">{queueAnnouncement}</span>
           <PlayerOrder waiting={board.waiting} nextPlayers={nextFour} openingShufflePending={board.opening_shuffle_pending}
             playerStats={board.player_stats}
             actions={(player) => playerActions(player, true)}
@@ -760,7 +772,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
             <button type="button" className={`button button-small ${styles.confirmCheckout}`}
               disabled={busy || checkoutClosing || state.connectionLost || isClosed}
               onClick={async () => {
-                if (await manage("leave", { p_player: checkoutPlayer.id })) setCheckoutPlayer(null);
+                if (await manage("leave", { p_player: checkoutPlayer.id }, `${checkoutPlayer.name} checked out.`)) setCheckoutPlayer(null);
               }}>{busy ? "Checking out…" : "Check out player"}</button>
           </div>
         </Modal>

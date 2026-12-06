@@ -28,7 +28,17 @@
   aspect-ratio: 3 / 1;
   padding: 12px;
   border-radius: 13px 13px 0 0;
-  background: linear-gradient(90deg, #142f23ba, #17382b20), url('/ascent-courts-panorama.jpg') center 53% / cover, #18372a;
+  background: #606060;
+}
+
+.cover:not(:has(.coverPhoto))::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #0009, #0002), url('/ascent-courts-panorama.jpg') center 53% / cover;
+  filter: grayscale(1);
+  pointer-events: none;
 }
 
 .coverPhoto {
@@ -340,8 +350,10 @@
   min-inline-size: 0;
 }
 
-.editor > button {
-  justify-self: start;
+.editorActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .editor :is(input:not([type='checkbox']), textarea, select) {

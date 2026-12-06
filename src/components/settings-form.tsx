@@ -20,6 +20,7 @@ import type { IndividualSettingKey } from "@/lib/venue-setting";
 import { membershipPlanLabels, type MembershipPlan, type MembershipPlanId } from "@/lib/membership";
 import { WorkspacePageHeading } from "./workspace-page-heading";
 import { WorkspaceTabs } from "./workspace-tabs";
+import { useToast } from "./toast";
 
 const sections = [
   { id: "details", label: "Venue details" },
@@ -36,7 +37,7 @@ type SettingFieldOptions = Pick<
   ComponentProps<typeof TypedSettingField>,
   "label" | "kind" | "min" | "max" | "optional" | "hint" | "placeholder"
 >;
-type FieldFeedback = { error?: string; message?: string };
+type FieldFeedback = { error?: string };
 
 export function SettingsForm({ initial, courtsReady = false, membership }: {
   initial: VenueSettings;
@@ -50,7 +51,7 @@ export function SettingsForm({ initial, courtsReady = false, membership }: {
   const [membershipPlan, setMembershipPlan] = useState<MembershipPlanId>("annual");
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const showToast = useToast();
   const [uploading, setUploading] = useState(false);
   const [pending, startTransition] = useTransition();
   const [fieldPending, startFieldTransition] = useTransition();
@@ -84,13 +85,11 @@ export function SettingsForm({ initial, courtsReady = false, membership }: {
   ) {
     setVenue((old) => ({ ...old, [key]: value }));
     setDirty(true);
-    setMessage("");
   }
   async function upload(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
     setError("");
-    setMessage("");
     if (
       !["image/png", "image/jpeg", "image/webp"].includes(file.type) ||
       file.size > 2 * 1024 * 1024
@@ -114,7 +113,7 @@ export function SettingsForm({ initial, courtsReady = false, membership }: {
       if (error) throw error;
       const { data } = supabase.storage.from("venue-assets").getPublicUrl(path);
       update("gcash_qr_url", data.publicUrl);
-      setMessage("QR uploaded. Save your settings to publish it.");
+      showToast("QR uploaded. Save your settings to publish it.", "info");
     } catch {
       setError(
         "We couldn’t upload the QR. Please try again, or paste a direct https:// image URL.",
@@ -139,14 +138,13 @@ export function SettingsForm({ initial, courtsReady = false, membership }: {
       return;
     }
     setError("");
-    setMessage("");
     startTransition(async () => {
       const result = await saveSettings(venue);
       if (result.error) setError(result.error);
       else {
         setFieldFeedback({});
         setDirty(false);
-        setMessage("Settings saved. Your website is up to date.");
+        showToast("Venue settings saved.");
         router.refresh();
       }
     });
@@ -170,16 +168,11 @@ export function SettingsForm({ initial, courtsReady = false, membership }: {
             ...old,
             [key]: { error: result.error },
           }));
-        else
-          setFieldFeedback((old) => ({
-            ...old,
-            [key]: {
-              message:
-                key === "open_play_capacity"
-                  ? `Player limit applied. ${openPlayCapacityLabel(value, activeCourts(venue.courts).length)}.`
-                  : "Applied.",
-            },
-          }));
+        else showToast(
+          key === "open_play_capacity"
+            ? `Player limit applied. ${openPlayCapacityLabel(value, activeCourts(venue.courts).length)}.`
+            : "Setting applied.",
+        );
       } catch {
         setFieldFeedback((old) => ({
           ...old,
@@ -249,11 +242,6 @@ export function SettingsForm({ initial, courtsReady = false, membership }: {
         {feedback?.error && (
           <div className="error-message" role="alert">
             {feedback.error}
-          </div>
-        )}
-        {feedback?.message && (
-          <div className="success-message" role="status">
-            {feedback.message}
           </div>
         )}
       </div>
@@ -491,11 +479,6 @@ export function SettingsForm({ initial, courtsReady = false, membership }: {
           {error && (
             <div className="error-message" role="alert">
               {error}
-            </div>
-          )}
-          {message && (
-            <div className="success-message" role="status">
-              {message}
             </div>
           )}
           <div className="settings-save workspace-save-bar">

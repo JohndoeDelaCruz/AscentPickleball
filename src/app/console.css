@@ -1305,31 +1305,6 @@
 .console-setup .console-button {
   margin-top: 5px;
 }
-.console-toast {
-  position: fixed;
-  bottom: 25px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 200;
-  background: #244c3d;
-  color: #fff;
-  padding: 15px 19px;
-  border-radius: 8px;
-  box-shadow: 0 5px 30px #19342c25;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  font-size: 14px;
-  max-width: 90vw;
-}
-.console-toast > button {
-  margin-left: 10px;
-  background: none;
-  border: 0;
-  color: #c1d2bb;
-  display: flex;
-  padding: 0;
-}
 .console-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -2080,13 +2055,6 @@
   }
   .console-modal .full-width {
     font-size: 14px !important;
-  }
-  .console-toast {
-    font-size: 14px;
-    bottom: 15px;
-    width: max-content;
-    padding: 13px 15px;
-    max-width: 92vw;
   }
   .console-bottom-note {
     font-size: 12px;

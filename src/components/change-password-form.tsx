@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff, KeyRound } from "lucide-react";
 import { changePassword } from "@/app/(workspace)/account/actions";
 import { TurnstileCheck } from "./turnstile-check";
+import { useToast } from "./toast";
 
 const fields = [
   {
@@ -29,7 +30,7 @@ export function ChangePasswordForm() {
   const [passwords, setPasswords] = useState(emptyPasswords);
   const [visible, setVisible] = useState<Record<string, boolean>>({});
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const showToast = useToast();
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaRevision, setCaptchaRevision] = useState(0);
   const [pending, startTransition] = useTransition();
@@ -43,7 +44,6 @@ export function ChangePasswordForm() {
       return;
     }
     setError("");
-    setMessage("");
     startTransition(async () => {
       try {
         const result = await changePassword({ ...passwords, captchaToken });
@@ -51,7 +51,7 @@ export function ChangePasswordForm() {
         else {
           setPasswords(emptyPasswords);
           setVisible({});
-          setMessage(
+          showToast(
             "Your password has been changed. Use your new password the next time you log in.",
           );
           router.refresh();
@@ -117,11 +117,6 @@ export function ChangePasswordForm() {
       {error && (
         <div className="error-message" role="alert">
           {error}
-        </div>
-      )}
-      {message && (
-        <div className="success-message" role="status">
-          {message}
         </div>
       )}
       <button

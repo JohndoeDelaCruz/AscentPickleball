@@ -53,6 +53,7 @@ import { prepareProductPhoto, previewProductPhoto, productPhotoUrl } from "@/lib
 import type { RegisterDay as RegisterData } from "@/lib/register";
 import { BalancePaymentModal } from "./balance-payment-modal";
 import { StaffCancelBookingModal } from "./staff-cancel-booking-modal";
+import { useToast } from "./toast";
 type Modal =
   | "checkout"
   | "product"
@@ -121,7 +122,7 @@ export function ClubConsole({
   const [productPhoto, setProductPhoto] = useState<string | null>();
   const [preparingPhoto, setPreparingPhoto] = useState(false);
   const [error, setError] = useState("");
-  const [toast, setToast] = useState("");
+  const showToast = useToast();
   const [method, setMethod] = useState<"cash" | "gcash">("cash");
   const [cash, setCash] = useState("");
   const checkoutKey = useRef<string | null>(null);
@@ -132,11 +133,6 @@ export function ClubConsole({
     setSearch(reservationQuery);
     setCategory("All items");
   }, [tab, reservationQuery]);
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(""), 5000);
-    return () => clearTimeout(timer);
-  }, [toast]);
   useEffect(() => {
     if (!modal || modal === "open" || modal === "close") return;
     const previous = document.activeElement as HTMLElement | null;
@@ -266,7 +262,7 @@ export function ClubConsole({
   }
   function add(p: Product) {
     if ((cart[p.id] ?? 0) >= p.stock) {
-      setToast("No more stock available for this item.");
+      showToast("No more stock available for this item.", "info");
       return;
     }
     setCart((c) => ({ ...c, [p.id]: (c[p.id] ?? 0) + 1 }));
@@ -293,7 +289,7 @@ export function ClubConsole({
         setReceipt(result.receipt);
         setModal("receipt");
       } else setModal(null);
-      setToast(message);
+      showToast(message);
     } catch (e) {
       setError(
         e instanceof Error ? e.message : "The request could not be completed.",
@@ -333,7 +329,7 @@ export function ClubConsole({
     a.download = `ascent-${collections ? "collections" : "transactions"}-${date}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    setToast(collections ? "Collections export downloaded." : "Transactions export downloaded.");
+    showToast(collections ? "Collections export downloaded." : "Transactions export downloaded.");
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1340,18 +1336,6 @@ export function ClubConsole({
           )}
           </div>
         </div>
-      {toast && (
-        <div className="console-toast" role="status">
-          <CheckCircle2 size={18} />
-          {toast}
-          <button
-            onClick={() => setToast("")}
-            aria-label="Dismiss notification"
-          >
-            <X size={15} />
-          </button>
-        </div>
-      )}
       {reservationAction?.kind === "balance" && (
         <BalancePaymentModal booking={reservationAction.booking} closing={reservationActionClosing}
           onClose={() => setReservationAction(null)} />
@@ -1360,14 +1344,14 @@ export function ClubConsole({
         <StaffCancelBookingModal booking={reservationAction.booking} closing={reservationActionClosing}
           onClose={() => setReservationAction(null)} onSaved={() => {
             setReservationAction(null);
-            setToast("Reservation cancelled.");
+            showToast("Reservation cancelled.");
           }} />
       )}
       {(modal === "open" || modal === "close") && (
         <RegisterShiftDialog key={modal} shift={modal === "close" ? shift : undefined} operator={operator}
           closing={modalClosing} onClose={() => setModal(null)} onSaved={(message) => {
             setModal(null);
-            setToast(message);
+            showToast(message);
           }} />
       )}
       {modal && modal !== "open" && modal !== "close" && (
