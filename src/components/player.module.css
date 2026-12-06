@@ -183,6 +183,7 @@
 .playerDetails {
   display: grid;
   gap: 4px;
+  margin-top: 6px;
 }
 
 .playerDetails p {
