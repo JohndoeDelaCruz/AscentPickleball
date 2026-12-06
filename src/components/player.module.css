@@ -85,7 +85,6 @@
 }
 
 .identityMeta,
-.accountMeta,
 .settings {
   display: flex;
   flex-wrap: wrap;
@@ -119,21 +118,27 @@
 .bio { white-space: pre-wrap; }
 
 .muted,
-.accountMeta {
+.joined {
   color: var(--muted);
   font-size: 13px;
 }
 
-.accountMeta > :is(span, a) {
-  display: inline-flex;
+.joined,
+.memberLink {
+  display: flex;
   align-items: center;
   gap: 5px;
-  min-height: 28px;
 }
 
-.accountMeta a {
+.joined {
+  margin-top: 5px;
+}
+
+.memberLink {
+  justify-self: start;
   min-height: 44px;
   color: var(--ink);
+  font-size: 13px;
   font-weight: 700;
   text-underline-offset: 3px;
 }

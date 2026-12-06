@@ -17,6 +17,7 @@ export function PlayerIdentity({ name, joined, profile, member, showEdit = false
   const initials = displayName.split(/\s+/).slice(0, 2)
     .map((word) => Array.from(word)[0]).join("").toLocaleUpperCase();
   const joinedAt = new Date(joined);
+  const hasDetails = profile.bio || profile.playing_hand || member;
 
   return (
     <>
@@ -34,20 +35,29 @@ export function PlayerIdentity({ name, joined, profile, member, showEdit = false
         </div>
         <div className={styles.name}>
           <h1>{displayName}</h1>
+          {!Number.isNaN(joinedAt.getTime()) && (
+            <div className={styles.joined}>
+              <CalendarDays size={15} aria-hidden="true" />
+              <time dateTime={joined}>Joined {joinedDate.format(joinedAt)}</time>
+            </div>
+          )}
           <div className={styles.identityMeta}>
             {profile.nickname && <span>{profile.nickname}</span>}
             {profile.skill_level && <span className={styles.skill}>{playerSkills[profile.skill_level]}</span>}
           </div>
         </div>
       </div>
-      <div className={styles.playerDetails}>
-        {profile.bio && <p className={styles.bio}>{profile.bio}</p>}
-        {profile.playing_hand && <p className={styles.muted}>{playerHands[profile.playing_hand]}</p>}
-        <div className={styles.accountMeta}>
-          {!Number.isNaN(joinedAt.getTime()) && <span><CalendarDays size={15} aria-hidden="true" /><time dateTime={joined}>Joined {joinedDate.format(joinedAt)}</time></span>}
-          {member && <Link href="/account#account-membership-heading"><BadgeCheck size={16} aria-hidden="true" /> Ascent member <ArrowUpRight size={13} aria-hidden="true" /></Link>}
+      {hasDetails && (
+        <div className={styles.playerDetails}>
+          {profile.bio && <p className={styles.bio}>{profile.bio}</p>}
+          {profile.playing_hand && <p className={styles.muted}>{playerHands[profile.playing_hand]}</p>}
+          {member && (
+            <Link className={styles.memberLink} href="/account#account-membership-heading">
+              <BadgeCheck size={16} aria-hidden="true" /> Ascent member <ArrowUpRight size={13} aria-hidden="true" />
+            </Link>
+          )}
         </div>
-      </div>
+      )}
     </>
   );
 }
