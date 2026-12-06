@@ -7,13 +7,14 @@ import styles from "./player.module.css";
 
 const joinedDate = new Intl.DateTimeFormat("en-PH", { month: "long", year: "numeric", timeZone: TIME_ZONE });
 
-export function PlayerIdentity({ name, joined, profile, member, showEdit = false, avatarControl }: {
+export function PlayerIdentity({ name, joined, profile, member, showEdit = false, avatarControl, coverAction }: {
   name: unknown;
   joined: string;
   profile: PlayerProfile;
   member?: boolean;
   showEdit?: boolean;
   avatarControl?: ReactNode;
+  coverAction?: ReactNode;
 }) {
   const displayName = typeof name === "string" && name.trim() ? name.trim() : "Player";
   const initials = displayName.split(/\s+/).slice(0, 2)
@@ -24,7 +25,7 @@ export function PlayerIdentity({ name, joined, profile, member, showEdit = false
   return (
     <>
       <div className={styles.identity}>
-        <div className={styles.cover} aria-hidden="true" />
+        <div className={styles.cover}>{coverAction}</div>
         <div className={styles.identityActions}>
           <div className={styles.avatarFrame}>
             <span className={styles.avatar} aria-hidden="true">

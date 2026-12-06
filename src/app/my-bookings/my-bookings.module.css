@@ -281,6 +281,21 @@
   justify-self: start;
 }
 
+.ordersShortcut {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--player-paper, var(--white));
+  color: var(--ink);
+}
+
+.ordersShortcut:hover {
+  background: #e7eedc;
+}
+
 .empty {
   padding: 20px;
 }

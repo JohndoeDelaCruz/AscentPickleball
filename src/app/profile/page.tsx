@@ -3,7 +3,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowUpRight, LogOut } from "lucide-react";
 import { PlayerProfileForm } from "@/components/player-profile-form";
-import { PwaInstall } from "@/components/pwa";
 import { getCurrentMembership, getSession } from "@/lib/data";
 import { membershipStatus } from "@/lib/membership-applications";
 import { getPlayerProfile } from "@/lib/player-data";
@@ -26,7 +25,6 @@ export default async function PlayerProfilePage({ searchParams }: { searchParams
     <main id="main" className={styles.profilePage}>
       <PlayerProfileForm name={typeof name === "string" ? name : undefined} joined={user.created_at}
         profile={profile} available={available} member={Boolean(membership && membershipStatus(membership) === "Active")} />
-      <PwaInstall />
       <section className={styles.settings} aria-label="Account controls">
         <Link className="button button-small" href="/account">Account settings <ArrowUpRight size={16} aria-hidden="true" /></Link>
         <form action={signOutPlayer}>

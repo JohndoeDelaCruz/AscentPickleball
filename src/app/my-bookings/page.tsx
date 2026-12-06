@@ -94,7 +94,13 @@ export default async function MyBookings() {
     <main id="main" className={`container content-page ${styles.page}${player ? ` ${styles.playerHome}` : ""}`}>
       {player ? (
         <PlayerIdentity name={user.user_metadata?.full_name} joined={user.created_at} profile={player.profile}
-          member={currentMembershipStatus === "Active"} showEdit />
+          member={currentMembershipStatus === "Active"} showEdit
+          coverAction={
+            <Link href="/order" prefetch={false} className={styles.ordersShortcut}
+              aria-label="My pickup orders" title="My pickup orders">
+              <ShoppingBag size={19} aria-hidden="true" />
+            </Link>
+          } />
       ) : (
         <header className={styles.heading}>
           <h1>My bookings</h1>
@@ -210,7 +216,7 @@ export default async function MyBookings() {
           )}
         </section>
 
-        <aside className={styles.sidebar} aria-label="Membership and pickup orders">
+        <aside className={styles.sidebar} aria-label={pickup || !player ? "Membership and pickup orders" : "Membership"}>
           <section className={`panel ${styles.sideCard}`} aria-labelledby="customer-membership">
             <h2 id="customer-membership"><BadgeCheck size={18} aria-hidden="true" /> Membership</h2>
             {membership && currentMembershipStatus && (
@@ -247,9 +253,11 @@ export default async function MyBookings() {
               </Link>
             </section>
           )}
-          <Link href="/order" prefetch={false} className={`${styles.textLink} ${styles.ordersLink}`}>
-            My pickup orders <ArrowUpRight size={15} aria-hidden="true" />
-          </Link>
+          {!player && (
+            <Link href="/order" prefetch={false} className={`${styles.textLink} ${styles.ordersLink}`}>
+              My pickup orders <ArrowUpRight size={15} aria-hidden="true" />
+            </Link>
+          )}
         </aside>
       </div>
       <CurrentMatches />

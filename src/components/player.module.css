@@ -11,8 +11,7 @@
 }
 
 .identity,
-.panel,
-.install {
+.panel {
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -20,8 +19,12 @@
 }
 
 .cover {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
   min-height: 96px;
   aspect-ratio: 3 / 1;
+  padding: 12px;
   border-radius: 13px 13px 0 0;
   background: linear-gradient(90deg, #142f23ba, #17382b20), url('/ascent-courts-panorama.jpg') center 53% / cover, #18372a;
 }
@@ -180,8 +183,7 @@
   text-underline-offset: 3px;
 }
 
-.panel,
-.install {
+.panel {
   display: grid;
   gap: 11px;
   padding: 14px;
@@ -192,26 +194,9 @@
   font: 700 18px/1.25 var(--font-body), Arial, sans-serif;
 }
 
-.panel p,
-.install p {
+.panel p {
   margin: 0;
 }
-
-.install summary {
-  min-height: 40px;
-  padding-block: 8px;
-  cursor: pointer;
-  font-weight: 700;
-}
-
-.install summary svg {
-  margin-inline: 4px 2px;
-  vertical-align: text-bottom;
-}
-
-.install[open] summary { margin-bottom: 8px; }
-.install p { font-size: 13px; }
-.install p + p { margin-top: 8px; }
 
 .editor,
 .editor fieldset,
