@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { CalendarDays, House, UserRound, Users } from "lucide-react";
@@ -22,10 +23,11 @@ export function PlayerNavigation() {
     : path === "/account" || path === playerProfilePath ? playerProfilePath
     : path === "/book" && search.get("play") === "open" ? playerOpenPlayPath
     : playerBookingsPath;
+  const activeIndex = links.findIndex(({ href }) => href === active);
 
   return (
     <nav className={styles.navigation} aria-label="Player navigation" data-player-nav>
-      <div className={styles.navigationInner}>
+      <div className={styles.navigationInner} style={{ "--active-tab": activeIndex, "--tab-count": links.length } as CSSProperties}>
         {links.map(({ label, href, icon: Icon }) => (
           <Link key={href} href={href} aria-current={href === active ? "page" : undefined}>
             <Icon size={19} aria-hidden="true" /><span>{label}</span>
