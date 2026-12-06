@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { BadgeCheck, CalendarDays, Pencil } from "lucide-react";
+import { BadgeCheck, CalendarDays } from "lucide-react";
 import { TIME_ZONE } from "@/lib/booking";
 import { membershipApplyPath, type membershipStatus } from "@/lib/membership-applications";
-import { playerAccountPath, playerHands, playerPhotoSettings, playerProfilePath, playerSkills, type PlayerProfile } from "@/lib/player";
+import { playerAccountPath, playerHands, playerPhotoSettings, playerSkills, type PlayerProfile } from "@/lib/player";
 import styles from "./player.module.css";
 
 const joinedDate = new Intl.DateTimeFormat("en-PH", { month: "long", year: "numeric", timeZone: TIME_ZONE });
@@ -17,18 +17,17 @@ const membershipLabels = {
   Refunded: "Membership refunded",
 } satisfies Record<Exclude<MembershipState, "Active">, string>;
 
-export function PlayerIdentity({ name, joined, profile, membership, showEdit = false, avatarControl, coverAction }: {
+export function PlayerIdentity({ name, email, joined, profile, membership, avatarControl, coverAction }: {
   name: unknown;
+  email: string | undefined;
   joined: string;
   profile: PlayerProfile;
   membership: MembershipState | null | undefined;
-  showEdit?: boolean;
   avatarControl?: ReactNode;
   coverAction?: ReactNode;
 }) {
   const accountName = typeof name === "string" ? name.trim() : "";
   const displayName = profile.nickname.trim() || accountName || "Player";
-  const accountLabel = accountName.toLowerCase().replace(/[^\p{L}\p{M}\p{N}_]/gu, "");
   const initials = displayName.split(/\s+/).slice(0, 2)
     .map((word) => Array.from(word)[0]).join("").toLocaleUpperCase();
   const joinedAt = new Date(joined);
@@ -55,11 +54,6 @@ export function PlayerIdentity({ name, joined, profile, membership, showEdit = f
           </span>
           {avatarControl}
         </div>
-        {showEdit && (
-          <Link href={`${playerProfilePath}#edit-player-profile`} className={styles.edit}>
-            <Pencil size={15} aria-hidden="true" /> Edit profile
-          </Link>
-        )}
       </div>
       <div className={styles.name}>
         <div className={styles.nameLine}>
@@ -71,9 +65,9 @@ export function PlayerIdentity({ name, joined, profile, membership, showEdit = f
             </Link>
           )}
         </div>
-        {(accountLabel || membershipLabel) && (
+        {(email || membershipLabel) && (
           <div className={styles.accountLine}>
-            {accountLabel && <p className={styles.accountName}>@{accountLabel}</p>}
+            {email && <p className={styles.accountEmail}>{email}</p>}
             {membershipLabel && (
               <Link href={membershipHref} className={styles.membershipLink}>
                 {canJoin && <BadgeCheck className={styles.membershipIcon} size={15} aria-hidden="true" />}

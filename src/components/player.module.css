@@ -45,18 +45,30 @@
   position: relative;
 }
 
-.coverEdit {
+.coverActions {
+  align-self: center;
+  margin-inline: auto;
+}
+
+.coverEdit,
+.coverRemove {
   display: grid;
   place-items: center;
-  align-self: center;
   width: 48px;
   height: 48px;
-  margin-inline: auto;
   padding: 0;
   border: 1px solid #ffffff80;
   border-radius: 50%;
   background: rgb(12 30 22 / 55%);
   color: #fff;
+}
+
+.coverEdit { position: relative; }
+
+.coverRemove {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: calc(100% + 8px);
 }
 
 .coverEditPlus {
@@ -65,11 +77,13 @@
   inset-inline-end: 5px;
 }
 
-.coverEdit:enabled:hover {
+.coverEdit:enabled:hover,
+.coverRemove:enabled:hover {
   background: rgb(12 30 22 / 72%);
 }
 
-.coverEdit:focus-visible {
+.coverEdit:focus-visible,
+.coverRemove:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
   box-shadow: 0 0 0 6px var(--ink);
@@ -93,9 +107,6 @@
 
 .identityActions {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
   padding-inline: 14px;
 }
 
@@ -155,26 +166,6 @@
   box-shadow: inset 0 0 0 4px #82a051;
 }
 
-.edit {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  margin-block-start: 8px;
-  padding: 6px 14px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: #edf1e5;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.edit:hover {
-  background: #e1ead4;
-}
-
 .name {
   padding: 8px 14px 14px;
   overflow-wrap: anywhere;
@@ -201,16 +192,17 @@
   margin: 2px 0 0;
 }
 
-.accountName,
+.accountEmail,
 .membershipLink {
   font-size: 13px;
   line-height: 20px;
 }
 
-.accountName {
+.accountEmail {
   min-width: 0;
   margin: 0;
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 .membershipLink {

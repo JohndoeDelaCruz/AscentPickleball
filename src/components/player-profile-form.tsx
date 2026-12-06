@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition, type ChangeEvent, type ComponentProps, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, Pencil, Plus } from "lucide-react";
+import { Camera, Pencil, Plus, Trash2, Undo2 } from "lucide-react";
 import { savePlayerProfile } from "@/app/profile/actions";
 import { playerHands, playerHomePath, playerNameMaxLength, playerPhotoSettings, playerSkills, type PlayerProfile } from "@/lib/player";
 import { PlayerIdentity } from "./player-identity";
@@ -43,8 +43,9 @@ async function preparePhoto(file: File, width: number, height: number): Promise<
   }
 }
 
-export function PlayerProfileForm({ name, joined, membership, profile, available, coverAvailable }: {
+export function PlayerProfileForm({ name, email, joined, membership, profile, available, coverAvailable }: {
   name?: string;
+  email: string | undefined;
   joined: string;
   membership: ComponentProps<typeof PlayerIdentity>["membership"];
   profile: PlayerProfile;
@@ -63,7 +64,8 @@ export function PlayerProfileForm({ name, joined, membership, profile, available
   const busy = !ready || pending || preparingPhoto;
   const disabled = busy || !available;
   const avatar = photos.avatar === null ? null : photos.avatar?.preview ?? profile.avatar_data;
-  const cover = photos.cover === null ? null : photos.cover?.preview ?? profile.cover_data;
+  const removingCover = photos.cover === null;
+  const cover = removingCover ? null : photos.cover?.preview ?? profile.cover_data;
 
   function choosePhoto(event: ChangeEvent<HTMLInputElement>, kind: PhotoKind) {
     const input = event.currentTarget;
@@ -97,6 +99,7 @@ export function PlayerProfileForm({ name, joined, membership, profile, available
     const fields = new FormData(event.currentTarget);
     if (photos.avatar) fields.set("photo", photos.avatar.blob, "profile-photo");
     if (photos.cover) fields.set("coverPhoto", photos.cover.blob, "cover-photo");
+    if (removingCover) fields.set("removeCoverPhoto", "true");
     startTransition(async () => {
       try {
         const result = await savePlayerProfile(fields);
@@ -114,15 +117,25 @@ export function PlayerProfileForm({ name, joined, membership, profile, available
 
   return (
     <form className={styles.profileEditor} id="edit-player-profile" method="post" onSubmit={submit} onReset={cancel}>
-      <PlayerIdentity name={name} joined={joined} membership={membership}
+      <PlayerIdentity name={name} email={email} joined={joined} membership={membership}
         profile={{ ...profile, avatar_data: avatar, cover_data: cover }}
         coverAction={coverAvailable && (
-          <button type="button" className={styles.coverEdit} disabled={disabled}
-            aria-label={cover ? "Change cover photo" : "Add cover photo"}
-            onClick={() => coverInput.current?.click()}>
-            <Camera size={24} aria-hidden="true" />
-            <Plus className={styles.coverEditPlus} size={12} aria-hidden="true" />
-          </button>
+          <div className={styles.coverActions}>
+            <button type="button" className={styles.coverEdit} disabled={disabled}
+              aria-label={cover ? "Change cover photo" : "Add cover photo"}
+              onClick={() => coverInput.current?.click()}>
+              <Camera size={24} aria-hidden="true" />
+              <Plus className={styles.coverEditPlus} size={12} aria-hidden="true" />
+            </button>
+            {(cover || removingCover) && (
+              <button type="button" className={styles.coverRemove} disabled={disabled}
+                aria-label={removingCover ? "Undo cover removal" : "Remove cover photo"}
+                title={removingCover ? "Undo cover removal" : "Remove cover photo"}
+                onClick={() => updatePhotoChange("cover", removingCover || !profile.cover_data ? undefined : null)}>
+                {removingCover ? <Undo2 size={19} aria-hidden="true" /> : <Trash2 size={19} aria-hidden="true" />}
+              </button>
+            )}
+          </div>
         )}
         avatarControl={available && (
           <button type="button" className={styles.avatarButton} disabled={disabled}
@@ -141,9 +154,11 @@ export function PlayerProfileForm({ name, joined, membership, profile, available
               <input ref={coverInput} name="coverPhoto" type="file" accept="image/*" hidden
                 disabled={disabled} onChange={(event) => choosePhoto(event, "cover")} />
             )}
-            {(photos.avatar || photos.cover) && <div className={styles.photoStatus}>
+            {(photos.avatar || photos.cover || removingCover) && <div className={styles.photoStatus}>
               <p role="status">
-                Save your profile to apply {photos.avatar && photos.cover ? "both photos" : photos.cover ? "the cover photo" : "the photo"}.
+                {removingCover
+                  ? "Save your profile to remove the cover photo."
+                  : `Save your profile to apply ${photos.avatar && photos.cover ? "both photos" : photos.cover ? "the cover photo" : "the photo"}.`}
               </p>
               {photos.avatar && <button type="button" className="button button-small" disabled={disabled}
                 onClick={() => updatePhotoChange("avatar", undefined)}>Discard photo change</button>}
@@ -154,10 +169,6 @@ export function PlayerProfileForm({ name, joined, membership, profile, available
               {profile.avatar_data && !photos.avatar && <label className={styles.removePhoto}>
                 <input type="checkbox" name="removePhoto" value="true" checked={photos.avatar === null}
                   onChange={(event) => updatePhotoChange("avatar", event.target.checked ? null : undefined)} /> Remove profile photo
-              </label>}
-              {coverAvailable && profile.cover_data && !photos.cover && <label className={styles.removePhoto}>
-                <input type="checkbox" name="removeCoverPhoto" value="true" checked={photos.cover === null}
-                  onChange={(event) => updatePhotoChange("cover", event.target.checked ? null : undefined)} /> Use default cover
               </label>}
               <label className="field">
                 <span>Name</span>

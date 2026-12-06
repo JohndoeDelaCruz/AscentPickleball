@@ -93,8 +93,8 @@ export default async function MyBookings() {
   return (
     <main id="main" className={`container content-page ${styles.page}${player ? ` ${styles.playerHome}` : ""}`}>
       {player ? (
-        <PlayerIdentity name={user.user_metadata?.full_name} joined={user.created_at} profile={player.profile}
-          membership={currentMembershipStatus} showEdit
+        <PlayerIdentity name={user.user_metadata?.full_name} email={user.email} joined={user.created_at} profile={player.profile}
+          membership={currentMembershipStatus}
           coverAction={
             <Link href="/order" prefetch={false} className={styles.pickupShortcut} aria-label="My pickup orders">
               <span className={styles.pickupShortcutLabel} aria-hidden="true">My pickup orders</span>

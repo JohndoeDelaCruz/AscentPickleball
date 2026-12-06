@@ -21,7 +21,7 @@ export default async function PlayerProfilePage() {
   return (
     <main id="main" className={styles.profilePage}>
       <PlayerProfileForm name={typeof name === "string" ? name : undefined} joined={user.created_at}
-        profile={profile} available={available} coverAvailable={coverAvailable}
+        email={user.email} profile={profile} available={available} coverAvailable={coverAvailable}
         membership={membership && membershipStatus(membership)} />
     </main>
   );
