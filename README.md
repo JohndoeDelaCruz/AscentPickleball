@@ -114,9 +114,11 @@ Apply `202611140021_paddle_stack_skill_levels.sql` after 020 before deploying sk
 
 Apply `202611140022_paddle_stack_auto_requeue.sql` after 021 to return all four players to the back of the queue when staff or a scorekeeper saves the final score. Use **Sit out** and **Requeue** to manage breaks.
 
-Apply `202612050050_paddle_stack_pick_players.sql` to add **Pick players** on a free court during open play. Owners and managers can drag or tap four waiting players into the lineup. Paddle Stack pairs those players and leaves everyone else in queue order. **Call next 4** still uses the regular rotation.
+Apply `202612050050_paddle_stack_pick_players.sql` to add the court-call support for manual lineups.
 
 Apply `202612050051_paddle_stack_queue_stats.sql` to show each waiting player’s last finished match, opponents, and series points on the staff board. Players earn one point per win in the current session.
+
+Apply `202612060052_paddle_stack_drag_queue.sql` before deploying the queue controls. Staff can drag players between **Up next** and **Sitting out**. Owners and managers can reorder the waiting list directly. Reordering sets the first four waiting players for the next court call. Starting a game or shuffling the queue restores skill-based matching.
 
 Apply `202611140023_cashier_walk_ins.sql` after 022 before deploying front desk access to **Court calendar**. The Front Desk Staff role is stored as `cashier` in `public.staff_members`. Front desk staff can record private walk-ins and open-play passes with cash on their open register shift or with a manually verified GCash reference. For online payment reviews and remaining balances, use **Reservations**. Court blocks, venue settings, inventory edits, and Booking Finance require a manager or owner.
 

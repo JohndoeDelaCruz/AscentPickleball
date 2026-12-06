@@ -373,6 +373,59 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
         });
       }
     });
+
+    await t.test("moving players between queues and reordering sets the next court lineup", async () => {
+      const manager = randomUUID();
+      await db.query("insert into auth.users(id, email) values ($1,'queue-manager@example.test')", [manager]);
+      await db.query("insert into public.staff_members(user_id, role) values ($1,'manager')", [manager]);
+      await db.exec(`update private.paddle_stack_sessions set play_date = play_date - 4, closed_at = now()
+        where play_date = (now() at time zone 'Asia/Manila')::date`);
+      const session = await call<string>(staff, "paddle_stack_open", [0, 24]);
+      const queued = players.slice(0, 9).map((player) => ({ ...player, id: randomUUID() }));
+      const ids = queued.map(({ id }) => id);
+      for (const [index, player] of queued.entries()) {
+        await call(staff, "paddle_stack_manage", [session, "check_in", null, player.id, player.name, null,
+          index === 1 || index === 5 ? "intermediate" : "beginner"]);
+      }
+      const read = (actor: string = manager) => call<StackBoard>(actor, "get_paddle_stack", [session, null, Boolean(actor)]);
+      const order = async () => (await read()).waiting.map(({ id }) => id);
+      const move = (actor: string, player: string, from: string, to: string, before: string | null = null, expected?: string[]) =>
+        call(actor, "paddle_stack_move_player", [session, player, from, to, before, expected ?? null]);
+      const usesWaitingOrder = async () => (await db.query<{ use_waiting_order: boolean }>(
+        "select use_waiting_order from private.paddle_stack_sessions where id = $1", [session]
+      )).rows[0].use_waiting_order;
+
+      assert.deepEqual((await read()).next_players, [ids[0], ids[2], ids[3], ids[4]]);
+      await assert.rejects(() => move("", ids[5], "waiting", "resting"), /permission denied/);
+      await assert.rejects(() => move(customer, ids[5], "waiting", "resting"), /staff access/);
+      await assert.rejects(() => move(staff, ids[5], "waiting", "waiting", ids[1], ids), /Manager or owner access/);
+      await move(staff, ids[5], "waiting", "resting");
+      assert.deepEqual((await read()).resting.map(({ id }) => id), [ids[5]]);
+      await assert.rejects(() => move(staff, ids[5], "waiting", "resting"), /That player moved/);
+      await assert.rejects(() => move(staff, ids[5], "resting", "waiting", ids[1], ids), /Manager or owner access/);
+      await move(staff, ids[5], "resting", "waiting");
+      assert.deepEqual(await order(), [0, 1, 2, 3, 4, 6, 7, 8, 5].map((i) => ids[i]));
+      assert.equal(await usesWaitingOrder(), false);
+
+      await move(staff, ids[5], "waiting", "resting");
+      await assert.rejects(() => move(manager, ids[5], "resting", "waiting", ids[1], ids), /queue changed/);
+      await move(manager, ids[5], "resting", "waiting", ids[1], await order());
+      await move(manager, ids[8], "waiting", "waiting", ids[0], await order());
+      const next = [8, 0, 5, 1].map((i) => ids[i]);
+      assert.deepEqual(await order(), [...next, ...[2, 3, 4, 6, 7].map((i) => ids[i])]);
+      assert.deepEqual((await read()).next_players, next);
+      assert.deepEqual((await read("")).next_players, next);
+      await call(staff, "paddle_stack_manage", [session, "call", 1, null, null, next]);
+      assert.deepEqual(new Set((await read()).courts[0].game!.players), new Set([8, 0, 5, 1].map((i) => queued[i].name)));
+      assert.equal(await usesWaitingOrder(), false);
+
+      await move(manager, ids[7], "waiting", "waiting", null, await order());
+      assert.equal(await usesWaitingOrder(), false);
+      await move(manager, ids[7], "waiting", "waiting", ids[2], await order());
+      assert.equal(await usesWaitingOrder(), true);
+      await call(staff, "paddle_stack_shuffle", [session, await order()]);
+      assert.equal(await usesWaitingOrder(), false);
+    });
   } finally {
     await db.close();
   }

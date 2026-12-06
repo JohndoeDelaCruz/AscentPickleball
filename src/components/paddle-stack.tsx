@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent, type HTMLAttributes, type ReactNode } from "react";
 import Link from "next/link";
-import { Copy, ExternalLink, ListOrdered, QrCode, Shuffle, Trash2, UserPlus } from "lucide-react";
+import { ArrowUpToLine, Copy, ExternalLink, GripVertical, ListOrdered, QrCode, Shuffle, Trash2, UserPlus } from "lucide-react";
 import { z } from "zod";
 import { formatDate, formatHour, isPastSlot } from "@/lib/booking";
 import { createClient } from "@/lib/supabase/client";
@@ -21,7 +21,6 @@ import {
 } from "@/lib/paddle-stack";
 import { Modal } from "./modal";
 import { MatchTeams } from "./match-teams";
-import { PickStackPlayers } from "./pick-stack-players";
 import { useAnimatedModal } from "./use-animated-modal";
 import styles from "./paddle-stack.module.css";
 
@@ -148,18 +147,30 @@ function PlayerOrder({
   queueControl,
   actions,
   playerStats,
+  dropProps,
+  dropBefore,
+  dragHandle,
+  queueHint,
+  touchHint,
 }: {
   waiting: StackPlayer[];
   nextPlayers?: string[];
   queueControl?: React.ReactNode;
   actions?: (player: StackPlayer) => React.ReactNode;
   playerStats?: StackBoard["player_stats"];
+  dropProps?: HTMLAttributes<HTMLElement>;
+  dropBefore?: string | null;
+  dragHandle?: (player: StackPlayer) => ReactNode;
+  queueHint?: string;
+  touchHint?: string;
 }) {
   const next = new Set(nextPlayers ?? waiting.slice(0, 4).map((player) => player.id));
   const queue = (
     <ol className={styles.players}>
       {waiting.map((player, index) => (
-        <li key={player.id} className={next.has(player.id) ? styles.nextPlayer : undefined}>
+        <li key={player.id} className={next.has(player.id) ? styles.nextPlayer : undefined}
+          data-queue-player={dropProps ? player.id : undefined} data-insert-before={dropBefore === player.id || undefined}>
+          {dragHandle?.(player)}
           <span className={styles.position}>{index + 1}</span>
           {playerStats ? <PlayerQueueDetails player={player} stats={playerStats[player.id]} /> : <strong>{player.name}</strong>}
           {next.has(player.id) && <span className="sr-only">Next match</span>}
@@ -169,12 +180,14 @@ function PlayerOrder({
     </ol>
   );
   return (
-    <section className={`panel ${styles.panel}`} aria-label="Waiting queue">
+    <section className={`panel ${styles.panel}`} aria-label="Waiting queue" {...dropProps}>
       <div className={styles.queueHeading}>
         <h2><ListOrdered size={20} aria-hidden="true" /> Up next</h2>
         {queueControl}
       </div>
-      {playerStats && <p className={styles.queueNote}>{waiting.length} waiting · 1 series point per win</p>}
+      {actions && <p className={styles.queueNote}>{waiting.length} waiting{playerStats && " · 1 series point per win"}</p>}
+      {queueHint && <p className={`${styles.queueNote} ${styles.dragHint}`}>{queueHint}</p>}
+      {touchHint && <p className={`${styles.queueNote} ${styles.touchHint}`}>{touchHint}</p>}
       {waiting.length ? (
         actions
           ? <div className={styles.queueScroll} role="region" aria-label="Waiting players" tabIndex={0}>{queue}</div>
@@ -310,11 +323,11 @@ function BoardShare({ path, scorekeeper, onClose, closing }: { path: string; sco
 export function PaddleStackStaff({
   sessions: initialSessions,
   initialId,
-  canPickPlayers,
+  canReorderQueue,
 }: {
   sessions: StackSession[];
   initialId?: string;
-  canPickPlayers: boolean;
+  canReorderQueue: boolean;
 }) {
   const [sessions, setSessions] = useState(initialSessions);
   const [selection, setSelection] = useState(() => {
@@ -378,23 +391,29 @@ export function PaddleStackStaff({
         )}
       </div>
       {error && <p role="alert" className="error-message">{error}</p>}
-      {slot.id ? <StaffBoard session={slot.id} key={slot.id} canPickPlayers={canPickPlayers} /> : (
+      {slot.id ? <StaffBoard session={slot.id} key={slot.id} canReorderQueue={canReorderQueue} /> : (
         <p className="notice">Open check-in to start the queue for this session.</p>
       )}
     </div>
   );
 }
 
-function StaffBoard({ session, canPickPlayers }: { session: string; canPickPlayers: boolean }) {
+type QueueState = "waiting" | "resting";
+type QueueDrag = { player: StackPlayer; from: QueueState; expected: string[] };
+type QueueDrop = { to: QueueState; before: string | null };
+
+function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQueue: boolean }) {
   const state = useStackBoard(session, true);
   const { board, busy, run, score, clearError } = state;
   const [name, setName] = useState("");
   const [skill, setSkill] = useState<StackSkill | "">("");
   const checkInId = useRef<string | null>(null);
   const [share, setShare, shareClosing] = useAnimatedModal<{ path: string; scorekeeper: boolean }>();
-  const [lineupCourtId, setLineupCourtId, lineupClosing] = useAnimatedModal<number>();
   const [checkoutPlayer, setCheckoutPlayer, checkoutClosing] = useAnimatedModal<StackPlayer>();
   const [confirmClose, setConfirmClose] = useState(false);
+  const drag = useRef<QueueDrag | null>(null);
+  const [drop, setDrop] = useState<QueueDrop | null>(null);
+  const [queueAnnouncement, setQueueAnnouncement] = useState("");
   const manage = (action: string, args: Record<string, unknown> = {}) =>
     run("paddle_stack_manage", { p_action: action, ...args });
 
@@ -417,12 +436,90 @@ function StaffBoard({ session, canPickPlayers }: { session: string; canPickPlaye
 
   const canCheckIn = board.status === "check_in" || board.status === "playing";
   const isClosed = board.status === "closed";
+  const queueEnabled = canCheckIn && !busy && !state.connectionLost;
+  const waitingIds = board.waiting.map((player) => player.id);
   const full = board.capacity !== null && board.checked_in >= board.capacity;
   const nextFour = board.next_players ?? board.waiting.slice(0, 4).map((player) => player.id);
   const liveGame = board.courts.some((court) => court.game && !court.game.finished_at);
   const canCall = (court: StackCourt) => board.status === "playing" && court.active &&
     !state.connectionLost && (!court.game || Boolean(court.game.finished_at));
-  const lineupCourt = board.courts.find((court) => court.id === lineupCourtId);
+  async function movePlayer({ player, from, expected }: QueueDrag, { to, before }: QueueDrop) {
+    setQueueAnnouncement("");
+    if (await run("paddle_stack_move_player", {
+      p_player: player.id, p_from: from, p_to: to, p_before: before, p_expected: expected,
+    })) {
+      setQueueAnnouncement(`${player.name} ${to === "resting" ? "is sitting out." : "was moved in the waiting queue."}`);
+    }
+  }
+
+  function endDrag() {
+    drag.current = null;
+    setDrop(null);
+  }
+
+  function getDrop(event: DragEvent<HTMLElement>, to: QueueState): QueueDrop | null {
+    const moving = drag.current;
+    if (!queueEnabled || !moving) return null;
+    if (to === "resting") return moving.from === "waiting" ? { to, before: null } : null;
+    if (!canReorderQueue) return moving.from === "resting" ? { to, before: null } : null;
+
+    const row = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-queue-player]") : null;
+    const rowId = row?.dataset.queuePlayer;
+    if (!row || !rowId) return { to, before: null };
+
+    const bounds = row.getBoundingClientRect();
+    const index = waitingIds.indexOf(rowId);
+    const before = rowId !== moving.player.id && event.clientY < bounds.top + bounds.height / 2
+      ? rowId : waitingIds.slice(index + 1).find((id) => id !== moving.player.id) ?? null;
+    return { to, before };
+  }
+
+  function queueDropProps(to: QueueState) {
+    return {
+      "data-queue-target": drop?.to === to || undefined,
+      "data-queue-append": (to === "waiting" && drop?.to === to && !drop.before) || undefined,
+      onDragOver(event: DragEvent<HTMLElement>) {
+        const next = getDrop(event, to);
+        if (!next) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        setDrop((current) => current?.to === next.to && current.before === next.before ? current : next);
+      },
+      onDragLeave(event: DragEvent<HTMLElement>) {
+        if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+        setDrop((current) => current?.to === to ? null : current);
+      },
+      onDrop(event: DragEvent<HTMLElement>) {
+        const moving = drag.current;
+        const target = getDrop(event, to);
+        if (!moving || !target) return;
+        event.preventDefault();
+        endDrag();
+        if (moving.from === "waiting" && target.to === "waiting") {
+          const position = moving.expected.indexOf(moving.player.id);
+          if (target.before === (moving.expected[position + 1] ?? null)) return;
+        }
+        void movePlayer(moving, target);
+      },
+    };
+  }
+
+  function dragHandle(player: StackPlayer, from: QueueState) {
+    if (!canCheckIn) return null;
+    return (
+      <span className={styles.dragHandle} draggable={queueEnabled} aria-hidden="true" title={`Drag ${player.name}`}
+        onDragStart={(event) => {
+          event.dataTransfer.setData("text/plain", player.name);
+          event.dataTransfer.effectAllowed = "move";
+          const row = event.currentTarget.closest("li");
+          if (row) event.dataTransfer.setDragImage(row, 18, 18);
+          drag.current = { player, from, expected: waitingIds };
+        }} onDragEnd={endDrag}>
+        <GripVertical size={18} />
+      </span>
+    );
+  }
+
   const playerActions = (player: StackPlayer, waiting: boolean) => (
     <div className={styles.playerActions}>
       {canCheckIn && board.next_players && (
@@ -437,6 +534,18 @@ function StaffBoard({ session, canPickPlayers }: { session: string; canPickPlaye
         onClick={() => void manage(waiting ? "pause" : "rejoin", { p_player: player.id })}>
         {waiting ? "Sit out" : "Requeue"}
       </button>}
+      {waiting && canCheckIn && canReorderQueue && (
+        <button type="button" className={`icon-button ${styles.queueAction}`}
+          aria-label={`Move ${player.name} to front`} title="Move to front"
+          aria-disabled={!queueEnabled || waitingIds[0] === player.id}
+          onClick={() => {
+            if (queueEnabled && waitingIds[0] !== player.id) {
+              void movePlayer({ player, from: "waiting", expected: waitingIds }, { to: "waiting", before: waitingIds[0] });
+            }
+          }}>
+          <ArrowUpToLine size={17} aria-hidden="true" />
+        </button>
+      )}
       <button type="button" className={`icon-button ${styles.removePlayer}`} disabled={busy || state.connectionLost}
         aria-label={`Check out ${player.name}`} title="Check out player"
         onClick={() => { clearError(); setCheckoutPlayer(player); }}>
@@ -448,7 +557,7 @@ function StaffBoard({ session, canPickPlayers }: { session: string; canPickPlaye
   return (
     <>
       <BoardHeading board={board} />
-      <StackFeedback {...state} error={lineupCourt || checkoutPlayer ? "" : state.error} />
+      <StackFeedback {...state} error={checkoutPlayer ? "" : state.error} />
       <div className={styles.controls}>
         <button className="button button-dark button-small" onClick={() => setShare({ path: playerBoardPath(session), scorekeeper: false })}>
           <QrCode size={17} aria-hidden="true" /> Player board QR
@@ -508,10 +617,6 @@ function StaffBoard({ session, canPickPlayers }: { session: string; canPickPlaye
                   onClick={() => void manage("call", { p_court: court.id, p_expected: nextFour })}>
                   Call next 4
                 </button>
-                {canPickPlayers && <button type="button" className="button button-small"
-                  disabled={busy || !canCall(court) || board.waiting.length < 4}
-                  aria-label={`Pick players for ${court.name}`}
-                  onClick={() => { clearError(); setLineupCourtId(court.id); }}>Pick players</button>}
                 <button className="button button-small" disabled={busy || !court.active} onClick={async () => {
                   const result = await manage("assign", { p_court: court.id });
                   if (typeof result?.data === "string")
@@ -526,22 +631,33 @@ function StaffBoard({ session, canPickPlayers }: { session: string; canPickPlaye
       </div>
       {!isClosed && (
         <div className={styles.queues}>
+          <span className="sr-only" role="status">{queueAnnouncement}</span>
           <PlayerOrder waiting={board.waiting} nextPlayers={nextFour} playerStats={board.player_stats}
             actions={(player) => playerActions(player, true)}
+            dropProps={queueDropProps("waiting")} dropBefore={drop?.to === "waiting" ? drop.before : null}
+            dragHandle={(player) => dragHandle(player, "waiting")}
+            queueHint={canCheckIn ? (canReorderQueue
+              ? "Drag to reorder or move players between cards."
+              : "Drag players between cards.") : undefined}
+            touchHint={canCheckIn && canReorderQueue ? "Use ↑ to move a player to the front." : undefined}
             queueControl={canCheckIn && (
               <button type="button" className="button button-small"
                 disabled={busy || state.connectionLost || board.waiting.length < 2}
-                onClick={() => void run("paddle_stack_shuffle", { p_expected: board.waiting.map((player) => player.id) })}>
+                onClick={() => void run("paddle_stack_shuffle", { p_expected: waitingIds })}>
                 <Shuffle size={16} aria-hidden="true" /> Shuffle queue
               </button>
             )} />
-          <section className={`panel ${styles.panel}`}>
+          <section className={`panel ${styles.panel}`} aria-label="Sitting out" {...queueDropProps("resting")}>
             <h2>Sitting out</h2>
             {board.resting.length ? (
-              <ul className={styles.players}>
-                {board.resting.map((player) => <li key={player.id}><strong>{player.name}</strong>{playerActions(player, false)}</li>)}
-              </ul>
-            ) : <p className={styles.muted}>Use Sit out to give a player a break. Select Requeue when they’re ready.</p>}
+              <div className={styles.queueScroll} role="region" aria-label="Players sitting out" tabIndex={0}>
+                <ul className={styles.players}>
+                  {board.resting.map((player) => <li key={player.id}>
+                    {dragHandle(player, "resting")}<strong>{player.name}</strong>{playerActions(player, false)}
+                  </li>)}
+                </ul>
+              </div>
+            ) : <p className={styles.muted}>No players are sitting out.</p>}
           </section>
         </div>
       )}
@@ -560,13 +676,6 @@ function StaffBoard({ session, canPickPlayers }: { session: string; canPickPlaye
           </ul>
         </section>
       )}
-      {lineupCourt && <PickStackPlayers key={lineupCourt.id} court={lineupCourt.name} waiting={board.waiting}
-        available={canCall(lineupCourt)} error={state.error} busy={busy} closing={lineupClosing}
-        onClose={() => setLineupCourtId(null)} onStart={async (players) => {
-          if (await manage("call_selected", { p_court: lineupCourt.id, p_expected: players })) {
-            setLineupCourtId(null);
-          }
-        }} />}
       {checkoutPlayer && (
         <Modal title="Check out player?" closing={checkoutClosing} onClose={() => !busy && setCheckoutPlayer(null)}>
           <p>Remove <strong>{checkoutPlayer.name}</strong> from this session’s queue?</p>
