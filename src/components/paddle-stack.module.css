@@ -71,6 +71,12 @@
   max-width: 680px;
 }
 
+.rankingsPanelContent {
+  display: grid;
+  gap: 12px;
+  padding: 14px clamp(14px, 3vw, 24px) max(24px, env(safe-area-inset-bottom, 0px));
+}
+
 .rankings h3 {
   margin: 0;
   font-size: 1.2rem;

@@ -414,7 +414,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
   const { board, busy, run, score, clearError } = state;
   const [name, setName] = useState("");
   const [skill, setSkill] = useState<StackSkill | "">("");
-  const [showRankings, setShowRankings] = useState(false);
+  const [showRankings, setShowRankings, rankingsClosing] = useAnimatedModal<true>();
   const checkInId = useRef<string | null>(null);
   const [share, setShare, shareClosing] = useAnimatedModal<{ path: string; scorekeeper: boolean }>();
   const [checkoutPlayer, setCheckoutPlayer, checkoutClosing] = useAnimatedModal<StackPlayer>();
@@ -606,8 +606,8 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
         <Link className="button button-small" href={playerBoardPath(session)} target="_blank" rel="noreferrer">
           Open player board <ExternalLink size={15} aria-hidden="true" />
         </Link>
-        <button type="button" className="button button-small" aria-expanded={showRankings}
-          aria-controls="staff-session-rankings" onClick={() => setShowRankings(!showRankings)}>
+        <button type="button" className="button button-small" aria-haspopup="dialog"
+          aria-expanded={Boolean(showRankings && !rankingsClosing)} onClick={() => setShowRankings(true)}>
           <Trophy size={16} aria-hidden="true" /> Rankings
         </button>
         {!isClosed && <button className="button button-small" disabled={busy || liveGame} onClick={() => setConfirmClose(true)}>
@@ -619,9 +619,6 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
             {busy ? "Reopening…" : "Reopen session"}
           </button>
         )}
-      </div>
-      <div id="staff-session-rankings" hidden={!showRankings}>
-        {showRankings && <PaddleStackRankings rankings={board.rankings} final={isClosed} />}
       </div>
       {confirmClose && !isClosed && (
         <div className={styles.controls}>
@@ -739,6 +736,15 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
             ))}
           </ul>
         </section>
+      )}
+      {showRankings && (
+        <Modal title={isClosed ? "Final rankings" : "Session rankings"} placement="right" closing={rankingsClosing}
+          onClose={() => setShowRankings(null)}>
+          <div className={styles.rankingsPanelContent}>
+            {state.connectionLost && <p className="notice" role="status">Live updates are paused. Reconnecting…</p>}
+            <PaddleStackRankings rankings={board.rankings} final={isClosed} showHeading={false} />
+          </div>
+        </Modal>
       )}
       {checkoutPlayer && (
         <Modal title="Check out player?" closing={checkoutClosing} onClose={() => !busy && setCheckoutPlayer(null)}>

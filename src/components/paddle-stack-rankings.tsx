@@ -3,15 +3,19 @@ import styles from "./paddle-stack.module.css";
 
 const winRate = new Intl.NumberFormat("en-PH", { style: "percent" });
 
-export function PaddleStackRankings({ rankings, final }: { rankings?: StackRankings; final: boolean }) {
+export function PaddleStackRankings({ rankings, final, showHeading = true }: {
+  rankings?: StackRankings;
+  final: boolean;
+  showHeading?: boolean;
+}) {
   return (
-    <section className={styles.rankings} aria-label="Session rankings">
-      <header>
-        <h3>{final ? "Final rankings" : "Session rankings"}</h3>
+    <section className={styles.rankings} aria-label={showHeading ? "Session rankings" : undefined}>
+      {(showHeading || rankings) && <header>
+        {showHeading && <h3>{final ? "Final rankings" : "Session rankings"}</h3>}
         {rankings && <p className={styles.muted}>
           {final ? "Session complete" : "Updates after each match"} · {rankings.minimum_games} games to qualify
         </p>}
-      </header>
+      </header>}
       {!rankings ? (
         <p className={styles.muted}>Rankings are unavailable for this session.</p>
       ) : rankings.players.length === 0 ? (
