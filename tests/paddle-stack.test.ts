@@ -426,6 +426,83 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       await call(staff, "paddle_stack_shuffle", [session, await order()]);
       assert.equal(await usesWaitingOrder(), false);
     });
+
+    await t.test("session rankings follow finished scores and share the same live board with customers", async () => {
+      const { rows: [{ today }] } = await db.query<{ today: string }>(
+        "select ((now() at time zone 'Asia/Manila')::date)::text as today",
+      );
+      await db.query("update private.paddle_stack_sessions set play_date = play_date - 5, closed_at = now() where play_date = $1", [today]);
+      const liveBoardId = (user: string = customer) => as(user, async () => (
+        await db.query<{ live_board_id: string | null }>("select live_board_id from public.get_open_play_sessions($1)", [today])
+      ).rows[0].live_board_id);
+      assert.equal(await liveBoardId(), null);
+      const session = await call<string>(staff, "paddle_stack_open", [0, 24]);
+      assert.equal(await liveBoardId(), session);
+      assert.equal(await liveBoardId(""), null);
+      const read = (user = "", staffView = false) => call<StackBoard | null>(user, "get_paddle_stack", [session, null, staffView]);
+      assert.deepEqual((await read())?.rankings, { minimum_games: 3, players: [] });
+
+      const names = ["Mika", "Jules", "Nico", "Bea", "Aya", "Paolo", "Lia", "Ren"];
+      const ids = names.map(() => randomUUID());
+      for (const [index, name] of names.entries()) {
+        await call(staff, "paddle_stack_manage", [session, "check_in", null, ids[index], name]);
+      }
+      async function game(lineup: number[], teamA: number, teamB: number, finished = true) {
+        const players = lineup.map((index) => ids[index]);
+        const points = [...Array<number>(teamA).fill(1), ...Array<number>(teamB).fill(2)];
+        const { rows: [{ id }] } = await db.query<{ id: string }>(
+          `insert into private.paddle_stack_games (session_id, court_id, players, points, finished_at)
+            values ($1, 1, $2, $3, case when $4::boolean then now() end) returning id`,
+          [session, players, points, finished],
+        );
+        // Fix the fixture's teams after the automatic pairing trigger runs.
+        await db.query("update private.paddle_stack_games set players = $1 where id = $2", [players, id]);
+        return id;
+      }
+      await game([0, 1, 2, 3], 11, 8);
+      await game([4, 5, 0, 2], 11, 7);
+      await game([1, 3, 4, 5], 11, 7);
+      await game([0, 3, 1, 5], 11, 9);
+      await game([0, 6, 4, 7], 11, 6);
+      await game([0, 4, 2, 5], 11, 6);
+      await game([1, 2, 3, 5], 11, 9);
+      await game([0, 1, 3, 4], 0, 0);
+      await call(staff, "paddle_stack_manage", [session, "leave", null, ids[3]]);
+      const inProgress = await game([0, 1, 3, 4], 5, 5, false);
+
+      const before = (await read())?.rankings;
+      assert.deepEqual(before, (await read(staff, true))?.rankings);
+      assert.deepEqual(before, (await read(customer, true))?.rankings);
+      assert.deepEqual(before?.players.map(({ name, rank, wins, losses, draws, played, points_for, points_against }) =>
+        [name, rank, wins, losses, draws, played, points_for, points_against]), [
+        ["Mika", 1, 4, 1, 0, 5, 51, 40],
+        ["Jules", 2, 3, 1, 0, 4, 42, 35],
+        ["Bea", 3, 2, 2, 0, 4, 39, 38],
+        ["Aya", 4, 2, 2, 0, 4, 35, 35],
+        ["Nico", 5, 1, 3, 0, 4, 32, 42],
+        ["Paolo", 6, 1, 4, 0, 5, 42, 51],
+        ["Lia", null, 1, 0, 0, 1, 11, 6],
+        ["Ren", null, 0, 1, 0, 1, 6, 11],
+      ]);
+      assert.equal((await read())?.player_stats, undefined);
+      assert.equal((await read())?.results.length, 0);
+
+      await call(staff, "paddle_stack_score", [session, inProgress, 0, "finish"]);
+      const after = (await read())?.rankings;
+      assert.deepEqual(after, (await read(staff, true))?.rankings);
+      assert.equal(after?.players.find(({ name }) => name === "Bea")?.draws, 1);
+      assert.equal(after?.players.find(({ name }) => name === "Bea")?.played, 5);
+      assert.deepEqual(after?.players.map(({ name }) => name), ["Mika", "Jules", "Bea", "Aya", "Nico", "Paolo", "Lia", "Ren"]);
+
+      await call(staff, "paddle_stack_manage", [session, "close"]);
+      assert.equal(await liveBoardId(), null);
+      assert.deepEqual((await read())?.rankings, after);
+      await db.query("update private.paddle_stack_sessions set play_date = play_date - 6 where id = $1", [session]);
+      assert.equal(await read(), null);
+      assert.deepEqual((await read(staff, true))?.rankings, after);
+      const nextSession = await call<string>(staff, "paddle_stack_open", [0, 24]);
+      assert.deepEqual((await call<StackBoard>("", "get_paddle_stack", [nextSession])).rankings, { minimum_games: 3, players: [] });
+    });
   } finally {
     await db.close();
   }

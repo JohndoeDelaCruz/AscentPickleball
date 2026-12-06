@@ -120,6 +120,8 @@ Apply `202612050051_paddle_stack_queue_stats.sql` to show each waiting player’
 
 Apply `202612060052_paddle_stack_drag_queue.sql` before deploying the queue controls. Staff can drag players between **Up next** and **Sitting out**. Owners and managers can reorder the waiting list directly. Reordering sets the first four waiting players for the next court call. Starting a game or shuffling the queue restores skill-based matching.
 
+Apply `202612060054_open_play_rankings.sql` before deploying session rankings. Staff can open **Rankings** for the selected Paddle Stack session. Signed-in players can follow **View rankings** from the active Open play session. Players qualify after three scored matches and are ranked by win rate, then wins, then point differential.
+
 ### Player Home and installation
 
 Apply `202612060053_player_profiles.sql` before deploying the player profile editor. Supabase stores each profile and its resized photo in an account-owned row, which is removed with the account. Existing customers can use Player Home without filling out a profile. Personal match history requires linking Paddle Stack results to player accounts.

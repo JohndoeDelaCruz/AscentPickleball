@@ -147,6 +147,15 @@
   align-items: start;
 }
 
+.openSessionOption {
+  display: grid;
+  gap: 6px;
+}
+
+.openSessionOption > a {
+  justify-self: start;
+}
+
 .sessionCard,
 .openSessions button {
   min-width: 0;

@@ -11,15 +11,16 @@ export const metadata: Metadata = {
 
 export default async function PublicPaddleStack({
   params,
+  searchParams,
 }: {
   params: Promise<{ session: string }>;
+  searchParams: Promise<{ view?: string }>;
 }) {
-  const { session } = await params;
+  const [{ session }, { view }] = await Promise.all([params, searchParams]);
   if (!z.uuid().safeParse(session).success) notFound();
   return (
     <main id="main" className={`container ${styles.publicBoard}`}>
-      <h1>Open Play Live Board</h1>
-      <PaddleStackLive session={session} />
+      <PaddleStackLive session={session} initialView={view === "rankings" ? "rankings" : "matches"} />
     </main>
   );
 }

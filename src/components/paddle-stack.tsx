@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent, type HTMLAttributes, type ReactNode } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { ArrowUpToLine, Copy, ExternalLink, GripVertical, ListOrdered, QrCode, Shuffle, Trash2, UserPlus } from "lucide-react";
+import { ArrowUpToLine, Copy, ExternalLink, GripVertical, ListOrdered, QrCode, Shuffle, Trash2, Trophy, UserPlus } from "lucide-react";
 import { z } from "zod";
 import { formatDate, formatHour, isPastSlot } from "@/lib/booking";
 import { createClient } from "@/lib/supabase/client";
@@ -22,8 +22,10 @@ import {
 } from "@/lib/paddle-stack";
 import { Modal } from "./modal";
 import { MatchTeams } from "./match-teams";
+import { PaddleStackRankings } from "./paddle-stack-rankings";
 import { useAnimatedModal } from "./use-animated-modal";
 import { useQueueLongPress } from "./use-queue-long-press";
+import { WorkspaceTabs } from "./workspace-tabs";
 import styles from "./paddle-stack.module.css";
 
 const sessionHours = (session: Pick<StackSession, "start_hour" | "end_hour">) =>
@@ -412,6 +414,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
   const { board, busy, run, score, clearError } = state;
   const [name, setName] = useState("");
   const [skill, setSkill] = useState<StackSkill | "">("");
+  const [showRankings, setShowRankings] = useState(false);
   const checkInId = useRef<string | null>(null);
   const [share, setShare, shareClosing] = useAnimatedModal<{ path: string; scorekeeper: boolean }>();
   const [checkoutPlayer, setCheckoutPlayer, checkoutClosing] = useAnimatedModal<StackPlayer>();
@@ -603,9 +606,16 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
         <Link className="button button-small" href={playerBoardPath(session)} target="_blank" rel="noreferrer">
           Open player board <ExternalLink size={15} aria-hidden="true" />
         </Link>
+        <button type="button" className="button button-small" aria-expanded={showRankings}
+          aria-controls="staff-session-rankings" onClick={() => setShowRankings(!showRankings)}>
+          <Trophy size={16} aria-hidden="true" /> Rankings
+        </button>
         {!isClosed && <button className="button button-small" disabled={busy || liveGame} onClick={() => setConfirmClose(true)}>
           Close session
         </button>}
+      </div>
+      <div id="staff-session-rankings" hidden={!showRankings}>
+        {showRankings && <PaddleStackRankings rankings={board.rankings} final={isClosed} />}
       </div>
       {confirmClose && !isClosed && (
         <div className={styles.controls}>
@@ -744,7 +754,13 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
   );
 }
 
-export function PaddleStackLive({ session }: { session: string }) {
+const liveViews = [
+  { id: "matches", label: "Matches" },
+  { id: "rankings", label: "Rankings" },
+  { id: "queue", label: "Up next" },
+] as const;
+
+export function PaddleStackLive({ session, initialView }: { session: string; initialView: "matches" | "rankings" }) {
   const [scorer, setScorer] = useState<string | null>(null);
   const [scorerRequested, setScorerRequested] = useState(false);
   useEffect(() => {
@@ -758,22 +774,27 @@ export function PaddleStackLive({ session }: { session: string }) {
     window.addEventListener("hashchange", readHash);
     return () => window.removeEventListener("hashchange", readHash);
   }, []);
-  return <LiveBoard session={session} scorer={scorer} scorerRequested={scorerRequested} key={scorer ?? session} />;
+  return <LiveBoard session={session} scorer={scorer} scorerRequested={scorerRequested} initialView={initialView} key={scorer ?? session} />;
 }
 
-function LiveBoard({ session, scorer, scorerRequested }: {
+function LiveBoard({ session, scorer, scorerRequested, initialView }: {
   session: string;
   scorer: string | null;
   scorerRequested: boolean;
+  initialView: "matches" | "rankings";
 }) {
+  const [view, setView] = useState<(typeof liveViews)[number]["id"]>(initialView);
   const state = useStackBoard(session, false, scorer);
   const { board, busy, score } = state;
   return (
     <div className={styles.stack}>
+      <header className={styles.liveHeader}>
+        <h1>Open Play Live Board</h1>
+        {board && <BoardHeading board={board} />}
+      </header>
       <StackFeedback {...state} />
       {!board ? (!state.loading && !state.connectionLost && <p className="notice">This live board has expired or is unavailable.</p>) : (
         <>
-          <BoardHeading board={board} />
           {scorerRequested && (
             <p className="notice" role="status">
               {board.score_court === null
@@ -781,13 +802,28 @@ function LiveBoard({ session, scorer, scorerRequested }: {
                 : `You’re keeping score for ${board.courts.find((court) => court.id === board.score_court)?.name}.`}
             </p>
           )}
-          <div className={styles.courts}>
-            {board.courts.map((court) => (
-              <CourtScore key={court.id} court={court} busy={busy || state.connectionLost}
-                onScore={court.id === board.score_court ? score : undefined} />
-            ))}
+          <div className={styles.liveViews}>
+            <WorkspaceTabs id="live-board" label="Session views" items={liveViews} value={view} onChange={setView} />
           </div>
-          {(board.status === "check_in" || board.status === "playing") && <PlayerOrder waiting={board.waiting} nextPlayers={board.next_players} />}
+          <div role="tabpanel" id="live-board-panel-matches" aria-labelledby="live-board-tab-matches"
+            hidden={view !== "matches"} tabIndex={0}>
+            <div className={styles.courts}>
+              {board.courts.map((court) => (
+                <CourtScore key={court.id} court={court} busy={busy || state.connectionLost}
+                  onScore={court.id === board.score_court ? score : undefined} />
+              ))}
+            </div>
+          </div>
+          <div role="tabpanel" id="live-board-panel-rankings" aria-labelledby="live-board-tab-rankings"
+            hidden={view !== "rankings"} tabIndex={0}>
+            <PaddleStackRankings rankings={board.rankings} final={board.status === "closed"} />
+          </div>
+          <div role="tabpanel" id="live-board-panel-queue" aria-labelledby="live-board-tab-queue"
+            hidden={view !== "queue"} tabIndex={0}>
+            {board.status === "check_in" || board.status === "playing" ? (
+              <PlayerOrder waiting={board.waiting} nextPlayers={board.next_players} />
+            ) : <p className="notice">The queue is closed for this session.</p>}
+          </div>
         </>
       )}
     </div>

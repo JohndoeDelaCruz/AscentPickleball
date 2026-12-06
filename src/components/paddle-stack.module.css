@@ -8,9 +8,169 @@
   padding-block: clamp(30px, 6vw, 64px);
 }
 
-.publicBoard > h1 {
-  margin: 0 0 24px;
-  font-size: clamp(2.15rem, 6vw, 3.6rem);
+.liveHeader {
+  display: grid;
+  gap: 12px;
+  padding: clamp(18px, 3.5vw, 32px);
+  border-radius: 16px;
+  background: var(--green);
+  color: #fffef8;
+}
+
+.liveHeader h1 {
+  margin: 0;
+  font-family: var(--font-body), Arial, sans-serif;
+  font-size: clamp(1.65rem, 4vw, 2.5rem);
+  line-height: 1.1;
+  text-transform: none;
+}
+
+.liveHeader .boardHeading h2 {
+  font-size: 1rem;
+}
+
+.liveHeader .boardHeading p {
+  color: #dce8d7;
+  font-size: 0.875rem;
+}
+
+.liveViews :global(.workspace-tabs) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 460px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #edf1e5;
+}
+
+.liveViews :global(.workspace-tabs) button {
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.liveViews :global(.workspace-tabs) button[aria-selected="true"] {
+  background: var(--ink);
+  color: var(--white);
+}
+
+.liveViews :global(.workspace-tabs) button:focus-visible {
+  outline-offset: 1px;
+}
+
+.rankings {
+  display: grid;
+  gap: 10px;
+  max-width: 680px;
+}
+
+.rankings h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.rankings p {
+  margin: 2px 0 0;
+  font-size: 0.875rem;
+}
+
+.rankSheet {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fffef8;
+}
+
+.rankTable {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.rankTable th,
+.rankTable td {
+  padding: 9px 6px;
+  text-align: left;
+}
+
+.rankTable thead {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.rankTable tbody :is(th, td) {
+  border-top: 1px solid var(--line);
+}
+
+.rankTable :is(th, td):first-child {
+  width: 42px;
+  text-align: center;
+}
+
+.rankTable :is(th, td):last-child {
+  width: 90px;
+  padding-inline-end: 12px;
+  text-align: end;
+}
+
+.rankTable small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.rankTable td strong {
+  font-size: 1.05rem;
+  font-weight: 750;
+}
+
+.rankedPlayer {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.rankAvatar,
+.rankPlace {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 750;
+}
+
+.rankAvatar {
+  background: #edf1e5;
+}
+
+.rankPlace {
+  color: var(--muted);
+}
+
+[data-top-rank] .rankPlace {
+  background: #e1edbc;
+  color: var(--ink);
+}
+
+@media (max-width: 370px) {
+  .rankTable :is(th, td):last-child {
+    width: 83px;
+    padding-inline-end: 8px;
+  }
 }
 
 .currentMatches {

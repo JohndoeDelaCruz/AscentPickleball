@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isPlayerBoardPath } from "./paddle-stack";
 
 export const playerHomePath = "/my-bookings";
 export const playerBookingsPath = "/my-bookings/all";
@@ -7,7 +8,7 @@ export const playerOpenPlayPath = "/book?play=open";
 
 export function isPlayerPath(path: string) {
   return [playerHomePath, playerBookingsPath, playerProfilePath, "/book", "/account"].includes(path)
-    || path.startsWith("/booking/");
+    || path.startsWith("/booking/") || isPlayerBoardPath(path);
 }
 
 export const playerSkills = {

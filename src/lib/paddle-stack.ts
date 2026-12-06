@@ -1,5 +1,8 @@
 export const paddleStackPath = "/staff/paddle-stack";
-export const playerBoardPath = (session: string) => `/paddle-stack/${session}`;
+const playerBoardPrefix = "/paddle-stack/";
+export const playerBoardPath = (session: string) => `${playerBoardPrefix}${session}`;
+export const isPlayerBoardPath = (path: string) => path.startsWith(playerBoardPrefix);
+export const playerRankingsPath = (session: string) => `${playerBoardPath(session)}?view=rankings`;
 
 export type StackSession = {
   id: string | null;
@@ -25,6 +28,21 @@ export type StackPlayerStats = {
     points_against: number;
     opponents: string[];
   };
+};
+
+export type StackRankings = {
+  minimum_games: number;
+  players: {
+    id: string;
+    name: string;
+    rank: number | null;
+    played: number;
+    wins: number;
+    losses: number;
+    draws: number;
+    points_for: number;
+    points_against: number;
+  }[];
 };
 
 export type StackGame = {
@@ -64,6 +82,7 @@ export type StackBoard = {
   checked_in: number;
   next_players?: string[];
   player_stats?: Record<string, StackPlayerStats>;
+  rankings?: StackRankings;
   waiting: StackPlayer[];
   resting: StackPlayer[];
   courts: StackCourt[];
