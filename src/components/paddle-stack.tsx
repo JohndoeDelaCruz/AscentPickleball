@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent, type HTMLAttributes, type ReactNode } from "react";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { ArrowUpToLine, Copy, ExternalLink, GripVertical, ListOrdered, QrCode, Shuffle, Trash2, UserPlus } from "lucide-react";
 import { z } from "zod";
 import { formatDate, formatHour, isPastSlot } from "@/lib/booking";
@@ -22,6 +23,7 @@ import {
 import { Modal } from "./modal";
 import { MatchTeams } from "./match-teams";
 import { useAnimatedModal } from "./use-animated-modal";
+import { useQueueLongPress } from "./use-queue-long-press";
 import styles from "./paddle-stack.module.css";
 
 const sessionHours = (session: Pick<StackSession, "start_hour" | "end_hour">) =>
@@ -149,6 +151,7 @@ function PlayerOrder({
   playerStats,
   dropProps,
   dropBefore,
+  liftedPlayer,
   dragHandle,
   queueHint,
   touchHint,
@@ -160,6 +163,7 @@ function PlayerOrder({
   playerStats?: StackBoard["player_stats"];
   dropProps?: HTMLAttributes<HTMLElement>;
   dropBefore?: string | null;
+  liftedPlayer?: string;
   dragHandle?: (player: StackPlayer) => ReactNode;
   queueHint?: string;
   touchHint?: string;
@@ -169,7 +173,8 @@ function PlayerOrder({
     <ol className={styles.players}>
       {waiting.map((player, index) => (
         <li key={player.id} className={next.has(player.id) ? styles.nextPlayer : undefined}
-          data-queue-player={dropProps ? player.id : undefined} data-insert-before={dropBefore === player.id || undefined}>
+          data-queue-player={dropProps ? player.id : undefined} data-insert-before={dropBefore === player.id || undefined}
+          data-lifted-player={liftedPlayer === player.id || undefined}>
           {dragHandle?.(player)}
           <span className={styles.position}>{index + 1}</span>
           {playerStats ? <PlayerQueueDetails player={player} stats={playerStats[player.id]} /> : <strong>{player.name}</strong>}
@@ -190,7 +195,7 @@ function PlayerOrder({
       {touchHint && <p className={`${styles.queueNote} ${styles.touchHint}`}>{touchHint}</p>}
       {waiting.length ? (
         actions
-          ? <div className={styles.queueScroll} role="region" aria-label="Waiting players" tabIndex={0}>{queue}</div>
+          ? <div className={styles.queueScroll} role="region" aria-label="Waiting players" data-queue-scroll tabIndex={0}>{queue}</div>
           : queue
       ) : <p className={styles.muted}>No players are waiting.</p>}
     </section>
@@ -429,20 +434,9 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
     }
   }
 
-  if (!board) return <>
-    <StackFeedback {...state} />
-    {!state.loading && !state.connectionLost && <p className="notice">This session is unavailable.</p>}
-  </>;
-
-  const canCheckIn = board.status === "check_in" || board.status === "playing";
-  const isClosed = board.status === "closed";
+  const canCheckIn = board?.status === "check_in" || board?.status === "playing";
   const queueEnabled = canCheckIn && !busy && !state.connectionLost;
-  const waitingIds = board.waiting.map((player) => player.id);
-  const full = board.capacity !== null && board.checked_in >= board.capacity;
-  const nextFour = board.next_players ?? board.waiting.slice(0, 4).map((player) => player.id);
-  const liveGame = board.courts.some((court) => court.game && !court.game.finished_at);
-  const canCall = (court: StackCourt) => board.status === "playing" && court.active &&
-    !state.connectionLost && (!court.game || Boolean(court.game.finished_at));
+  const waitingIds = board?.waiting.map((player) => player.id) ?? [];
   async function movePlayer({ player, from, expected }: QueueDrag, { to, before }: QueueDrop) {
     setQueueAnnouncement("");
     if (await run("paddle_stack_move_player", {
@@ -457,49 +451,82 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
     setDrop(null);
   }
 
-  function getDrop(event: DragEvent<HTMLElement>, to: QueueState): QueueDrop | null {
+  function getDrop(target: Element | null, y: number, to: QueueState): QueueDrop | null {
     const moving = drag.current;
     if (!queueEnabled || !moving) return null;
     if (to === "resting") return moving.from === "waiting" ? { to, before: null } : null;
     if (!canReorderQueue) return moving.from === "resting" ? { to, before: null } : null;
 
-    const row = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-queue-player]") : null;
+    const row = target?.closest<HTMLElement>("[data-queue-player]");
     const rowId = row?.dataset.queuePlayer;
     if (!row || !rowId) return { to, before: null };
 
     const bounds = row.getBoundingClientRect();
     const index = waitingIds.indexOf(rowId);
-    const before = rowId !== moving.player.id && event.clientY < bounds.top + bounds.height / 2
+    const before = rowId !== moving.player.id && y < bounds.top + bounds.height / 2
       ? rowId : waitingIds.slice(index + 1).find((id) => id !== moving.player.id) ?? null;
     return { to, before };
   }
 
+  function dropAtPoint(target: Element | null, y: number) {
+    const panel = target?.closest<HTMLElement>("[data-queue-state]");
+    const to = panel?.dataset.queueState;
+    return to === "waiting" || to === "resting" ? getDrop(target, y, to) : null;
+  }
+
+  function highlightDrop(next: QueueDrop | null) {
+    setDrop((current) => current?.to === next?.to && current?.before === next?.before ? current : next);
+  }
+
+  function finishDrag(target: QueueDrop | null) {
+    const moving = drag.current;
+    endDrag();
+    if (!moving || !target) return;
+    if (moving.from === "waiting" && target.to === "waiting") {
+      const position = moving.expected.indexOf(moving.player.id);
+      if (target.before === (moving.expected[position + 1] ?? null)) return;
+    }
+    void movePlayer(moving, target);
+  }
+
+  const { queueRef, lifted } = useQueueLongPress({
+    enabled: queueEnabled,
+    onLift(row) {
+      const from = row.closest<HTMLElement>("[data-queue-state]")?.dataset.queueState;
+      if (!queueEnabled || !board || drag.current || (from !== "waiting" && from !== "resting")) return;
+      const player = board[from].find(({ id }) => id === row.dataset.queuePlayer);
+      if (!player) return;
+      drag.current = { player, from, expected: waitingIds };
+      return player.name;
+    },
+    onMove: (target, y) => highlightDrop(dropAtPoint(target, y)),
+    onDrop: (target, y) => finishDrag(dropAtPoint(target, y)),
+    onCancel: endDrag,
+  });
+
   function queueDropProps(to: QueueState) {
+    const fromEvent = (event: DragEvent<HTMLElement>) =>
+      getDrop(event.target instanceof Element ? event.target : null, event.clientY, to);
     return {
+      "data-queue-state": to,
       "data-queue-target": drop?.to === to || undefined,
       "data-queue-append": (to === "waiting" && drop?.to === to && !drop.before) || undefined,
       onDragOver(event: DragEvent<HTMLElement>) {
-        const next = getDrop(event, to);
+        const next = fromEvent(event);
         if (!next) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = "move";
-        setDrop((current) => current?.to === next.to && current.before === next.before ? current : next);
+        highlightDrop(next);
       },
       onDragLeave(event: DragEvent<HTMLElement>) {
         if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
         setDrop((current) => current?.to === to ? null : current);
       },
       onDrop(event: DragEvent<HTMLElement>) {
-        const moving = drag.current;
-        const target = getDrop(event, to);
-        if (!moving || !target) return;
+        const target = fromEvent(event);
+        if (!target) return;
         event.preventDefault();
-        endDrag();
-        if (moving.from === "waiting" && target.to === "waiting") {
-          const position = moving.expected.indexOf(moving.player.id);
-          if (target.before === (moving.expected[position + 1] ?? null)) return;
-        }
-        void movePlayer(moving, target);
+        finishDrag(target);
       },
     };
   }
@@ -520,6 +547,17 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
     );
   }
 
+  if (!board) return <>
+    <StackFeedback {...state} />
+    {!state.loading && !state.connectionLost && <p className="notice">This session is unavailable.</p>}
+  </>;
+
+  const isClosed = board.status === "closed";
+  const full = board.capacity !== null && board.checked_in >= board.capacity;
+  const nextFour = board.next_players ?? waitingIds.slice(0, 4);
+  const liveGame = board.courts.some((court) => court.game && !court.game.finished_at);
+  const canCall = (court: StackCourt) => board.status === "playing" && court.active &&
+    !state.connectionLost && (!court.game || Boolean(court.game.finished_at));
   const playerActions = (player: StackPlayer, waiting: boolean) => (
     <div className={styles.playerActions}>
       {canCheckIn && board.next_players && (
@@ -630,16 +668,19 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
         ))}
       </div>
       {!isClosed && (
-        <div className={styles.queues}>
+        <div className={styles.queues} ref={queueRef} data-queue-press={queueEnabled || undefined}>
           <span className="sr-only" role="status">{queueAnnouncement}</span>
           <PlayerOrder waiting={board.waiting} nextPlayers={nextFour} playerStats={board.player_stats}
             actions={(player) => playerActions(player, true)}
             dropProps={queueDropProps("waiting")} dropBefore={drop?.to === "waiting" ? drop.before : null}
+            liftedPlayer={lifted?.id}
             dragHandle={(player) => dragHandle(player, "waiting")}
             queueHint={canCheckIn ? (canReorderQueue
-              ? "Drag to reorder or move players between cards."
-              : "Drag players between cards.") : undefined}
-            touchHint={canCheckIn && canReorderQueue ? "Use ↑ to move a player to the front." : undefined}
+              ? "Drag the grip or hold a row to move a player."
+              : "Drag the grip or hold a row to move a player between cards.") : undefined}
+            touchHint={canCheckIn ? (canReorderQueue
+              ? "Touch and hold a row to move it."
+              : "Touch and hold a row to move it between cards.") : undefined}
             queueControl={canCheckIn && (
               <button type="button" className="button button-small"
                 disabled={busy || state.connectionLost || board.waiting.length < 2}
@@ -650,15 +691,22 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
           <section className={`panel ${styles.panel}`} aria-label="Sitting out" {...queueDropProps("resting")}>
             <h2>Sitting out</h2>
             {board.resting.length ? (
-              <div className={styles.queueScroll} role="region" aria-label="Players sitting out" tabIndex={0}>
+              <div className={styles.queueScroll} role="region" aria-label="Players sitting out" data-queue-scroll tabIndex={0}>
                 <ul className={styles.players}>
-                  {board.resting.map((player) => <li key={player.id}>
+                  {board.resting.map((player) => <li key={player.id} data-queue-player={player.id}
+                    data-lifted-player={lifted?.id === player.id || undefined}>
                     {dragHandle(player, "resting")}<strong>{player.name}</strong>{playerActions(player, false)}
                   </li>)}
                 </ul>
               </div>
             ) : <p className={styles.muted}>No players are sitting out.</p>}
           </section>
+          {lifted && createPortal(
+            <div className={styles.liftedRow} aria-hidden="true"
+              style={{ left: `clamp(7rem, ${lifted.x}px, calc(100vw - 7rem))`, top: Math.max(54, lifted.y) }}>
+              <GripVertical size={17} /> {lifted.name}
+            </div>, document.body,
+          )}
         </div>
       )}
       {board.results.length > 0 && (
