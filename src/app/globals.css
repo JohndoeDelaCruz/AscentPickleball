@@ -42,12 +42,15 @@ body > main {
   flex: 1;
 }
 html:has([data-player-nav]) {
+  --player-nav-height: 57px;
+  --player-nav-offset: calc(12px + env(safe-area-inset-bottom, 0px));
+  --player-nav-space: calc(var(--player-nav-offset) + var(--player-nav-height) + 12px);
   scroll-padding-top: 12px;
+  scroll-padding-bottom: var(--player-nav-space);
 }
 body:has([data-player-nav]) {
-  --player-nav-space: 60px;
   --player-paper: #fffef8;
-  padding-bottom: calc(var(--player-nav-space) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: var(--player-nav-space);
   background: #f4f5ed;
 }
 body:has([data-player-nav]) :is(.button, button.icon-button) {
