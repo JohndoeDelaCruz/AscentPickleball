@@ -854,6 +854,51 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       assert.deepEqual(await kudos(voter, winner, closedAgain.finalized_at), { given: true, kudos: 1 });
       assert.equal((await recognition(first)).total_kudos, 1);
     });
+
+    await t.test("profile name changes follow the latest completed result for the linked player", async () => {
+      const account = randomUUID();
+      await db.query("insert into auth.users(id, email, email_confirmed_at) values ($1, 'renamed@example.test', now())", [account]);
+
+      async function finishedSession(daysAgo: number, voided = false) {
+        const { rows: [{ id: session }] } = await db.query<{ id: string }>(`
+          insert into private.paddle_stack_sessions(play_date, start_hour, end_hour, closed_at)
+          values ((now() at time zone 'Asia/Manila')::date - $1::int, 9, 11, now()) returning id`, [daysAgo]);
+        await db.query("insert into private.paddle_stack_courts(session_id, court_id, name) values ($1, 1, 'Court 1')", [session]);
+        const players = Array.from({ length: 4 }, () => randomUUID());
+        await db.query(`insert into private.paddle_stack_players(id, session_id, user_id, name)
+          select player.id, $1, case when player.position = 1 then $2::uuid end,
+            case when player.position <= 2 then 'Original Name' else 'Guest ' || player.position end
+          from unnest($3::uuid[]) with ordinality as player(id, position)`, [session, account, players]);
+        await db.query(`insert into private.paddle_stack_games(session_id, court_id, players, points, finished_at, voided_at)
+          values ($1, 1, $2, '{1,1,2}', now(), case when $3 then now() end)`, [session, players, voided]);
+        return { session, player: players[0], guest: players[1] };
+      }
+
+      const standings = async (session: string) =>
+        (await call<StackFinalResults>(account, "paddle_stack_final_results", [session])).rankings.players;
+      const saveName = (name: string) => as(account, () => db.query(`insert into public.player_profiles(user_id, nickname)
+        values ($1, $2) on conflict (user_id) do update set nickname = excluded.nickname`, [account, name]));
+
+      const older = await finishedSession(80);
+      const latest = await finishedSession(79);
+      const canceled = await finishedSession(78, true);
+      const original = (await standings(latest.session)).find((player) => player.id === latest.player)!;
+      assert.equal(original.name, "Original Name");
+
+      await saveName("R");
+      assert.deepEqual((await standings(latest.session)).find((player) => player.id === latest.player), { ...original, name: "R" });
+      const fullName = "A full profile name that exceeds forty characters";
+      await saveName(fullName);
+      assert.deepEqual((await standings(latest.session)).find((player) => player.id === latest.player), { ...original, name: fullName });
+      assert.equal((await standings(latest.session)).find((player) => player.id === latest.guest)?.name, "Original Name");
+      assert.equal((await standings(older.session)).find((player) => player.id === older.player)?.name, "Original Name");
+      assert.deepEqual(await standings(canceled.session), []);
+
+      const newest = await finishedSession(77);
+      await saveName("Newest Name");
+      assert.equal((await standings(newest.session)).find((player) => player.id === newest.player)?.name, "Newest Name");
+      assert.equal((await standings(latest.session)).find((player) => player.id === latest.player)?.name, fullName);
+    });
   } finally {
     await db.close();
   }

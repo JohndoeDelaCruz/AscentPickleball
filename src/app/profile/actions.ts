@@ -79,5 +79,6 @@ export async function savePlayerProfile(formData: FormData): Promise<{ error?: s
   if (error) return { error: "We couldn’t save your profile. Please try again." };
   revalidatePath(playerHomePath);
   revalidatePath(playerProfilePath);
+  revalidatePath("/paddle-stack/[session]/results", "page");
   return {};
 }
