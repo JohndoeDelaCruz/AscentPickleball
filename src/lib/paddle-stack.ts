@@ -125,7 +125,7 @@ export type StackBoard = {
   results: (StackGame & { court_name: string })[];
 };
 
-export type ScoreAction = "point_a" | "point_b" | "undo" | "finish";
+export type ScoreAction = "point_a" | "point_b" | "undo" | "finish" | "cancel";
 
 export function stackError(error: unknown, fallback: string) {
   const message = (error as { message?: string } | null)?.message;

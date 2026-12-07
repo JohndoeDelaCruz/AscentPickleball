@@ -90,6 +90,7 @@ export function useStackBoard(session: string, staff = false, key: string | null
       p_game: game.id, p_revision: game.revision, p_action: action, p_key: key,
     });
     if (result && action === "finish") showToast("Final score saved.");
+    if (result && action === "cancel") showToast("Game canceled. Players returned to the queue.");
     return result;
   };
   return { board, loading, connectionLost, busy, error, clearError: () => setError(""), run, score };

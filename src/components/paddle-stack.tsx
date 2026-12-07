@@ -141,18 +141,25 @@ function CourtScore({
   court,
   onScore,
   busy = false,
+  canCancel = false,
   children,
 }: {
   court: StackCourt;
   onScore?: (game: StackGame, action: ScoreAction) => Promise<unknown>;
   busy?: boolean;
+  canCancel?: boolean;
   children?: React.ReactNode;
 }) {
-  const [confirmGame, setConfirmGame] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState<{
+    gameId: string;
+    revision: number;
+    action: "finish" | "cancel";
+  } | null>(null);
   const game = court.game;
   const live = game && !game.finished_at;
   const scoring = Boolean(live && onScore);
-  const confirmFinish = game?.id === confirmGame;
+  const pendingAction = confirmation && game?.id === confirmation.gameId && game.revision === confirmation.revision
+    ? confirmation.action : null;
   return (
     <section className={`panel ${styles.panel} ${styles.court}`}>
       <div className={styles.courtHeading}>
@@ -165,27 +172,32 @@ function CourtScore({
           <MatchTeams game={game} scoreAction={scoring ? (side) => (
             <button type="button" className="button button-dark"
               aria-label={`Add a point for Team ${side.toUpperCase()} on ${court.name}`}
-              disabled={busy || confirmFinish}
+              disabled={busy || Boolean(pendingAction)}
               onClick={() => void onScore?.(game, `point_${side}`)}>
               +1 point
             </button>
           ) : undefined} />
           {scoring && (
             <div className={styles.controls}>
-              {confirmFinish ? (
+              {pendingAction ? (
                 <>
-                  <p>Save {game.team_a}–{game.team_b} as the final score?</p>
+                  <p>{pendingAction === "cancel"
+                    ? "Void this game and return all four players to their previous queue positions?"
+                    : `Save ${game.team_a}–${game.team_b} as the final score?`}</p>
                   <button className="button button-dark button-small" disabled={busy} onClick={async () => {
-                    await onScore?.(game, "finish");
-                    setConfirmGame(null);
-                  }}>Save final score</button>
-                  <button className="button button-small" disabled={busy} onClick={() => setConfirmGame(null)}>Keep playing</button>
+                    await onScore?.(game, pendingAction);
+                    setConfirmation(null);
+                  }}>{pendingAction === "cancel" ? "Confirm cancellation" : "Save final score"}</button>
+                  <button className="button button-small" disabled={busy} onClick={() => setConfirmation(null)}>Keep playing</button>
                 </>
               ) : (
                 <>
                   <button className="button button-small" disabled={busy || !game.can_undo}
                     onClick={() => void onScore?.(game, "undo")}>Undo last point</button>
-                  <button className="button button-small" disabled={busy} onClick={() => setConfirmGame(game.id)}>Finish game</button>
+                  <button className="button button-small" disabled={busy || (game.team_a === 0 && game.team_b === 0)}
+                    onClick={() => setConfirmation({ gameId: game.id, revision: game.revision, action: "finish" })}>Finish game</button>
+                  {canCancel && <button className="button button-small" disabled={busy}
+                    onClick={() => setConfirmation({ gameId: game.id, revision: game.revision, action: "cancel" })}>Cancel game</button>}
                 </>
               )}
             </div>
@@ -558,7 +570,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
       )}
       <div className={styles.courts}>
         {board.courts.map((court) => (
-          <CourtScore key={court.id} court={court} busy={busy || state.connectionLost} onScore={isClosed ? undefined : score}>
+          <CourtScore key={court.id} court={court} busy={busy || state.connectionLost} canCancel onScore={isClosed ? undefined : score}>
             {!isClosed && (
               <div className={styles.controls}>
                 <button className="button button-dark button-small"

@@ -29,6 +29,12 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
     });
   }
 
+  async function finishTiedGame(session: string, game: string) {
+    await call(staff, "paddle_stack_score", [session, game, 0, "point_a"]);
+    await call(staff, "paddle_stack_score", [session, game, 1, "point_b"]);
+    await call(staff, "paddle_stack_score", [session, game, 2, "finish"]);
+  }
+
   async function expectedOpeningOrder(ids: string[]) {
     await db.exec("select setseed(0.42)");
     const { rows: [{ shuffled }] } = await db.query<{ shuffled: string[] }>(
@@ -192,7 +198,7 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       assert.deepEqual((await board()).waiting.map(({ id }) => id), afterFinish);
       await assert.rejects(() => score(game.id, 3, "finish", activeKey), /game changed/);
       assert.deepEqual((await board()).waiting.map(({ id }) => id), afterFinish);
-      await score(otherGame.id, 0, "finish", null, staff);
+      await finishTiedGame(session, otherGame.id);
       const finished = await board(staff, null, true);
       assert.equal(finished.results.length, 2);
       assert.deepEqual(finished.results.find((result) => result.id === game.id)?.team_a, 1);
@@ -209,7 +215,7 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       const rematch = (await board()).courts[0].game!;
       assert.equal(rematch.players.slice(0, 2).filter((name) => winners.includes(name)).length, 1);
       assert.equal(rematch.players.slice(2).filter((name) => winners.includes(name)).length, 1);
-      await call(staff, "paddle_stack_score", [session, rematch.id, 0, "finish"]);
+      await finishTiedGame(session, rematch.id);
 
       // Sit out the others so pairs from two previous games are up next.
       const firstPair = rematch.players.slice(0, 2);
@@ -223,7 +229,7 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       const mixedGame = (await board()).courts[1].game!;
       assert.equal(mixedGame.players.slice(0, 2).filter((name) => firstPair.includes(name)).length, 1);
       assert.equal(mixedGame.players.slice(0, 2).filter((name) => secondPair.includes(name)).length, 1);
-      await call(staff, "paddle_stack_score", [session, mixedGame.id, 0, "finish"]);
+      await finishTiedGame(session, mixedGame.id);
       assert.deepEqual((await board()).waiting.map(({ id }) => id), mixedFour);
       assert.ok((await board(staff, null, true)).resting.some(({ id }) => id === lastWaiting.id));
     });
@@ -303,7 +309,7 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       for (const player of queued.slice(4, 7)) await manage("rejoin", [null, player.id]);
       await checkIn(lateArrival);
       assert.deepEqual((await board()).waiting.map(({ id }) => id), queued.slice(4).map(({ id }) => id));
-      await call(staff, "paddle_stack_score", [session, game.id, 0, "finish"]);
+      await finishTiedGame(session, game.id);
 
       // Set a mixed-skill queue with four beginners waiting, including two farther back.
       for (const player of queued) await manage("pause", [null, player.id]);
@@ -377,14 +383,14 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       await pick(owner, choices, 2);
       const rematch = (await board()).courts[1].game!;
       assert.deepEqual(new Set(rematch.players), new Set(game.players));
-      await call(staff, "paddle_stack_score", [session, rematch.id, 0, "finish"]);
+      await finishTiedGame(session, rematch.id);
       const afterTie = (await board()).player_stats!;
       for (const player of queued.filter(({ id }) => choices.includes(id))) {
         const onTeamA = rematch.players.indexOf(player.name) < 2;
         assert.deepEqual(afterTie[player.id], {
           series_points: firstStats[player.id].series_points,
           last_match: {
-            points_for: 0, points_against: 0,
+            points_for: 1, points_against: 1,
             opponents: onTeamA ? rematch.players.slice(2) : rematch.players.slice(0, 2),
           },
         });
@@ -451,8 +457,8 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       async function pastGame(lineup: number[], minutesAgo: number) {
         const ids = lineup.map((index) => queued[index].id);
         const { rows: [{ id }] } = await db.query<{ id: string }>(
-          `insert into private.paddle_stack_games (session_id, court_id, players, started_at, finished_at)
-            values ($1, 1, $2, now() - make_interval(mins => $3 + 10), now() - make_interval(mins => $3)) returning id`,
+          `insert into private.paddle_stack_games (session_id, court_id, players, points, started_at, finished_at)
+            values ($1, 1, $2, '{1,2}', now() - make_interval(mins => $3 + 10), now() - make_interval(mins => $3)) returning id`,
           [session, ids, minutesAgo],
         );
         // Set the fixture lineup after the team-pairing trigger has run.
@@ -471,7 +477,7 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       const withNewPartners = await callNext();
       assert.deepEqual(new Set(withNewPartners.players.slice(0, 2)), new Set([queued[0].name, queued[3].name]));
 
-      await call(staff, "paddle_stack_score", [session, withNewPartners.id, 0, "finish"]);
+      await finishTiedGame(session, withNewPartners.id);
       await db.query("delete from private.paddle_stack_games where session_id = $1", [session]);
       for (const { id } of queued.slice(4)) await call(staff, "paddle_stack_manage", [session, "pause", null, id]);
       await pastGame([0, 4, 1, 5], 10);
@@ -518,7 +524,7 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       await game([0, 6, 4, 7], 11, 6);
       await game([0, 4, 2, 5], 11, 6);
       await game([1, 2, 3, 5], 11, 9);
-      await game([0, 1, 3, 4], 0, 0);
+      const legacyZero = await game([0, 1, 3, 4], 0, 0);
       await call(staff, "paddle_stack_manage", [session, "leave", null, ids[3]]);
       const inProgress = await game([0, 1, 3, 4], 5, 5, false);
 
@@ -538,6 +544,7 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       ]);
       assert.equal((await read())?.player_stats, undefined);
       assert.equal((await read())?.results.length, 0);
+      assert.ok(!(await read(staff, true))?.results.some(({ id }) => id === legacyZero));
 
       await call(staff, "paddle_stack_score", [session, inProgress, 0, "finish"]);
       const after = (await read())?.rankings;
@@ -704,6 +711,32 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       assert.deepEqual(await record(customer), zero);
       assert.equal((await home(first)).queue[0].status, "next");
       assert.deepEqual((await home(first)).matches, []);
+
+      const beforeCancel = await read(true);
+      await call(staff, "paddle_stack_manage", [session, "call", 1, null, null, beforeCancel.next_players]);
+      const called = (await read(true)).courts[0].game!;
+      const score = (user: string, revision: number, action: string, key?: string) =>
+        call(user, "paddle_stack_score", [session, called.id, revision, action, key ?? null]);
+      const scorer = await call<string>(staff, "paddle_stack_manage", [session, "assign", 1]);
+      await assert.rejects(() => score("", 0, "cancel", scorer), /Staff access is required/);
+      await assert.rejects(() => score(staff, 0, "finish"), /Add a point before finishing/);
+      await score("", 0, "point_a", scorer);
+      await assert.rejects(() => score(staff, 0, "cancel"), /game changed/);
+      await score(staff, 1, "cancel");
+      await assert.rejects(() => score(staff, 1, "cancel"), /game changed/);
+      const afterCancel = await read(true);
+      assert.deepEqual(afterCancel.waiting, beforeCancel.waiting);
+      assert.deepEqual(afterCancel.results, beforeCancel.results);
+      assert.deepEqual(afterCancel.rankings, beforeCancel.rankings);
+      assert.deepEqual(afterCancel.player_stats, beforeCancel.player_stats);
+      assert.equal(afterCancel.courts[0].game?.id, game.id);
+      assert.deepEqual((await home(first)).matches, []);
+      assert.deepEqual(await record(first), { played: 1, wins: 1, losses: 0 });
+      const { rows: [voided] } = await db.query(
+        "select voided_at is not null and finished_at is not null as voided, points from private.paddle_stack_games where id = $1",
+        [called.id],
+      );
+      assert.deepEqual(voided, { voided: true, points: [1] });
 
       const laterArrival = randomUUID();
       await call(staff, "paddle_stack_manage", [session, "check_in", null, laterArrival, "Late Guest"]);
