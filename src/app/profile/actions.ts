@@ -25,9 +25,11 @@ async function resizePhoto(
     const cropped = source.rotate().resize(width, height, { fit: "cover" });
     const encode = async (quality: number) =>
       `data:image/webp;base64,${(await cropped.webp({ quality }).toBuffer()).toString("base64")}`;
-    let data = await encode(82);
-    if (data.length > maxDataLength) data = await encode(65);
-    return data.length <= maxDataLength ? { data } : { error: `Choose a smaller ${label}.` };
+    for (const quality of [82, 65, 50, 35, 20, 10]) {
+      const data = await encode(quality);
+      if (data.length <= maxDataLength) return { data };
+    }
+    return { error: `Choose a smaller ${label}.` };
   } catch {
     return { error: `We couldn’t open that ${label}. Try another image.` };
   }

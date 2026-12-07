@@ -24,7 +24,6 @@
   display: flex;
   align-items: flex-start;
   justify-content: flex-end;
-  min-height: 96px;
   aspect-ratio: 3 / 1;
   padding: 12px;
   border-radius: 13px 13px 0 0;
@@ -87,6 +86,68 @@
   outline: 2px solid #fff;
   outline-offset: 2px;
   box-shadow: 0 0 0 6px var(--ink);
+}
+
+dialog.coverCropDialog {
+  width: min(640px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: clamp(16px, 4vw, 24px);
+  overscroll-behavior: contain;
+}
+
+.coverCropDialog :global(.modal-header) {
+  margin-bottom: 16px;
+}
+
+.coverCropDetails,
+.coverCropInstructions {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.coverCropDetails { margin: 4px 0 0; }
+.coverCropInstructions { margin: 0 0 10px; }
+
+.coverCropPreview {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+  background: #eaeaea;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.coverCropPreview:active { cursor: grabbing; }
+.coverCropPreview:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+.coverCropZoom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.coverCropZoom input {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  accent-color: var(--ink);
+}
+
+.coverCropError {
+  color: #9b2626;
+  font-size: 14px;
+}
+
+.coverCropActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 .roundShortcut {

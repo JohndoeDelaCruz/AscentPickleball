@@ -5,14 +5,16 @@ import { useRouter } from "next/navigation";
 import { Camera, Pencil, Plus, Trash2, Undo2 } from "lucide-react";
 import { savePlayerProfile } from "@/app/profile/actions";
 import { playerHands, playerHomePath, playerNameMaxLength, playerPhotoSettings, playerSkills, type PlayerProfile } from "@/lib/player";
+import { encodePhotoDraft, type PhotoDraft } from "@/lib/player-photo";
+import { PlayerCoverCrop } from "./player-cover-crop";
 import { PlayerIdentity } from "./player-identity";
 import { useToast } from "./toast";
 import styles from "./player.module.css";
 
-type PhotoDraft = { blob: Blob; preview: string };
 type PhotoKind = keyof typeof playerPhotoSettings;
 
-async function preparePhoto(file: File, width: number, height: number): Promise<PhotoDraft | null> {
+async function prepareAvatar(file: File): Promise<PhotoDraft | null> {
+  const { width, height, maxUploadBytes } = playerPhotoSettings.avatar;
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
@@ -28,14 +30,7 @@ async function preparePhoto(file: File, width: number, height: number): Promise<
     const cropHeight = height / scale;
     context.drawImage(image, (image.naturalWidth - cropWidth) / 2, (image.naturalHeight - cropHeight) / 2,
       cropWidth, cropHeight, 0, 0, width, height);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.86));
-    if (!blob) return null;
-    return await new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(typeof reader.result === "string" ? { blob, preview: reader.result } : null);
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(blob);
-    });
+    return await encodePhotoDraft(canvas, maxUploadBytes);
   } catch {
     return null;
   } finally {
@@ -58,6 +53,7 @@ export function PlayerProfileForm({ name, email, joined, membership, profile, av
   const photoInput = useRef<HTMLInputElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
   const [photos, setPhotos] = useState<Partial<Record<PhotoKind, PhotoDraft | null>>>({});
+  const [coverFile, setCoverFile] = useState<File | null>(null);
   const [preparingPhoto, startPreparingPhoto] = useTransition();
   const [pending, startTransition] = useTransition();
   const [ready, setReady] = useState(false);
@@ -73,15 +69,17 @@ export function PlayerProfileForm({ name, email, joined, membership, profile, av
     const file = input.files?.[0];
     input.value = "";
     if (!file || disabled) return;
+    if (kind === "cover") {
+      setCoverFile(file);
+      return;
+    }
     startPreparingPhoto(async () => {
-      const { width, height, label } = playerPhotoSettings[kind];
-      const nextPhoto = await preparePhoto(file, width, height);
+      const nextPhoto = await prepareAvatar(file);
       if (!nextPhoto) {
-        const photoLabel = kind === "avatar" ? "photo" : label;
-        showToast(`We couldn’t open that ${photoLabel}. Try a JPEG, PNG, or WebP image.`, "error");
+        showToast("We couldn’t open that photo. Try a JPEG, PNG, or WebP image.", "error");
         return;
       }
-      setPhotos((current) => ({ ...current, [kind]: nextPhoto }));
+      setPhotos((current) => ({ ...current, avatar: nextPhoto }));
     });
   }
 
@@ -96,7 +94,7 @@ export function PlayerProfileForm({ name, email, joined, membership, profile, av
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (disabled) return;
+    if (disabled || coverFile) return;
     const fields = new FormData(event.currentTarget);
     if (photos.avatar) fields.set("photo", photos.avatar.blob, "profile-photo");
     if (photos.cover) fields.set("coverPhoto", photos.cover.blob, "cover-photo");
@@ -206,6 +204,11 @@ export function PlayerProfileForm({ name, email, joined, membership, profile, av
           <button type="reset" className="button button-outline button-small" disabled={busy}>Cancel</button>
         </div>
       </section>
+      {coverFile && <PlayerCoverCrop file={coverFile} onCancel={() => setCoverFile(null)}
+        onApply={(nextCover) => {
+          setPhotos((current) => ({ ...current, cover: nextCover }));
+          setCoverFile(null);
+        }} />}
     </form>
   );
 }
