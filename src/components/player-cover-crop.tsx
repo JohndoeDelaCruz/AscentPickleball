@@ -141,7 +141,7 @@ export function PlayerCoverCrop({ file, onCancel, onApply }: {
     setError(null);
     startApplying(async () => {
       try {
-        const photo = await encodePhotoDraft(preview, maxUploadBytes);
+        const photo = await encodePhotoDraft(preview, maxUploadBytes, getComputedStyle(preview).backgroundColor);
         if (signal.aborted) return;
         if (photo) {
           onApply(photo);
