@@ -3,6 +3,7 @@ const playerBoardPrefix = "/paddle-stack/";
 export const playerBoardPath = (session: string) => `${playerBoardPrefix}${session}`;
 export const isPlayerBoardPath = (path: string) => path.startsWith(playerBoardPrefix);
 export const playerRankingsPath = (session: string) => `${playerBoardPath(session)}?view=rankings`;
+export const playerQueuePath = (session: string) => `${playerBoardPath(session)}?view=queue`;
 
 export type StackSession = {
   id: string | null;
@@ -62,6 +63,15 @@ export type CurrentMatch = {
   court_name: string;
   game: MatchScore;
 };
+
+export type PlayerQueueStatus = Pick<StackSession, "play_date" | "start_hour" | "end_hour"> & {
+  session_id: string;
+  status: "opening" | "waiting" | "next" | "playing" | "resting" | "ending";
+  court_name: string | null;
+  position: number | null;
+};
+
+export type PlayerOpenPlay = { matches: CurrentMatch[]; queue: PlayerQueueStatus[] };
 
 export type StackCourt = {
   id: number;

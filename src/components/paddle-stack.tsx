@@ -1,16 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent, type HTMLAttributes, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type DragEvent, type HTMLAttributes, type ReactNode } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { ArrowUpToLine, Copy, ExternalLink, GripVertical, ListOrdered, QrCode, Trash2, Trophy, UserPlus } from "lucide-react";
+import { ArrowUpToLine, Copy, ExternalLink, GripVertical, ListOrdered, QrCode, Trash2, Trophy } from "lucide-react";
 import { z } from "zod";
 import { formatDate, formatHour, isPastSlot } from "@/lib/booking";
 import { createClient } from "@/lib/supabase/client";
 import {
   playerBoardPath,
   stackError,
-  stackSkillLabels,
   type ScoreAction,
   type StackBoard,
   type StackCourt,
@@ -22,6 +21,7 @@ import {
 } from "@/lib/paddle-stack";
 import { Modal } from "./modal";
 import { MatchTeams } from "./match-teams";
+import { PaddleStackCheckIn, SkillOptions, type StackCheckIn } from "./paddle-stack-check-in";
 import { PaddleStackRankings } from "./paddle-stack-rankings";
 import { useAnimatedModal } from "./use-animated-modal";
 import { useQueueLongPress } from "./use-queue-long-press";
@@ -225,13 +225,6 @@ function PlayerQueueDetails({ player, stats }: { player: StackPlayer; stats?: St
   );
 }
 
-function SkillOptions() {
-  return <>
-    <option value="">Unrated</option>
-    {Object.entries(stackSkillLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-  </>;
-}
-
 function CourtScore({
   court,
   onScore,
@@ -418,10 +411,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
   const showToast = useToast();
   const state = useStackBoard(session, true);
   const { board, busy, run, score, clearError } = state;
-  const [name, setName] = useState("");
-  const [skill, setSkill] = useState<StackSkill | "">("");
   const [showRankings, setShowRankings, rankingsClosing] = useAnimatedModal<true>();
-  const checkInId = useRef<string | null>(null);
   const [share, setShare, shareClosing] = useAnimatedModal<{ path: string; scorekeeper: boolean }>();
   const [checkoutPlayer, setCheckoutPlayer, checkoutClosing] = useAnimatedModal<StackPlayer>();
   const [confirmClose, setConfirmClose] = useState(false);
@@ -433,16 +423,20 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
     return result;
   }
 
-  async function checkIn(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    checkInId.current ??= crypto.randomUUID();
-    if (await manage("check_in", {
-      p_player: checkInId.current, p_name: name.trim(), ...(skill ? { p_skill: skill } : {}),
-    }, `${name.trim()} added to the queue.`)) {
-      setName("");
-      setSkill("");
-      checkInId.current = null;
+  async function checkIn(player: StackCheckIn) {
+    if ("account" in player) {
+      const { account } = player;
+      const result = await run("paddle_stack_check_in_account", {
+        p_user: account.id, p_return_queue_number: account.return_queue_number,
+      });
+      if (!result) return false;
+      const label = account.full_name || "Player";
+      showToast(result.data === true ? `${label} added to the queue.` : `${label} is already checked in.`);
+      return true;
     }
+    return Boolean(await manage("check_in", {
+      p_player: player.id, p_name: player.name, ...(player.skill ? { p_skill: player.skill } : {}),
+    }, `${player.name} added to the queue.`));
   }
 
   const canCheckIn = board?.status === "check_in" || board?.status === "playing";
@@ -563,7 +557,6 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
   </>;
 
   const isClosed = board.status === "closed";
-  const full = board.capacity !== null && board.checked_in >= board.capacity;
   const nextFour = board.next_players ?? waitingIds.slice(0, 4);
   const liveGame = board.courts.some((court) => court.game && !court.game.finished_at);
   const canCall = (court: StackCourt) => board.status === "playing" && court.active &&
@@ -642,32 +635,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
         </div>
       )}
       {canCheckIn && (
-        <form onSubmit={checkIn} className={`panel ${styles.panel} ${styles.checkIn}`}>
-          <div>
-            <h2>Check in a player</h2>
-            <p className={styles.muted}>{board.checked_in}{board.capacity !== null ? ` / ${board.capacity}` : ""} checked in{full ? " · Session full" : ""}</p>
-          </div>
-          <label className="field">
-            <span>Display name</span>
-            <input placeholder="First name or nickname" value={name} maxLength={40} minLength={2} required
-              disabled={busy || full} onChange={(event) => {
-                setName(event.target.value);
-                checkInId.current = null;
-              }} />
-          </label>
-          {board.next_players && <label className="field">
-            <span>Skill level</span>
-            <select value={skill} disabled={busy || full} onChange={(event) => {
-              setSkill(event.target.value as StackSkill | "");
-              checkInId.current = null;
-            }}>
-              <SkillOptions />
-            </select>
-          </label>}
-          <button className="button button-dark" disabled={busy || full || name.trim().length < 2}>
-            <UserPlus size={17} aria-hidden="true" /> Add to queue
-          </button>
-        </form>
+        <PaddleStackCheckIn board={board} disabled={busy || state.connectionLost} onCheckIn={checkIn} />
       )}
       <div className={styles.courts}>
         {board.courts.map((court) => (
@@ -788,7 +756,9 @@ const liveViews = [
   { id: "queue", label: "Up next" },
 ] as const;
 
-export function PaddleStackLive({ session, initialView }: { session: string; initialView: "matches" | "rankings" }) {
+type LiveView = (typeof liveViews)[number]["id"];
+
+export function PaddleStackLive({ session, initialView }: { session: string; initialView: LiveView }) {
   const [scorer, setScorer] = useState<string | null>(null);
   const [scorerRequested, setScorerRequested] = useState(false);
   useEffect(() => {
@@ -809,9 +779,9 @@ function LiveBoard({ session, scorer, scorerRequested, initialView }: {
   session: string;
   scorer: string | null;
   scorerRequested: boolean;
-  initialView: "matches" | "rankings";
+  initialView: LiveView;
 }) {
-  const [view, setView] = useState<(typeof liveViews)[number]["id"]>(initialView);
+  const [view, setView] = useState<LiveView>(initialView);
   const state = useStackBoard(session, false, scorer);
   const { board, busy, score } = state;
   return (

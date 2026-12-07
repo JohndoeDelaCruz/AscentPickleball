@@ -447,6 +447,165 @@ dialog.rankingsPanel :global(.modal-header) h2 {
   font-size: clamp(2.5rem, 4vw, 3rem);
 }
 
+.playerOpenPlay {
+  gap: 10px;
+  margin-block-end: 0;
+}
+
+.playerLiveCourt {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  gap: 10px;
+  padding: clamp(14px, 3vw, 20px);
+  border-radius: 17px;
+  background: linear-gradient(135deg, #234935, #152f24);
+  color: #fffef8;
+}
+
+.playerLiveCourt::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -18px -30px auto auto;
+  width: 44%;
+  aspect-ratio: 2 / 1;
+  transform: rotate(-18deg);
+  border: 1px solid rgb(214 237 158 / 24%);
+  background: linear-gradient(90deg, transparent 34%, rgb(214 237 158 / 14%) 34% 66%, transparent 66%),
+    linear-gradient(0deg, transparent calc(50% - 0.5px), rgb(214 237 158 / 24%) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+  pointer-events: none;
+}
+
+.playerLiveCourtHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.playerLiveBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgb(211 235 157 / 15%);
+  color: #deefa9;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.playerLiveBadge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.playerLiveCourt .team {
+  background: rgb(250 255 241 / 10%);
+  padding: 8px;
+  gap: 4px;
+}
+
+.playerLiveCourt .team p,
+.playerLiveCourt .team > span {
+  color: #e2eddb;
+  font-size: 0.85rem;
+}
+
+.playerLiveActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.playerLiveActions a,
+.queueRankingsLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 7px 13px;
+  border: 1px solid rgb(255 254 248 / 40%);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.playerLiveActions .playerLivePrimary {
+  border-color: transparent;
+  background: #d9ed9a;
+  color: #18372a;
+}
+
+.playerLiveActions a:hover,
+.queueRankingsLink:hover {
+  filter: brightness(0.92);
+}
+
+.personalQueue {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--player-paper, var(--white));
+}
+
+.personalQueue[data-status="next"],
+.personalQueue[data-status="playing"] {
+  background: #e8efdf;
+  border-color: #d9e3d1;
+}
+
+.personalQueueIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: #f1f5ea;
+}
+
+.personalQueue p {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.personalQueue p.personalQueueLabel {
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.queueBoardLink {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.queueBoardLink:hover {
+  background: rgb(32 59 46 / 8%);
+}
+
+.queueRankingsLink {
+  justify-self: start;
+  border-color: var(--line);
+  background: var(--player-paper, var(--white));
+}
+
 .toolbar,
 .boardHeading,
 .courtHeading,
@@ -518,12 +677,113 @@ dialog.rankingsPanel :global(.modal-header) h2 {
 }
 
 .checkIn {
-  grid-template-columns: minmax(0, 1fr) minmax(150px, 1.2fr) minmax(135px, auto) auto;
-  align-items: end;
+  gap: 14px;
 }
 
-.checkIn > div {
-  align-self: center;
+.checkInHeader,
+.checkInAccount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.checkInHeader p {
+  margin: 3px 0 0;
+  font-size: 0.875rem;
+}
+
+.checkInModes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: #f6f8f4;
+}
+
+.checkInModes button {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.checkInModes button[aria-pressed="true"] {
+  background: #dce9d0;
+}
+
+.checkInModes button:enabled:hover {
+  background: #e5eddc;
+}
+
+.checkInSearch,
+.checkInGuest {
+  display: grid;
+  align-items: end;
+  gap: 8px;
+}
+
+.checkInSearch {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.checkInGuest {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+}
+
+.checkInSearch input {
+  width: 100%;
+}
+
+.checkInAccount {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f6f8f4;
+}
+
+.checkInAccount strong,
+.checkInAccount span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.checkInResults {
+  display: grid;
+  gap: 4px;
+  max-height: 15rem;
+  overflow: auto;
+  padding: 3px;
+  margin: 0;
+  list-style: none;
+}
+
+.checkIn .checkInResult {
+  display: grid;
+  justify-items: start;
+  gap: 0 12px;
+  width: 100%;
+  padding: 7px 12px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.checkInAccount span,
+.checkInResult span,
+.checkInResult small {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.checkInSubmit {
+  justify-self: start;
 }
 
 .skillSelect {
@@ -825,18 +1085,6 @@ dialog.rankingsPanel :global(.modal-header) h2 {
   max-width: 100%;
   height: auto;
   margin-inline: auto;
-}
-
-@media (max-width: 900px) {
-  .checkIn {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 520px) {
-  .checkIn {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (hover: none) and (pointer: coarse) {

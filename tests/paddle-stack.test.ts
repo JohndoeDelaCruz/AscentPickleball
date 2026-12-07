@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
-import type { CurrentMatch, StackBoard, StackSession, StackSkill } from "../src/lib/paddle-stack";
+import type { CurrentMatch, PlayerOpenPlay, StackBoard, StackSession, StackSkill } from "../src/lib/paddle-stack";
 
 test("Paddle Stack keeps the queue, court permissions, and final scores consistent", async (t) => {
   const db = new PGlite({ extensions: { btree_gist } });
@@ -630,6 +630,110 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       assert.equal((await read(owner))?.status, "closed");
       assert.equal((await read(owner))?.reopen_closed_at, undefined);
       await assert.rejects(() => reopen(owner, lastClosedAt), /scheduled session has ended/);
+    });
+    await t.test("staff link check-ins to confirmed accounts and only finished matches count toward each player's record", async () => {
+      const first = randomUUID();
+      const second = randomUUID();
+      const unconfirmed = randomUUID();
+      await db.query(`insert into auth.users(id, email, email_confirmed_at, raw_user_meta_data)
+        values ($1, 'mika.one@example.test', now(), '{"full_name":"Mika One"}'),
+          ($2, 'mika.two@example.test', now(), '{"full_name":"Mika Two"}'),
+          ($3, 'mika.pending@example.test', null, '{"full_name":"Mika Pending"}')`, [first, second, unconfirmed]);
+      await db.query("insert into public.player_profiles(user_id, nickname, skill_level) values ($1, 'Mika One', 'advanced')", [first]);
+      await db.query("update private.paddle_stack_sessions set play_date = play_date - 14, closed_at = now() where play_date = (now() at time zone 'Asia/Manila')::date");
+      const session = await call<string>(staff, "paddle_stack_open", [0, 24]);
+      const search = (query: string) => as(staff, async () =>
+        (await db.query<{ id: string; email: string; checked_in: boolean; return_queue_number: string | null }>(
+          "select * from public.paddle_stack_find_accounts($1, $2)", [session, query],
+        )).rows);
+      const add = (user: string, returnQueueNumber: string | null = null) =>
+        call<boolean>(staff, "paddle_stack_check_in_account", [session, user, returnQueueNumber]);
+      const read = (staffView = false) => call<StackBoard>(staffView ? staff : "", "get_paddle_stack", [session, null, staffView]);
+      const record = (user: string) => call(user, "paddle_stack_my_match_record");
+      const home = (user: string) => call<PlayerOpenPlay>(user, "paddle_stack_player_home");
+      const zero = { played: 0, wins: 0, losses: 0 };
+
+      const accounts = await search("Mika");
+      assert.deepEqual(accounts.map(({ id }) => id), [first, second]);
+      assert.ok(accounts.every(({ email }) => email === "m•••@e•••"));
+      assert.deepEqual((await search("MIKA.ONE@example.test")).map(({ email }) => email), ["mika.one@example.test"]);
+      await assert.rejects(() => as(customer, () => db.query(
+        "select * from public.paddle_stack_find_accounts($1, 'Mika')", [session],
+      )), /staff access/);
+      await assert.rejects(() => call(customer, "paddle_stack_check_in_account", [session, first]), /staff access/);
+      await assert.rejects(() => record(""), /permission denied/);
+      await assert.rejects(() => home(""), /permission denied/);
+      await assert.rejects(() => add(unconfirmed), /confirmed player account/);
+
+      assert.equal(await add(first), true);
+      assert.equal(await add(first), false);
+      assert.equal((await search("Mika One"))[0].checked_in, true);
+      assert.equal(await add(second), true);
+      const { id: playerId, skill_level } = (await read(true)).waiting[0];
+      assert.equal(skill_level, "advanced");
+      assert.deepEqual((await read()).waiting[0], { id: playerId, name: "Mika One" });
+      assert.equal((await read()).checked_in, 2);
+      assert.deepEqual(await record(first), zero);
+      // The linked walk-ins have no reservations or online payments.
+      assert.deepEqual((await home(first)).queue.map(({ session_id, status, position }) => [session_id, status, position]),
+        [[session, "opening", null]]);
+      assert.deepEqual((await home(customer)).queue, []);
+      assert.deepEqual((await home(first)).matches, []);
+
+      const guests = [randomUUID(), randomUUID()];
+      for (const [index, id] of guests.entries()) {
+        await call(staff, "paddle_stack_manage", [session, "check_in", null, id, index ? "Guest" : "Mika One"]);
+      }
+      await assert.rejects(() => add(customer), /confirmed player account/);
+      assert.deepEqual((await home(customer)).queue, []);
+      await call(staff, "paddle_stack_manage", [session, "call", 1, null, null, (await read(true)).next_players]);
+      const game = (await read(true)).courts[0].game!;
+      const onCourt = await home(first);
+      assert.equal(onCourt.queue[0].status, "playing");
+      assert.equal(onCourt.queue[0].court_name, (await read(true)).courts[0].name);
+      assert.equal(onCourt.matches[0].game.id, game.id);
+      assert.deepEqual(await home(customer), { matches: onCourt.matches, queue: [] });
+      const { rows: [lineup] } = await db.query<{ players: string[] }>(
+        "select players from private.paddle_stack_games where id = $1", [game.id],
+      );
+      const point = lineup.players.indexOf(playerId) < 2 ? "point_a" : "point_b";
+      await call(staff, "paddle_stack_score", [session, game.id, 0, point]);
+      assert.deepEqual(await record(first), zero);
+      await call(staff, "paddle_stack_score", [session, game.id, 1, "finish"]);
+      assert.deepEqual(await record(first), { played: 1, wins: 1, losses: 0 });
+      assert.deepEqual(await record(customer), zero);
+      assert.equal((await home(first)).queue[0].status, "next");
+      assert.deepEqual((await home(first)).matches, []);
+
+      const laterArrival = randomUUID();
+      await call(staff, "paddle_stack_manage", [session, "check_in", null, laterArrival, "Late Guest"]);
+      for (const id of [guests[0], guests[1], laterArrival]) {
+        await call(staff, "paddle_stack_manage", [session, "pause", null, id]);
+      }
+      assert.equal((await home(first)).queue[0].status, "waiting");
+      assert.ok((await home(first)).queue[0].position);
+      await call(staff, "paddle_stack_manage", [session, "pause", null, playerId]);
+      assert.equal((await home(first)).queue[0].status, "resting");
+      await call(staff, "paddle_stack_manage", [session, "leave", null, playerId]);
+      assert.deepEqual((await home(first)).queue, []);
+      await assert.rejects(() => add(first), /check-in changed/);
+      const [{ return_queue_number: returnQueueNumber }] = await search("Mika One");
+      assert.ok(returnQueueNumber);
+      assert.equal(await add(first, returnQueueNumber), true);
+      assert.equal(await add(first, returnQueueNumber), false);
+      assert.equal((await read(true)).waiting.at(-1)?.id, playerId);
+      assert.deepEqual(await record(first), { played: 1, wins: 1, losses: 0 });
+
+      await call(staff, "paddle_stack_manage", [session, "close"]);
+      assert.deepEqual((await home(first)).queue, []);
+      await assert.rejects(() => add(first), /session is closed/);
+      await db.query("update private.paddle_stack_sessions set play_date = play_date - 15 where id = $1", [session]);
+      const nextSession = await call<string>(staff, "paddle_stack_open", [0, 24]);
+      assert.equal(await call(staff, "paddle_stack_check_in_account", [nextSession, first]), true);
+      assert.deepEqual(await record(first), { played: 1, wins: 1, losses: 0 });
+      assert.deepEqual((await call<StackBoard>("", "get_paddle_stack", [nextSession])).rankings?.players, []);
+      await db.query("delete from auth.users where id = $1", [first]);
+      assert.deepEqual(await record(first), zero);
     });
   } finally {
     await db.close();

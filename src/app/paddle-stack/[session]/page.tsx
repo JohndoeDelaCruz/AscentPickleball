@@ -20,7 +20,7 @@ export default async function PublicPaddleStack({
   if (!z.uuid().safeParse(session).success) notFound();
   return (
     <main id="main" className={`container ${styles.publicBoard}`}>
-      <PaddleStackLive session={session} initialView={view === "rankings" ? "rankings" : "matches"} />
+      <PaddleStackLive session={session} initialView={view === "rankings" || view === "queue" ? view : "matches"} />
     </main>
   );
 }

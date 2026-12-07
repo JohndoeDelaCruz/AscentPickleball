@@ -21,6 +21,11 @@ import styles from "./my-bookings.module.css";
 export const metadata: Metadata = { title: "Player Home", robots: { index: false, follow: false } };
 
 const bookingColumns = "id,court_id,booking_type,participant_count,booking_date,start_hour,duration,total_amount,payment_option,initial_payment_amount,paid_amount,status,hold_expires_at";
+const matchRecordSchema = z.object({
+  played: z.int().nonnegative(),
+  wins: z.int().nonnegative(),
+  losses: z.int().nonnegative(),
+});
 type BookingSummary = Pick<Booking,
   "id" | "court_id" | "booking_type" | "participant_count" | "booking_date" | "start_hour" | "duration" |
   "total_amount" | "payment_option" | "initial_payment_amount" | "paid_amount" | "status" | "hold_expires_at"
@@ -55,6 +60,7 @@ export default async function MyBookings() {
     { data: pickupRows },
     openShiftResult,
     player,
+    matchRecordResult,
   ] = await Promise.all([
     getVenue(),
     upcoming()
@@ -67,8 +73,11 @@ export default async function MyBookings() {
     db.rpc("list_my_counter_orders"),
     offDuty ? db.rpc("pos_own_open_shift").maybeSingle() : null,
     staff ? null : getPlayerProfile(user.id),
+    staff ? null : db.rpc("paddle_stack_my_match_record"),
   ]);
 
+  const matchRecord = matchRecordSchema.safeParse(matchRecordResult?.data).data;
+  const winRate = matchRecord?.played ? Math.round(matchRecord.wins * 100 / matchRecord.played) : 0;
   const bookings: BookingSummary[] = upcomingRows ?? [];
   const hasToday = bookings.some((booking) => booking.booking_date === today);
   const openShift = openShiftResult?.data as Shift | null | undefined;
@@ -137,16 +146,21 @@ export default async function MyBookings() {
         </section>
       )}
 
+      {player && <CurrentMatches playerHome />}
       {player && (
         <section className={`panel ${styles.matchRecord}`} aria-labelledby="customer-match-record">
           <h2 id="customer-match-record">Match record</h2>
-          <dl className={styles.matchStats}>
-            <div><dt>Played</dt><dd>0</dd></div>
-            <div><dt>Wins</dt><dd>0</dd></div>
-            <div><dt>Losses</dt><dd>0</dd></div>
-            <div><dt>Win rate</dt><dd>0%</dd></div>
-          </dl>
-          <p>No matches linked to your account yet.</p>
+          {matchRecord ? (
+            <>
+              <dl className={styles.matchStats}>
+                <div><dt>Played</dt><dd>{matchRecord.played}</dd></div>
+                <div><dt>Wins</dt><dd>{matchRecord.wins}</dd></div>
+                <div><dt>Losses</dt><dd>{matchRecord.losses}</dd></div>
+                <div><dt>Win rate</dt><dd>{winRate}%</dd></div>
+              </dl>
+              <p>{matchRecord.played ? "All-time open-play results" : "No matches linked to your account yet."}</p>
+            </>
+          ) : <p>Match record couldn’t be loaded. Refresh to try again.</p>}
         </section>
       )}
 
@@ -272,7 +286,7 @@ export default async function MyBookings() {
           </aside>
         )}
       </div>
-      <CurrentMatches />
+      {!player && <CurrentMatches />}
     </main>
   );
 }
