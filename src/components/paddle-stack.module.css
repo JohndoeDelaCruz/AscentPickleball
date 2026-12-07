@@ -157,6 +157,20 @@
   background: #edf1e5;
 }
 
+.rankPhoto {
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.rankPhoto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .rankPlace {
   color: var(--muted);
 }

@@ -768,13 +768,15 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       await db.query("delete from auth.users where id = $1", [first]);
       assert.deepEqual(await record(first), zero);
     });
-    await t.test("final rankings award tied champions and limit kudos to other players in that session", async () => {
+    await t.test("final rankings show linked player photos, award tied champions, and limit kudos to participants", async () => {
       const manager = randomUUID(), first = randomUUID(), second = randomUUID(), voter = randomUUID();
+      const avatar = "data:image/webp;base64,AAAA";
       await db.query(`insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
         values ($1, 'awards-manager@example.test', now(), '{"full_name":"Awards Manager"}'),
           ($2, 'jules@example.test', now(), '{"full_name":"Jules"}'),
           ($3, 'ana@example.test', now(), '{"full_name":"Ana"}'),
           ($4, 'sam@example.test', now(), '{"full_name":"Sam"}')`, [manager, first, second, voter]);
+      await db.query("insert into public.player_profiles(user_id, avatar_data) values ($1, $2)", [first, avatar]);
       await db.query("insert into public.staff_members(user_id, role) values ($1, 'manager')", [manager]);
       await db.query("update private.paddle_stack_sessions set play_date = play_date - 20, closed_at = now() where play_date = (now() at time zone 'Asia/Manila')::date");
       const session = await call<string>(manager, "paddle_stack_open", [0, 24]);
@@ -787,7 +789,8 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
         call<{ given: boolean; kudos: number }>(actor, "paddle_stack_set_kudos", [session, player, finalAt, give]);
 
       for (const id of [first, second, voter]) await call(staff, "paddle_stack_check_in_account", [session, id]);
-      await manage("check_in", null, randomUUID(), "Guest player");
+      const guest = randomUUID();
+      await manage("check_in", null, guest, "Jules");
       const live = await call<StackBoard>(manager, "get_paddle_stack", [session, null, true]);
       const [winner, partner, opponent] = live.waiting.map((player) => player.id);
       for (let game = 0; game < 3; game++) {
@@ -803,6 +806,9 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       await manage("close");
 
       const final = (await results(voter))!;
+      assert.ok(final.rankings.players.some((player) => player.id === guest && player.name === "Jules"));
+      assert.deepEqual(final.player_avatars, { [winner]: avatar });
+      assert.deepEqual((await results())?.player_avatars, final.player_avatars);
       assert.deepEqual(new Set(final.champions.map((champion) => champion.player_id)), new Set([winner, partner]));
       assert.ok(final.champions.every((champion) => champion.can_give && !champion.given && champion.kudos === 0));
       assert.ok((await results())?.champions.every((champion) => !champion.can_give));
@@ -841,6 +847,9 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       assert.equal(await results(), null);
       assert.equal(await results(customer), null);
       assert.equal((await results(voter))?.session_id, session);
+      assert.deepEqual((await results(voter))?.player_avatars, final.player_avatars);
+      await as(first, () => db.query("update public.player_profiles set avatar_data = null where user_id = $1", [first]));
+      assert.deepEqual((await results(voter))?.player_avatars, {});
       assert.equal((await recognition(first)).titles[0].session_id, session);
       assert.deepEqual(await kudos(voter, winner, closedAgain.finalized_at), { given: true, kudos: 1 });
       assert.equal((await recognition(first)).total_kudos, 1);

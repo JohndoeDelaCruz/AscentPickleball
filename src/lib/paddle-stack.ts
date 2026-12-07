@@ -62,6 +62,7 @@ export type StackFinalResults = SessionResult & {
   finalized_at: string;
   rankings: StackRankings;
   champions: SessionChampion[];
+  player_avatars?: Record<string, string>;
 };
 
 export type PlayerRecognition = {
