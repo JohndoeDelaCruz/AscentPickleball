@@ -8,6 +8,7 @@ import { Brand } from "./brand";
 import { createClient } from "@/lib/supabase/client";
 import { isWorkspacePath } from "@/lib/workspace";
 import { isPlayerPath } from "@/lib/player";
+import { isPaddleStackDisplayPath } from "@/lib/paddle-stack";
 
 export function Header({
   signedIn,
@@ -38,7 +39,8 @@ export function Header({
     };
   }, [isHome]);
 
-  if (pathname === "/login" || (staff && isWorkspacePath(pathname)) || (signedIn && !staff && isPlayerPath(pathname))) return null;
+  if (pathname === "/login" || isPaddleStackDisplayPath(pathname)
+    || (staff && isWorkspacePath(pathname)) || (signedIn && !staff && isPlayerPath(pathname))) return null;
   async function signOut() {
     await createClient().auth.signOut();
     setOpen(false);

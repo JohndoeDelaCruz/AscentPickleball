@@ -124,6 +124,10 @@
   font-size: 14px;
 }
 
+.latestResults {
+  justify-self: start;
+}
+
 .heading,
 .sectionHeader,
 .emptyActions {

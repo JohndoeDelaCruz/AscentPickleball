@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { CalendarDays, House, Settings, UserRound, Users } from "lucide-react";
-import { isPlayerBoardPath } from "@/lib/paddle-stack";
+import { isPaddleStackDisplayPath, isPlayerBoardPath } from "@/lib/paddle-stack";
 import { isPlayerPath, playerAccountPath, playerBookingsPath, playerHomePath, playerOpenPlayPath, playerProfilePath } from "@/lib/player";
 import styles from "./player.module.css";
 
@@ -19,7 +19,7 @@ const links = [
 export function PlayerNavigation() {
   const path = usePathname();
   const search = useSearchParams();
-  if (!isPlayerPath(path)) return null;
+  if (!isPlayerPath(path) || isPaddleStackDisplayPath(path)) return null;
 
   const active = path === playerHomePath ? playerHomePath
     : path === playerAccountPath || path === playerProfilePath ? path

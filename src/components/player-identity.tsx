@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { BadgeCheck, CalendarDays } from "lucide-react";
+import { BadgeCheck, CalendarDays, Trophy } from "lucide-react";
 import { TIME_ZONE } from "@/lib/booking";
 import { membershipApplyPath, type membershipStatus } from "@/lib/membership-applications";
 import { playerAccountPath, playerHands, playerPhotoSettings, playerSkills, type PlayerProfile } from "@/lib/player";
@@ -17,7 +17,7 @@ const membershipLabels = {
   Refunded: "Membership refunded",
 } satisfies Record<Exclude<MembershipState, "Active">, string>;
 
-export function PlayerIdentity({ name, email, joined, profile, membership, avatarControl, coverAction }: {
+export function PlayerIdentity({ name, email, joined, profile, membership, avatarControl, coverAction, hasChampionships }: {
   name: unknown;
   email: string | undefined;
   joined: string;
@@ -25,6 +25,7 @@ export function PlayerIdentity({ name, email, joined, profile, membership, avata
   membership: MembershipState | null | undefined;
   avatarControl?: ReactNode;
   coverAction?: ReactNode;
+  hasChampionships?: boolean;
 }) {
   const accountName = typeof name === "string" ? name.trim() : "";
   const displayName = profile.nickname.trim() || accountName || "Player";
@@ -86,6 +87,9 @@ export function PlayerIdentity({ name, email, joined, profile, membership, avata
         <div className={styles.identityMeta}>
           {profile.skill_level && <span className={styles.identityBadge}>{playerSkills[profile.skill_level]}</span>}
           {profile.playing_hand && <span className={styles.identityBadge}>{playerHands[profile.playing_hand]}</span>}
+          {hasChampionships && <a href="#player-achievements" className={styles.championshipBadge}>
+            <Trophy size={14} aria-hidden="true" /> Session champion
+          </a>}
         </div>
       </div>
     </div>

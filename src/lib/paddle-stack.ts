@@ -4,6 +4,9 @@ export const playerBoardPath = (session: string) => `${playerBoardPrefix}${sessi
 export const isPlayerBoardPath = (path: string) => path.startsWith(playerBoardPrefix);
 export const playerRankingsPath = (session: string) => `${playerBoardPath(session)}?view=rankings`;
 export const playerQueuePath = (session: string) => `${playerBoardPath(session)}?view=queue`;
+export const playerFinalResultsPath = (session: string) => `${playerBoardPath(session)}/results`;
+export const paddleStackDisplayPath = (session: string) => `${playerBoardPath(session)}/display`;
+export const isPaddleStackDisplayPath = (path: string) => isPlayerBoardPath(path) && path.endsWith("/display");
 
 export type StackSession = {
   id: string | null;
@@ -44,6 +47,27 @@ export type StackRankings = {
     points_for: number;
     points_against: number;
   }[];
+};
+
+export type SessionResult = Pick<StackSession, "play_date" | "start_hour" | "end_hour"> & { session_id: string };
+
+export type SessionChampion = {
+  player_id: string;
+  kudos: number;
+  given: boolean;
+  can_give: boolean;
+};
+
+export type StackFinalResults = SessionResult & {
+  finalized_at: string;
+  rankings: StackRankings;
+  champions: SessionChampion[];
+};
+
+export type PlayerRecognition = {
+  latest_session: SessionResult | null;
+  titles: (SessionResult & { kudos_received?: number })[];
+  total_kudos?: number;
 };
 
 export type StackGame = {

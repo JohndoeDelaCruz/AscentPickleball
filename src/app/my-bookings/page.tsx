@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, ArrowUpRight, BadgeCheck, CalendarDays, ChevronRight, Clock3, ShoppingBag } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BadgeCheck, CalendarDays, ChevronRight, Clock3, ShoppingBag, Trophy } from "lucide-react";
 import { z } from "zod";
 import { CurrentMatches } from "@/components/current-matches";
 import { OffDutyCloseout } from "@/components/off-duty-closeout";
@@ -11,8 +11,9 @@ import { pickupDeadline, pickupOrderPath, pickupOrderSchema } from "@/lib/counte
 import { courtName } from "@/lib/courts";
 import { getCurrentMembership, getSession, getVenue } from "@/lib/data";
 import { membershipApplyPath, membershipStatus } from "@/lib/membership-applications";
+import { playerFinalResultsPath } from "@/lib/paddle-stack";
 import { bookingPayments } from "@/lib/payment";
-import { getPlayerProfile } from "@/lib/player-data";
+import { getPlayerProfile, getPlayerRecognition } from "@/lib/player-data";
 import type { Shift } from "@/lib/pos";
 import { createClient } from "@/lib/supabase/server";
 import { bookingStatusLabel, type Booking } from "@/lib/types";
@@ -61,6 +62,7 @@ export default async function MyBookings() {
     openShiftResult,
     player,
     matchRecordResult,
+    recognition,
   ] = await Promise.all([
     getVenue(),
     upcoming()
@@ -74,6 +76,7 @@ export default async function MyBookings() {
     offDuty ? db.rpc("pos_own_open_shift").maybeSingle() : null,
     staff ? null : getPlayerProfile(user.id),
     staff ? null : db.rpc("paddle_stack_my_match_record"),
+    staff ? null : getPlayerRecognition(false),
   ]);
 
   const matchRecord = matchRecordSchema.safeParse(matchRecordResult?.data).data;
@@ -161,6 +164,12 @@ export default async function MyBookings() {
               <p>{matchRecord.played ? "All-time open-play results" : "No matches linked to your account yet."}</p>
             </>
           ) : <p>Match record couldn’t be loaded. Refresh to try again.</p>}
+          {recognition?.latest_session && (
+            <Link href={playerFinalResultsPath(recognition.latest_session.session_id)}
+              className={`${styles.textLink} ${styles.latestResults}`} prefetch={false}>
+              <Trophy size={17} aria-hidden="true" /> Last session’s results <ArrowUpRight size={15} aria-hidden="true" />
+            </Link>
+          )}
         </section>
       )}
 

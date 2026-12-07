@@ -2,12 +2,13 @@ import type { ReactNode } from "react";
 import type { MatchScore } from "@/lib/paddle-stack";
 import styles from "./paddle-stack.module.css";
 
-export function MatchTeams({ game, scoreAction }: {
+export function MatchTeams({ game, scoreAction, monitor = false }: {
   game: MatchScore;
   scoreAction?: (side: "a" | "b") => ReactNode;
+  monitor?: boolean;
 }) {
   return (
-    <div className={styles.teams}>
+    <div className={`${styles.teams}${monitor ? ` ${styles.monitorTeams}` : ""}`}>
       {(["a", "b"] as const).map((side, index) => {
         const label = `Team ${side.toUpperCase()}`;
         const score = game[`team_${side}`];

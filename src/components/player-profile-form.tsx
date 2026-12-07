@@ -43,7 +43,7 @@ async function preparePhoto(file: File, width: number, height: number): Promise<
   }
 }
 
-export function PlayerProfileForm({ name, email, joined, membership, profile, available, coverAvailable }: {
+export function PlayerProfileForm({ name, email, joined, membership, profile, available, coverAvailable, hasChampionships }: {
   name?: string;
   email: string | undefined;
   joined: string;
@@ -51,6 +51,7 @@ export function PlayerProfileForm({ name, email, joined, membership, profile, av
   profile: PlayerProfile;
   available: boolean;
   coverAvailable: boolean;
+  hasChampionships?: boolean;
 }) {
   const router = useRouter();
   const showToast = useToast();
@@ -117,7 +118,7 @@ export function PlayerProfileForm({ name, email, joined, membership, profile, av
 
   return (
     <form className={styles.profileEditor} id="edit-player-profile" method="post" onSubmit={submit} onReset={cancel}>
-      <PlayerIdentity name={name} email={email} joined={joined} membership={membership}
+      <PlayerIdentity name={name} email={email} joined={joined} membership={membership} hasChampionships={hasChampionships}
         profile={{ ...profile, avatar_data: avatar, cover_data: cover }}
         coverAction={coverAvailable && (
           <div className={styles.coverActions}>

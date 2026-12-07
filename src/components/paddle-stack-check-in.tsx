@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
-import { Search, UserPlus } from "lucide-react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { ChevronRight, LoaderCircle, Search, UserPlus, X } from "lucide-react";
 import { z } from "zod";
 import { stackError, stackSkillLabels, type StackBoard, type StackSkill } from "@/lib/paddle-stack";
 import { createClient } from "@/lib/supabase/client";
@@ -17,6 +17,9 @@ const accountSchema = z.object({
 });
 
 type Account = z.infer<typeof accountSchema>;
+type AccountLookup = { query: string; session: string } &
+  ({ matches: Account[]; error?: never } | { error: string; matches?: never });
+
 export type StackCheckIn =
   | { account: Account }
   | { name: string; id: string; skill: StackSkill | "" };
@@ -35,32 +38,56 @@ export function PaddleStackCheckIn({ board, disabled, onCheckIn }: {
 }) {
   const [mode, setMode] = useState<"account" | "guest">("account");
   const [query, setQuery] = useState("");
-  const [matches, setMatches] = useState<Account[] | null>(null);
+  const [lookup, setLookup] = useState<AccountLookup | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
-  const [searching, setSearching] = useState(false);
-  const [error, setError] = useState("");
+  const [composing, setComposing] = useState(false);
+  const [searchAttempt, setSearchAttempt] = useState(0);
   const [name, setName] = useState("");
   const [skill, setSkill] = useState<StackSkill | "">("");
+  const searchInput = useRef<HTMLInputElement>(null);
+  const addToQueue = useRef<HTMLButtonElement>(null);
+  const searchId = useId();
   const guestId = useRef<string | null>(null);
   const full = board.capacity !== null && board.checked_in >= board.capacity;
-  const locked = disabled || full || searching;
+  const locked = disabled || full;
+  const term = query.trim();
+  const session = board.id;
+  const canSearch = mode === "account" && !account && !locked && !composing && term.length >= 2;
+  const currentLookup = canSearch && lookup?.query === term && lookup.session === session ? lookup : null;
+  const matches = currentLookup?.matches;
+  const searching = canSearch && !currentLookup;
 
-  async function search() {
-    if (locked || query.trim().length < 2) return;
-    setMatches(null);
-    setError("");
-    setSearching(true);
-    try {
-      const { data, error } = await createClient().rpc("paddle_stack_find_accounts", {
-        p_session: board.id, p_query: query.trim(),
-      });
-      if (error) throw error;
-      setMatches(z.array(accountSchema).parse(data));
-    } catch (error) {
-      setError(stackError(error, "Player accounts couldn’t be loaded. Try again."));
-    } finally {
-      setSearching(false);
-    }
+  useEffect(() => {
+    if (account) addToQueue.current?.focus({ preventScroll: true });
+  }, [account]);
+
+  useEffect(() => {
+    if (!canSearch) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const { data, error } = await createClient().rpc("paddle_stack_find_accounts", {
+          p_session: session, p_query: term,
+        }).abortSignal(controller.signal);
+        if (error) throw error;
+        if (!controller.signal.aborted) {
+          setLookup({ query: term, session, matches: z.array(accountSchema).parse(data) });
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setLookup({ query: term, session, error: stackError(error, "Player accounts couldn’t be loaded.") });
+        }
+      }
+    }, 220);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [canSearch, searchAttempt, session, term]);
+
+  function updateQuery(value: string) {
+    setQuery(value);
+    if (value.trim() !== term) setLookup(null);
   }
 
   const canSubmit = mode === "account" ? Boolean(account) : name.trim().length >= 2;
@@ -72,7 +99,7 @@ export function PaddleStackCheckIn({ board, disabled, onCheckIn }: {
       if (account && await onCheckIn({ account })) {
         setAccount(null);
         setQuery("");
-        setMatches(null);
+        setLookup(null);
       }
       return;
     }
@@ -95,7 +122,11 @@ export function PaddleStackCheckIn({ board, disabled, onCheckIn }: {
           <button type="button" aria-pressed={mode === "account"} disabled={locked} onClick={() => setMode("account")}>
             Registered player
           </button>
-          <button type="button" aria-pressed={mode === "guest"} disabled={locked} onClick={() => setMode("guest")}>Guest</button>
+          <button type="button" aria-pressed={mode === "guest"} disabled={locked} onClick={() => {
+            setMode("guest");
+            setComposing(false);
+            setLookup(null);
+          }}>Guest</button>
         </div>
       </div>
 
@@ -109,41 +140,55 @@ export function PaddleStackCheckIn({ board, disabled, onCheckIn }: {
               </div>
               <button type="button" className="button button-small" disabled={locked} onClick={() => {
                 setAccount(null);
-                setMatches(null);
+                setLookup(null);
               }}>Change</button>
             </div>
           ) : (
             <div className={styles.checkInSearch}>
-              <label className="field">
-                <span>Find a player account</span>
-                <input type="search" placeholder="Name or full email address" maxLength={254} value={query}
-                  disabled={locked} onChange={(event) => {
-                    setQuery(event.target.value);
-                    setMatches(null);
-                    setError("");
-                  }} onKeyDown={(event) => {
-                    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-                      event.preventDefault();
-                      void search();
-                    }
+              <label htmlFor={searchId}>Find a player account</label>
+              <div className={styles.checkInSearchField}>
+                <Search className={styles.checkInSearchIcon} size={18} aria-hidden="true" />
+                <input ref={searchInput} id={searchId} type="search" placeholder="Name or full email address"
+                  maxLength={254} value={query} disabled={locked} autoComplete="off" spellCheck={false}
+                  aria-controls={matches?.length ? `${searchId}-results` : undefined}
+                  onChange={(event) => updateQuery(event.target.value)}
+                  onCompositionStart={() => setComposing(true)} onCompositionEnd={() => setComposing(false)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.nativeEvent.isComposing) event.preventDefault();
                   }} />
-              </label>
-              <button type="button" className="button" disabled={locked || query.trim().length < 2} onClick={() => void search()}>
-                <Search size={16} aria-hidden="true" /> {searching ? "Searching…" : "Search"}
-              </button>
+                <div className={styles.checkInSearchActions}>
+                  {searching && <LoaderCircle className={styles.checkInSearchSpinner} size={16} aria-hidden="true" />}
+                  {query && <button type="button" disabled={locked} aria-label="Clear player search" onClick={() => {
+                    updateQuery("");
+                    searchInput.current?.focus();
+                  }}><X size={14} aria-hidden="true" /></button>}
+                </div>
+              </div>
             </div>
           )}
-          {error && <p className="error-message" role="alert">{error}</p>}
-          {matches?.length === 0 && <p className={styles.muted} role="status">No confirmed player accounts found.</p>}
-          {!account && matches && matches.length > 0 && (
-            <ul className={styles.checkInResults} aria-label="Matching player accounts">
+          {currentLookup?.error && <div className={styles.checkInSearchError}>
+            <p className="error-message" role="alert">{currentLookup.error}</p>
+            <button type="button" className="button button-small" onClick={() => {
+              setLookup(null);
+              setSearchAttempt((attempt) => attempt + 1);
+              searchInput.current?.focus();
+            }}>Try again</button>
+          </div>}
+          <p className={matches?.length === 0 ? styles.checkInNoResults : "sr-only"} role="status">
+            {searching ? "Searching for player accounts…" : matches?.length === 0 ? "No confirmed player accounts found."
+              : matches?.length ? `${matches.length} matching ${matches.length === 1 ? "account" : "accounts"}` : ""}
+          </p>
+          {matches && matches.length > 0 && (
+            <ul className={styles.checkInResults} id={`${searchId}-results`} aria-label="Matching player accounts">
               {matches.map((match) => (
                 <li key={match.id}>
-                  <button type="button" className={`button ${styles.checkInResult}`} disabled={locked || match.checked_in}
+                  <button type="button" className={styles.checkInResult} disabled={locked || match.checked_in}
                     onClick={() => setAccount(match)}>
-                    <strong>{match.full_name || "Player"}</strong>
-                    <span>{match.email}</span>
-                    {match.checked_in && <small>Already checked in</small>}
+                    <span className={styles.checkInResultIdentity}>
+                      <strong>{match.full_name || "Player"}</strong>
+                      <span>{match.email}</span>
+                    </span>
+                    {match.checked_in ? <small>Already checked in</small> : <ChevronRight size={16} aria-hidden="true" />}
                   </button>
                 </li>
               ))}
@@ -173,7 +218,7 @@ export function PaddleStackCheckIn({ board, disabled, onCheckIn }: {
       )}
 
       {(mode === "guest" || account) && (
-        <button type="submit" className={`button button-dark ${styles.checkInSubmit}`} disabled={locked || !canSubmit}>
+        <button ref={addToQueue} type="submit" className={`button button-dark ${styles.checkInSubmit}`} disabled={locked || !canSubmit}>
           <UserPlus size={17} aria-hidden="true" /> Add to queue
         </button>
       )}

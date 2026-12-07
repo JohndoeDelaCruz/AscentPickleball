@@ -7,9 +7,11 @@ import { Brand } from "./brand";
 import { Starburst } from "./starburst";
 import { isWorkspacePath } from "@/lib/workspace";
 import { isPlayerPath } from "@/lib/player";
+import { isPaddleStackDisplayPath } from "@/lib/paddle-stack";
 export function Footer({ signedIn, staff, year }: { signedIn: boolean; staff: boolean; year: number }) {
   const path = usePathname();
-  if (path === "/login" || (staff && isWorkspacePath(path)) || (signedIn && !staff && isPlayerPath(path))) return null;
+  if (path === "/login" || isPaddleStackDisplayPath(path)
+    || (staff && isWorkspacePath(path)) || (signedIn && !staff && isPlayerPath(path))) return null;
   return (
     <footer className="site-footer">
       <div className="container footer-top">

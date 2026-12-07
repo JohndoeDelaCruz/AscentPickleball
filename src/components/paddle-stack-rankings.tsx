@@ -1,5 +1,6 @@
 import { Trophy } from "lucide-react";
-import type { StackRankings } from "@/lib/paddle-stack";
+import type { StackFinalResults, StackRankings } from "@/lib/paddle-stack";
+import { SessionChampions } from "./paddle-stack-champions";
 import styles from "./paddle-stack.module.css";
 
 const winRate = new Intl.NumberFormat("en-PH", { style: "percent" });
@@ -78,10 +79,12 @@ function RankingsTable({ rankings, final, inPanel }: {
   );
 }
 
-export function PaddleStackRankings({ rankings, final, inPanel = false }: {
+export function PaddleStackRankings({ rankings, final, inPanel = false, session, finalResults }: {
   rankings?: StackRankings;
   final: boolean;
   inPanel?: boolean;
+  session?: string;
+  finalResults?: StackFinalResults;
 }) {
   return (
     <section className={styles.rankings} aria-label={inPanel ? undefined : "Session rankings"}>
@@ -91,6 +94,9 @@ export function PaddleStackRankings({ rankings, final, inPanel = false }: {
           {final ? "Session complete" : "Updates after each match"} · {rankings.minimum_games} games to qualify
         </p>}
       </header>}
+      {final && session && rankings?.players.some((player) => player.rank === 1) && (
+        <SessionChampions key={session} session={session} initialResults={finalResults} />
+      )}
       {!rankings?.players.length ? (
         inPanel ? <div className={styles.rankingsEmpty}>
           <span><Trophy size={22} aria-hidden="true" /></span>

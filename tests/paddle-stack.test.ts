@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
-import type { CurrentMatch, PlayerOpenPlay, StackBoard, StackSession, StackSkill } from "../src/lib/paddle-stack";
+import type { CurrentMatch, PlayerOpenPlay, PlayerRecognition, StackBoard, StackFinalResults, StackSession, StackSkill } from "../src/lib/paddle-stack";
 
 test("Paddle Stack keeps the queue, court permissions, and final scores consistent", async (t) => {
   const db = new PGlite({ extensions: { btree_gist } });
@@ -734,6 +734,83 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       assert.deepEqual((await call<StackBoard>("", "get_paddle_stack", [nextSession])).rankings?.players, []);
       await db.query("delete from auth.users where id = $1", [first]);
       assert.deepEqual(await record(first), zero);
+    });
+    await t.test("final rankings award tied champions and limit kudos to other players in that session", async () => {
+      const manager = randomUUID(), first = randomUUID(), second = randomUUID(), voter = randomUUID();
+      await db.query(`insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
+        values ($1, 'awards-manager@example.test', now(), '{"full_name":"Awards Manager"}'),
+          ($2, 'jules@example.test', now(), '{"full_name":"Jules"}'),
+          ($3, 'ana@example.test', now(), '{"full_name":"Ana"}'),
+          ($4, 'sam@example.test', now(), '{"full_name":"Sam"}')`, [manager, first, second, voter]);
+      await db.query("insert into public.staff_members(user_id, role) values ($1, 'manager')", [manager]);
+      await db.query("update private.paddle_stack_sessions set play_date = play_date - 20, closed_at = now() where play_date = (now() at time zone 'Asia/Manila')::date");
+      const session = await call<string>(manager, "paddle_stack_open", [0, 24]);
+      const manage = (action: string, ...args: unknown[]) =>
+        call<string | null>(manager, "paddle_stack_manage", [session, action, ...args]);
+      const results = (actor = "") => call<StackFinalResults | null>(actor, "paddle_stack_final_results", [session]);
+      const recognition = (actor: string, titles = true) =>
+        call<PlayerRecognition>(actor, "paddle_stack_my_recognition", [titles]);
+      const kudos = (actor: string, player: string, finalAt: string, give = true) =>
+        call<{ given: boolean; kudos: number }>(actor, "paddle_stack_set_kudos", [session, player, finalAt, give]);
+
+      for (const id of [first, second, voter]) await call(staff, "paddle_stack_check_in_account", [session, id]);
+      await manage("check_in", null, randomUUID(), "Guest player");
+      const live = await call<StackBoard>(manager, "get_paddle_stack", [session, null, true]);
+      const [winner, partner, opponent] = live.waiting.map((player) => player.id);
+      for (let game = 0; game < 3; game++) {
+        const { rows: [{ id }] } = await db.query<{ id: string }>(
+          `insert into private.paddle_stack_games (session_id, court_id, players, points, finished_at)
+            values ($1, 1, $2, '{1,1,1,2}', now()) returning id`, [session, live.waiting.map((player) => player.id)],
+        );
+        // Keep the intended fixture teams after the automatic balancing trigger runs.
+        await db.query("update private.paddle_stack_games set players = $1 where id = $2", [live.waiting.map((player) => player.id), id]);
+      }
+      assert.equal(await results(voter), null);
+      assert.deepEqual(await recognition(first), { latest_session: null, titles: [], total_kudos: 0 });
+      await manage("close");
+
+      const final = (await results(voter))!;
+      assert.deepEqual(new Set(final.champions.map((champion) => champion.player_id)), new Set([winner, partner]));
+      assert.ok(final.champions.every((champion) => champion.can_give && !champion.given && champion.kudos === 0));
+      assert.ok((await results())?.champions.every((champion) => !champion.can_give));
+      assert.equal((await recognition(first)).titles[0].session_id, session);
+      assert.equal((await recognition(second)).titles[0].session_id, session);
+      assert.equal((await recognition(voter, false)).latest_session?.session_id, session);
+      assert.deepEqual((await recognition(voter)).titles, []);
+
+      await assert.rejects(() => kudos("", winner, final.finalized_at), /permission denied/);
+      await assert.rejects(() => kudos(customer, winner, final.finalized_at), /Only players checked into/);
+      await assert.rejects(() => kudos(first, winner, final.finalized_at), /another player/);
+      await assert.rejects(() => kudos(first, opponent, final.finalized_at), /first place/);
+      assert.deepEqual(await kudos(voter, winner, final.finalized_at), { given: true, kudos: 1 });
+      assert.deepEqual(await kudos(voter, winner, final.finalized_at), { given: true, kudos: 1 });
+      assert.deepEqual(await kudos(second, winner, final.finalized_at), { given: true, kudos: 2 });
+      assert.deepEqual((await results(voter))?.rankings, final.rankings);
+      const received = await recognition(first);
+      assert.equal(received.total_kudos, 2);
+      assert.equal(received.titles[0].kudos_received, 2);
+      assert.equal((await recognition(second)).total_kudos, 0);
+      assert.equal((await recognition(voter)).total_kudos, 0);
+      assert.deepEqual(await kudos(voter, winner, final.finalized_at, false), { given: false, kudos: 1 });
+      assert.equal((await recognition(first)).titles[0].kudos_received, 1);
+
+      await call(manager, "paddle_stack_reopen", [session, final.finalized_at]);
+      assert.equal(await results(voter), null);
+      assert.deepEqual((await recognition(first)).titles, []);
+      await assert.rejects(() => kudos(voter, winner, final.finalized_at), /results changed/);
+      await manage("close");
+      const closedAgain = (await results(voter))!;
+      assert.ok(closedAgain.champions.every((champion) => champion.kudos === 0));
+      assert.equal((await recognition(first)).total_kudos, 0);
+      await assert.rejects(() => kudos(voter, winner, final.finalized_at), /results changed/);
+
+      await db.query("update private.paddle_stack_sessions set play_date = play_date - 21 where id = $1", [session]);
+      assert.equal(await results(), null);
+      assert.equal(await results(customer), null);
+      assert.equal((await results(voter))?.session_id, session);
+      assert.equal((await recognition(first)).titles[0].session_id, session);
+      assert.deepEqual(await kudos(voter, winner, closedAgain.finalized_at), { given: true, kudos: 1 });
+      assert.equal((await recognition(first)).total_kudos, 1);
     });
   } finally {
     await db.close();

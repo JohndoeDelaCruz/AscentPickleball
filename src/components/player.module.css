@@ -265,6 +265,23 @@
   color: var(--ink);
 }
 
+.championshipBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #fbefd2;
+  color: #674320;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.championshipBadge:hover {
+  text-decoration: underline;
+}
+
 .bio {
   margin: 6px 0 0;
   white-space: pre-wrap;
@@ -292,6 +309,64 @@
 
 .panel p {
   margin: 0;
+}
+
+.achievements {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.achievementHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.kudosReceived {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px;
+  padding: 4px 8px;
+  color: #674320;
+  background: #fbefd2;
+  font-size: 0.83rem;
+}
+
+.achievements li + li {
+  border-top: 1px solid var(--line);
+}
+
+.achievements a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding-block: 8px;
+  text-decoration: none;
+}
+
+.achievements a:hover strong {
+  text-decoration: underline;
+}
+
+.achievementIcon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 9px;
+  background: #fbefd2;
+  color: #674320;
+}
+
+.achievements small {
+  display: block;
+  color: var(--muted);
 }
 
 .settingsPage {

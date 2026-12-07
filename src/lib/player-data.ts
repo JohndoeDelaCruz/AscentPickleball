@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import type { PlayerRecognition } from "./paddle-stack";
 import { emptyPlayerProfile, playerProfileSchema } from "./player";
 import { createClient } from "./supabase/server";
 
@@ -17,4 +18,10 @@ export const getPlayerProfile = cache(async (userId: string) => {
   return result.success
     ? { profile: result.data, available: true, coverAvailable }
     : { profile: emptyPlayerProfile, available: false, coverAvailable: false };
+});
+
+export const getPlayerRecognition = cache(async (includeTitles: boolean) => {
+  const db = await createClient();
+  const { data, error } = await db.rpc("paddle_stack_my_recognition", { p_include_titles: includeTitles });
+  return error ? null : data as PlayerRecognition | null;
 });

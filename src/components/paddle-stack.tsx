@@ -1,13 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type DragEvent, type HTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, useState, type DragEvent, type HTMLAttributes, type ReactNode } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { ArrowUpToLine, Copy, ExternalLink, GripVertical, ListOrdered, QrCode, Trash2, Trophy } from "lucide-react";
+import { ArrowUpToLine, Copy, ExternalLink, GripVertical, ListOrdered, Monitor, QrCode, Trash2, Trophy } from "lucide-react";
 import { z } from "zod";
 import { formatDate, formatHour, isPastSlot } from "@/lib/booking";
 import { createClient } from "@/lib/supabase/client";
 import {
+  paddleStackDisplayPath,
   playerBoardPath,
   stackError,
   type ScoreAction,
@@ -24,6 +25,7 @@ import { MatchTeams } from "./match-teams";
 import { PaddleStackCheckIn, SkillOptions, type StackCheckIn } from "./paddle-stack-check-in";
 import { PaddleStackRankings } from "./paddle-stack-rankings";
 import { useAnimatedModal } from "./use-animated-modal";
+import { useStackBoard } from "./use-paddle-stack-board";
 import { useQueueLongPress } from "./use-queue-long-press";
 import { WorkspaceTabs } from "./workspace-tabs";
 import { useToast } from "./toast";
@@ -37,96 +39,6 @@ const sessionStatus: Record<StackBoard["status"], string> = {
   ending: "Finishing games",
   closed: "Session closed",
 };
-
-function useStackBoard(session: string, staff = false, key: string | null = null) {
-  const showToast = useToast();
-  const [board, setBoard] = useState<StackBoard | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [connectionLost, setConnectionLost] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const updating = useRef(false);
-  const generation = useRef(0);
-  const mounted = useRef(false);
-
-  const read = useCallback(async () => {
-    const { data, error } = await createClient().rpc("get_paddle_stack", {
-      p_session: session, p_key: key, p_staff: staff,
-    });
-    if (error) throw error;
-    return data as StackBoard | null;
-  }, [session, key, staff]);
-
-  useEffect(() => {
-    mounted.current = true;
-    let stopped = false;
-    let reading = false;
-    async function refresh() {
-      if (reading || updating.current || document.hidden) return;
-      reading = true;
-      const revision = generation.current;
-      try {
-        const next = await read();
-        if (!stopped && revision === generation.current) {
-          setBoard(next);
-          setConnectionLost(false);
-        }
-      } catch {
-        if (!stopped && revision === generation.current) setConnectionLost(true);
-      } finally {
-        if (!stopped && revision === generation.current) setLoading(false);
-        reading = false;
-      }
-    }
-    void refresh();
-    const timer = window.setInterval(refresh, 3000);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      stopped = true;
-      mounted.current = false;
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, [read]);
-
-  async function run(rpc: string, args: Record<string, unknown>) {
-    if (updating.current) return null;
-    updating.current = true;
-    const revision = ++generation.current;
-    setBusy(true);
-    setError("");
-    let result: { data: unknown } | null = null;
-    try {
-      const { data, error } = await createClient().rpc(rpc, { p_session: session, ...args });
-      if (error) throw error;
-      result = { data };
-    } catch (error) {
-      if (mounted.current) setError(stackError(error, "We couldn’t confirm the update. Check the board before trying again."));
-    }
-    try {
-      const next = await read();
-      if (mounted.current && revision === generation.current) {
-        setBoard(next);
-        setConnectionLost(false);
-      }
-    } catch {
-      if (mounted.current) setConnectionLost(true);
-    } finally {
-      updating.current = false;
-      if (mounted.current) setBusy(false);
-    }
-    return result;
-  }
-
-  const score = async (game: StackGame, action: ScoreAction) => {
-    const result = await run("paddle_stack_score", {
-      p_game: game.id, p_revision: game.revision, p_action: action, p_key: key,
-    });
-    if (result && action === "finish") showToast("Final score saved.");
-    return result;
-  };
-  return { board, loading, connectionLost, busy, error, clearError: () => setError(""), run, score };
-}
 
 function StackFeedback({ loading, connectionLost, error }: Pick<
   ReturnType<typeof useStackBoard>, "loading" | "connectionLost" | "error"
@@ -607,6 +519,13 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
         <Link className="button button-small" href={playerBoardPath(session)} target="_blank" rel="noreferrer">
           Open player board <ExternalLink size={15} aria-hidden="true" />
         </Link>
+        <button type="button" className="button button-small" onClick={() => {
+          const display = window.open(paddleStackDisplayPath(session), "ascent-venue-display", "popup,width=1200,height=760");
+          if (display) display.focus();
+          else showToast("Allow pop-ups for Ascent to open the monitor display.", "error");
+        }}>
+          <Monitor size={17} aria-hidden="true" /> Open monitor display
+        </button>
         <button type="button" className="button button-small" aria-haspopup="dialog"
           aria-expanded={Boolean(showRankings && !rankingsClosing)} onClick={() => setShowRankings(true)}>
           <Trophy size={16} aria-hidden="true" /> Rankings
@@ -726,7 +645,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
           onClose={() => setShowRankings(null)}>
           <div className={styles.rankingsPanelContent} role="region" aria-label="Rankings details" tabIndex={0}>
             {state.connectionLost && <p className="notice" role="status">Showing the last standings while the connection recovers.</p>}
-            <PaddleStackRankings rankings={board.rankings} final={isClosed} inPanel />
+            <PaddleStackRankings rankings={board.rankings} final={isClosed} session={session} inPanel />
           </div>
         </Modal>
       )}
@@ -814,7 +733,7 @@ function LiveBoard({ session, scorer, scorerRequested, initialView }: {
           </div>
           <div role="tabpanel" id="live-board-panel-rankings" aria-labelledby="live-board-tab-rankings"
             hidden={view !== "rankings"} tabIndex={0}>
-            <PaddleStackRankings rankings={board.rankings} final={board.status === "closed"} />
+            <PaddleStackRankings rankings={board.rankings} final={board.status === "closed"} session={session} />
           </div>
           <div role="tabpanel" id="live-board-panel-queue" aria-labelledby="live-board-tab-queue"
             hidden={view !== "queue"} tabIndex={0}>
