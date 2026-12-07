@@ -23,7 +23,7 @@ export const playerHands = { left: "Left-handed", right: "Right-handed" } as con
 
 export const playerPhotoSettings = {
   avatar: { label: "profile photo", width: 256, height: 256, maxUploadBytes: 400_000, maxDataLength: 98_304 },
-  cover: { label: "cover photo", width: 1500, height: 500, maxUploadBytes: 500_000, maxDataLength: 262_144 },
+  cover: { label: "cover photo", width: 1500, height: 700, maxUploadBytes: 500_000, maxDataLength: 262_144, background: "#eaeaea" },
 } as const;
 
 const webpPhoto = /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/;

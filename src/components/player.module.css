@@ -24,10 +24,8 @@
   display: flex;
   align-items: flex-start;
   justify-content: flex-end;
-  aspect-ratio: 3 / 1;
   padding: 12px;
   border-radius: 13px 13px 0 0;
-  background: #eaeaea;
 }
 
 .coverPhoto {
@@ -113,7 +111,6 @@ dialog.coverCropDialog {
   width: 100%;
   height: auto;
   border-radius: 6px;
-  background: #eaeaea;
   cursor: grab;
   touch-action: none;
   user-select: none;

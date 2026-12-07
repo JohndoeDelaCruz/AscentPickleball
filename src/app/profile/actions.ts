@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 import { getSession } from "@/lib/data";
 import { playerHomePath, playerPhotoSettings, playerProfilePath, playerProfileSchema } from "@/lib/player";
 import { createClient } from "@/lib/supabase/server";
@@ -12,22 +12,33 @@ const playerProfileUpdateSchema = playerProfileSchema.extend({
 
 async function resizePhoto(
   file: FormDataEntryValue | null,
-  { label, width, height, maxUploadBytes, maxDataLength }: (typeof playerPhotoSettings)[keyof typeof playerPhotoSettings],
+  kind: keyof typeof playerPhotoSettings,
 ): Promise<{ data?: string; error?: string }> {
+  const { label, width, height, maxUploadBytes, maxDataLength } = playerPhotoSettings[kind];
   if (!(file instanceof File) || file.size === 0) return {};
   if (file.size > maxUploadBytes) return { error: `Choose a smaller ${label}.` };
   try {
     const source = sharp(await file.arrayBuffer(), { limitInputPixels: 4_194_304 });
-    const { format } = await source.metadata();
+    const { format, hasAlpha } = await source.metadata();
     if (format !== "jpeg" && format !== "png" && format !== "webp") {
       return { error: `Choose a JPEG, PNG, or WebP ${label}.` };
     }
     const cropped = source.rotate().resize(width, height, { fit: "cover" });
-    const encode = async (quality: number) =>
-      `data:image/webp;base64,${(await cropped.webp({ quality }).toBuffer()).toString("base64")}`;
-    for (const quality of [82, 65, 50, 35, 20, 10]) {
-      const data = await encode(quality);
-      if (data.length <= maxDataLength) return { data };
+    async function encodeWithinLimit(image: Sharp, qualities: number[]) {
+      for (const quality of qualities) {
+        const encoded = await image.webp({ quality }).toBuffer();
+        const data = `data:image/webp;base64,${encoded.toString("base64")}`;
+        if (data.length <= maxDataLength) return data;
+      }
+    }
+
+    const data = await encodeWithinLimit(cropped, [82, 65, 50, 35, 20, 10, 5, 1]);
+    if (data) return { data };
+    if (kind === "cover" && hasAlpha) {
+      // The alpha channel can exceed the storage limit on its own. Keep the displayed colors when compositing it.
+      const flattened = cropped.flatten({ background: playerPhotoSettings.cover.background });
+      const fallback = await encodeWithinLimit(flattened, [65, 35, 10, 1]);
+      if (fallback) return { data: fallback };
     }
     return { error: `Choose a smaller ${label}.` };
   } catch {
@@ -50,8 +61,8 @@ export async function savePlayerProfile(formData: FormData): Promise<{ error?: s
   if (!details.success) return { error: "Check your name, bio, skill level, and playing hand." };
 
   const [photo, coverPhoto] = await Promise.all([
-    resizePhoto(formData.get("photo"), playerPhotoSettings.avatar),
-    resizePhoto(formData.get("coverPhoto"), playerPhotoSettings.cover),
+    resizePhoto(formData.get("photo"), "avatar"),
+    resizePhoto(formData.get("coverPhoto"), "cover"),
   ]);
   const photoError = photo.error ?? coverPhoto.error;
   if (photoError) return { error: photoError };

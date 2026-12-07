@@ -9,7 +9,7 @@ import styles from "./player.module.css";
 type Point = { x: number; y: number };
 type Crop = Point & { zoom: number };
 
-const { width, height, maxUploadBytes } = playerPhotoSettings.cover;
+const { width, height, maxUploadBytes, background } = playerPhotoSettings.cover;
 const maxZoom = 6;
 const centeredCrop = { x: 0, y: 0, zoom: 1 };
 const arrowOffsets: Record<string, Point> = {
@@ -141,7 +141,7 @@ export function PlayerCoverCrop({ file, onCancel, onApply }: {
     setError(null);
     startApplying(async () => {
       try {
-        const photo = await encodePhotoDraft(preview, maxUploadBytes, getComputedStyle(preview).backgroundColor);
+        const photo = await encodePhotoDraft(preview, maxUploadBytes, background);
         if (signal.aborted) return;
         if (photo) {
           onApply(photo);
@@ -156,13 +156,13 @@ export function PlayerCoverCrop({ file, onCancel, onApply }: {
 
   return (
     <Modal title="Crop cover photo" onClose={cancel} className={styles.coverCropDialog}
-      headerDetails={<p className={styles.coverCropDetails}>{width} × {height} px · 3:1</p>}>
+      headerDetails={<p className={styles.coverCropDetails}>{width} × {height} px</p>}>
       {image ? (
         <>
           <p id={instructionsId} className={styles.coverCropInstructions}>
             Drag or use the arrow keys to reposition. Pinch or use the slider to zoom.
           </p>
-          <canvas ref={canvas} className={styles.coverCropPreview} width={width} height={height}
+          <canvas ref={canvas} className={styles.coverCropPreview} width={width} height={height} style={{ backgroundColor: background }}
             tabIndex={0} aria-label="Cover photo crop preview" aria-describedby={instructionsId}
             onKeyDown={nudge} onPointerDown={startDrag} onPointerMove={drag}
             onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag} />

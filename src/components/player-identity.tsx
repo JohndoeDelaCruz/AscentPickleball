@@ -7,6 +7,7 @@ import { playerAccountPath, playerHands, playerPhotoSettings, playerSkills, type
 import styles from "./player.module.css";
 
 const joinedDate = new Intl.DateTimeFormat("en-PH", { month: "long", year: "numeric", timeZone: TIME_ZONE });
+const { width: coverWidth, height: coverHeight, background: coverBackground } = playerPhotoSettings.cover;
 
 type MembershipState = ReturnType<typeof membershipStatus>;
 const membershipLabels = {
@@ -43,9 +44,9 @@ export function PlayerIdentity({ name, email, joined, profile, membership, avata
 
   return (
     <div className={styles.identity}>
-      <div className={styles.cover}>
+      <div className={styles.cover} style={{ aspectRatio: `${coverWidth} / ${coverHeight}`, backgroundColor: coverBackground }}>
         {profile.cover_data && <img className={styles.coverPhoto} src={profile.cover_data} alt=""
-          width={playerPhotoSettings.cover.width} height={playerPhotoSettings.cover.height} />}
+          width={coverWidth} height={coverHeight} />}
         {coverAction}
       </div>
       <div className={styles.identityActions}>
