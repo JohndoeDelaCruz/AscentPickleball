@@ -5,6 +5,7 @@ export const isPlayerBoardPath = (path: string) => path.startsWith(playerBoardPr
 export const playerRankingsPath = (session: string) => `${playerBoardPath(session)}?view=rankings`;
 export const playerQueuePath = (session: string) => `${playerBoardPath(session)}?view=queue`;
 export const playerFinalResultsPath = (session: string) => `${playerBoardPath(session)}/results`;
+export const playerResultProfilePath = (session: string, player: string) => `${playerFinalResultsPath(session)}/players/${player}`;
 export const paddleStackDisplayPath = (session: string) => `${playerBoardPath(session)}/display`;
 export const isPaddleStackDisplayPath = (path: string) => isPlayerBoardPath(path) && path.endsWith("/display");
 
@@ -63,6 +64,7 @@ export type StackFinalResults = SessionResult & {
   rankings: StackRankings;
   champions: SessionChampion[];
   player_avatars?: Record<string, string>;
+  profile_player_ids?: string[];
 };
 
 export type PlayerRecognition = {

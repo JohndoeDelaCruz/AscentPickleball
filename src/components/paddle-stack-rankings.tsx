@@ -1,19 +1,34 @@
+import Link from "next/link";
 import { Trophy } from "lucide-react";
-import type { StackFinalResults, StackRankings } from "@/lib/paddle-stack";
+import { playerResultProfilePath, type StackFinalResults, type StackRankings } from "@/lib/paddle-stack";
 import { SessionChampions } from "./paddle-stack-champions";
 import styles from "./paddle-stack.module.css";
 
 const winRate = new Intl.NumberFormat("en-PH", { style: "percent" });
 type RankedPlayer = StackRankings["players"][number];
 
-function RankingsRow({ player, avatar, minimumGames, final, inPanel }: {
+function RankingsRow({ player, avatar, profileHref, minimumGames, final, inPanel }: {
   player: RankedPlayer;
   avatar?: string;
+  profileHref?: string;
   minimumGames: number;
   final: boolean;
   inPanel: boolean;
 }) {
   const gamesNeeded = minimumGames - player.played;
+  const identity = (
+    <>
+      <span className={avatar ? `${styles.rankAvatar} ${styles.rankPhoto}` : styles.rankAvatar} aria-hidden="true">
+        {avatar ? (
+          <img src={avatar} alt="" width={52} height={52} loading="lazy" decoding="async" />
+        ) : player.name.split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]).join("").toLocaleUpperCase()}
+      </span>
+      <span>
+        <span className={styles.rankPlayerName}>{player.name}</span>
+        <small>{player.wins}W · {player.losses}L{player.draws > 0 ? ` · ${player.draws}D` : ""} · {player.played} played</small>
+      </span>
+    </>
+  );
   return (
     <tr data-top-rank={player.rank !== null && player.rank <= 3 ? player.rank : undefined}>
       <td>
@@ -21,17 +36,12 @@ function RankingsRow({ player, avatar, minimumGames, final, inPanel }: {
         {player.rank === null && <span className="sr-only">Unranked</span>}
       </td>
       <th scope="row">
-        <span className={styles.rankedPlayer}>
-          <span className={avatar ? `${styles.rankAvatar} ${styles.rankPhoto}` : styles.rankAvatar} aria-hidden="true">
-            {avatar ? (
-              <img src={avatar} alt="" width={52} height={52} loading="lazy" decoding="async" />
-            ) : player.name.split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]).join("").toLocaleUpperCase()}
-          </span>
-          <span>
-            {player.name}
-            <small>{player.wins}W · {player.losses}L{player.draws > 0 ? ` · ${player.draws}D` : ""} · {player.played} played</small>
-          </span>
-        </span>
+        {profileHref ? (
+          <Link href={profileHref} className={`${styles.rankedPlayer} ${styles.rankProfileLink}`}
+            aria-label={`View profile for ${player.name}`}>
+            {identity}
+          </Link>
+        ) : <span className={styles.rankedPlayer}>{identity}</span>}
       </th>
       <td>
         <strong>{winRate.format(player.wins / player.played)}</strong>
@@ -46,17 +56,21 @@ function RankingsRow({ player, avatar, minimumGames, final, inPanel }: {
   );
 }
 
-function RankingsTable({ rankings, playerAvatars, final, inPanel }: {
+function RankingsTable({ rankings, playerAvatars, profilePlayerIds, session, final, inPanel }: {
   rankings: StackRankings;
   playerAvatars?: StackFinalResults["player_avatars"];
+  profilePlayerIds?: string[];
+  session?: string;
   final: boolean;
   inPanel: boolean;
 }) {
   const { players, minimum_games: minimumGames } = rankings;
+  const profilePlayers = new Set(profilePlayerIds);
   const ranked = inPanel ? players.filter((player) => player.rank !== null) : players;
   const unranked = inPanel ? players.filter((player) => player.rank === null) : [];
   const renderRow = (player: RankedPlayer) => (
     <RankingsRow key={player.id} player={player} avatar={playerAvatars?.[player.id]}
+      profileHref={session && profilePlayers.has(player.id) ? playerResultProfilePath(session, player.id) : undefined}
       minimumGames={minimumGames} final={final} inPanel={inPanel} />
   );
   return (
@@ -84,9 +98,10 @@ function RankingsTable({ rankings, playerAvatars, final, inPanel }: {
   );
 }
 
-export function PaddleStackRankings({ rankings, final, inPanel = false, session, finalResults, playerAvatars }: {
+export function PaddleStackRankings({ rankings, final, inPanel = false, session, finalResults, playerAvatars, profilePlayerIds }: {
   rankings?: StackRankings;
   playerAvatars?: StackFinalResults["player_avatars"];
+  profilePlayerIds?: string[];
   final: boolean;
   inPanel?: boolean;
   session?: string;
@@ -111,7 +126,8 @@ export function PaddleStackRankings({ rankings, final, inPanel = false, session,
         </div> : <p className={styles.muted}>
           {rankings ? "Rankings appear after the first scored match." : "Rankings are unavailable for this session."}
         </p>
-      ) : <RankingsTable rankings={rankings} playerAvatars={playerAvatars} final={final} inPanel={inPanel} />}
+      ) : <RankingsTable rankings={rankings} playerAvatars={playerAvatars} profilePlayerIds={profilePlayerIds}
+        session={session} final={final} inPanel={inPanel} />}
     </section>
   );
 }

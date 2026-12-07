@@ -80,5 +80,6 @@ export async function savePlayerProfile(formData: FormData): Promise<{ error?: s
   revalidatePath(playerHomePath);
   revalidatePath(playerProfilePath);
   revalidatePath("/paddle-stack/[session]/results", "page");
+  revalidatePath("/paddle-stack/[session]/results/players/[player]", "page");
   return {};
 }

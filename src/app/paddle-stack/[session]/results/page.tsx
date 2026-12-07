@@ -26,7 +26,7 @@ export default async function OpenPlayResults({ params }: { params: Promise<{ se
     </main>
   );
   if (!data) notFound();
-  const { player_avatars: playerAvatars, ...results } = data as StackFinalResults;
+  const { player_avatars: playerAvatars, profile_player_ids: profilePlayerIds, ...results } = data as StackFinalResults;
 
   return (
     <main id="main" className={`container ${styles.publicBoard} ${styles.stack}`}>
@@ -36,7 +36,8 @@ export default async function OpenPlayResults({ params }: { params: Promise<{ se
           <p>{formatDate(results.play_date)} · {formatHour(results.start_hour)}–{formatHour(results.end_hour)}</p>
         </div>
       </header>
-      <PaddleStackRankings rankings={results.rankings} final session={session} finalResults={results} playerAvatars={playerAvatars} />
+      <PaddleStackRankings rankings={results.rankings} final session={session} finalResults={results}
+        playerAvatars={playerAvatars} profilePlayerIds={profilePlayerIds} />
       <div><Link href={playerOpenPlayPath} className="button button-small">
         Browse open play <ArrowUpRight size={16} aria-hidden="true" />
       </Link></div>

@@ -15,15 +15,15 @@ const membershipLabels = {
   "Awaiting payment": "Continue membership payment",
   "Pending verification": "Membership under review",
   "Payment rejected": "Membership payment rejected",
-  Refunded: "Membership refunded",
-} satisfies Record<Exclude<MembershipState, "Active">, string>;
+} satisfies Record<Exclude<MembershipState, "Active" | "Refunded">, string>;
 
-export function PlayerIdentity({ name, email, joined, profile, membership, avatarControl, coverAction, hasChampionships }: {
-  name: unknown;
-  email: string | undefined;
-  joined: string;
+export function PlayerIdentity({ name, email, joined, profile, membership, showMembership = true, avatarControl, coverAction, hasChampionships }: {
+  name?: unknown;
+  email?: string;
+  joined?: string;
   profile: PlayerProfile;
-  membership: MembershipState | null | undefined;
+  membership?: MembershipState | null;
+  showMembership?: boolean;
   avatarControl?: ReactNode;
   coverAction?: ReactNode;
   hasChampionships?: boolean;
@@ -32,15 +32,15 @@ export function PlayerIdentity({ name, email, joined, profile, membership, avata
   const displayName = profile.nickname.trim() || accountName || "Player";
   const initials = displayName.split(/\s+/).slice(0, 2)
     .map((word) => Array.from(word)[0]).join("").toLocaleUpperCase();
-  const joinedAt = new Date(joined);
+  const joinedAt = joined ? new Date(joined) : null;
   const isMember = membership === "Active";
-  const canJoin = membership === null;
+  const canJoin = membership === null || membership === "Refunded";
   const membershipDetailsHref = `${playerAccountPath}#account-membership-heading`;
   const membershipHref = membership === "Awaiting payment" ? membershipApplyPath
     : canJoin ? "/membership"
     : membership === undefined ? playerAccountPath : membershipDetailsHref;
-  const membershipLabel = isMember ? null : membership ? membershipLabels[membership]
-    : canJoin ? "Get membership" : "Membership status unavailable";
+  const membershipLabel = !showMembership || isMember ? null : canJoin ? "Get membership"
+    : membership ? membershipLabels[membership] : "Membership status unavailable";
 
   return (
     <div className={styles.identity}>
@@ -60,7 +60,7 @@ export function PlayerIdentity({ name, email, joined, profile, membership, avata
       <div className={styles.name}>
         <div className={styles.nameLine}>
           <h1>{displayName}</h1>
-          {isMember && (
+          {showMembership && isMember && (
             <Link href={membershipDetailsHref} className={styles.activeMembershipBadge}
               aria-label="View active membership details" title="Active membership">
               <BadgeCheck className={styles.membershipIcon} size={20} aria-hidden="true" />
@@ -79,7 +79,7 @@ export function PlayerIdentity({ name, email, joined, profile, membership, avata
           </div>
         )}
         {profile.bio && <p className={styles.bio}>{profile.bio}</p>}
-        {!Number.isNaN(joinedAt.getTime()) && (
+        {joinedAt && !Number.isNaN(joinedAt.getTime()) && (
           <div className={styles.joined}>
             <CalendarDays size={15} aria-hidden="true" />
             <time dateTime={joined}>Joined {joinedDate.format(joinedAt)}</time>
