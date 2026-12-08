@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ListOrdered, Maximize, Monitor, Trophy } from "lucide-react";
 import { formatDate, formatHour } from "@/lib/booking";
 import type { StackBoard, StackRankings } from "@/lib/paddle-stack";
+import { createClient } from "@/lib/supabase/client";
 import { MatchTeams } from "./match-teams";
 import { useStackBoard } from "./use-paddle-stack-board";
 import styles from "./paddle-stack-display.module.css";
@@ -20,9 +21,11 @@ const statuses: Record<StackBoard["status"], string> = {
 const rankPageSize = 8;
 const winRate = new Intl.NumberFormat("en-PH", { style: "percent" });
 
-function MonitorRankings({ rankings, final }: { rankings?: StackRankings; final: boolean }) {
+function MonitorRankings({ session, rankings, final }: { session: string; rankings?: StackRankings; final: boolean }) {
   const [page, setPage] = useState(0);
+  const [avatars, setAvatars] = useState<Record<string, string>>({});
   const players = rankings?.players ?? [];
+  const avatarRoster = players.map(({ id }) => id).sort().join(",");
   const pages = Math.max(1, Math.ceil(players.length / rankPageSize));
   const showing = page % pages;
   const start = showing * rankPageSize;
@@ -32,6 +35,35 @@ function MonitorRankings({ rankings, final }: { rankings?: StackRankings; final:
     const timer = window.setInterval(() => setPage((current) => (current + 1) % pages), 12000);
     return () => window.clearInterval(timer);
   }, [pages]);
+
+  useEffect(() => {
+    if (!avatarRoster) return;
+    const controller = new AbortController();
+    let loading = false;
+
+    async function loadAvatars() {
+      if (loading || document.hidden) return;
+      loading = true;
+      try {
+        const { data, error } = await createClient().rpc("paddle_stack_monitor_avatars", { p_session: session })
+          .abortSignal(controller.signal);
+        if (!error && !controller.signal.aborted) setAvatars(data ?? {});
+      } catch {
+        // The next refresh can retry without interrupting the standings.
+      } finally {
+        loading = false;
+      }
+    }
+
+    void loadAvatars();
+    const timer = window.setInterval(loadAvatars, 60_000);
+    document.addEventListener("visibilitychange", loadAvatars);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", loadAvatars);
+    };
+  }, [session, avatarRoster]);
 
   return (
     <section className={`${styles.panel} ${styles.rankings}`} aria-labelledby="monitor-rankings">
@@ -43,15 +75,27 @@ function MonitorRankings({ rankings, final }: { rankings?: StackRankings; final:
         <table className={styles.rankTable}>
           <thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Win rate</th></tr></thead>
           <tbody>
-            {players.slice(start, start + rankPageSize).map((player) => (
-              <tr key={player.id} data-first={player.rank === 1 || undefined}>
-                <td aria-label={player.rank === null ? "Unranked" : undefined}>{player.rank ?? "–"}</td>
-                <th scope="row">{player.name}
-                  <small>{player.wins}W · {player.losses}L{player.draws > 0 && ` · ${player.draws}D`} · {player.played} played</small>
-                </th>
-                <td>{winRate.format(player.wins / player.played)}</td>
-              </tr>
-            ))}
+            {players.slice(start, start + rankPageSize).map((player) => {
+              const avatar = avatars[player.id];
+              return (
+                <tr key={player.id} data-first={player.rank === 1 || undefined}>
+                  <td aria-label={player.rank === null ? "Unranked" : undefined}>{player.rank ?? "–"}</td>
+                  <th scope="row">
+                    <div className={styles.rankedPlayer}>
+                      <span className={styles.rankAvatar} aria-hidden="true">
+                        {avatar ? <img src={avatar} alt="" width={72} height={72} decoding="async" />
+                          : player.name.split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]).join("").toLocaleUpperCase()}
+                      </span>
+                      <div>
+                        {player.name}
+                        <small>{player.wins}W · {player.losses}L{player.draws > 0 && ` · ${player.draws}D`} · {player.played} played</small>
+                      </div>
+                    </div>
+                  </th>
+                  <td>{winRate.format(player.wins / player.played)}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       ) : <p>{final ? "No scored matches." : "Rankings appear after the first scored match."}</p>}
@@ -176,7 +220,7 @@ export function PaddleStackDisplay({ session }: { session: string }) {
               );
             })}
           </section>
-          <MonitorRankings rankings={board.rankings} final={board.status === "closed"} />
+          <MonitorRankings session={session} rankings={board.rankings} final={board.status === "closed"} />
         </div>
       ) : (
         <p className={styles.feedback} role="status">

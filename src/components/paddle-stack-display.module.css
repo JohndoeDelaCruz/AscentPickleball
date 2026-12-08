@@ -241,6 +241,35 @@
   overflow-wrap: anywhere;
 }
 
+.rankedPlayer {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 0.8vw, 14px);
+}
+
+.rankedPlayer > div {
+  min-width: 0;
+}
+
+.rankAvatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: clamp(52px, 4.5vw, 72px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--monitor-line);
+  border-radius: 50%;
+  background: #294b3a;
+}
+
+.rankAvatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .rankTable small {
   display: block;
   color: var(--monitor-muted);

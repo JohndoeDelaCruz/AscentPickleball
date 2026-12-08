@@ -786,6 +786,8 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       const manage = (action: string, ...args: unknown[]) =>
         call<string | null>(manager, "paddle_stack_manage", [session, action, ...args]);
       const results = (actor = "") => call<StackFinalResults | null>(actor, "paddle_stack_final_results", [session]);
+      const monitorAvatars = (actor = "") =>
+        call<Record<string, string>>(actor, "paddle_stack_monitor_avatars", [session]);
       const viewProfile = (actor: string, player: string, targetSession = session) =>
         call<PlayerProfile | null>(actor, "paddle_stack_result_profile", [targetSession, player]);
       const recognition = (actor: string, titles = true) =>
@@ -798,6 +800,7 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       await manage("check_in", null, guest, "Jules");
       const live = await call<StackBoard>(manager, "get_paddle_stack", [session, null, true]);
       const [winner, partner, opponent] = live.waiting.map((player) => player.id);
+      assert.deepEqual(await monitorAvatars(), {});
       for (let game = 0; game < 3; game++) {
         const { rows: [{ id }] } = await db.query<{ id: string }>(
           `insert into private.paddle_stack_games (session_id, court_id, players, points, finished_at)
@@ -808,6 +811,7 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       }
       assert.equal(await results(voter), null);
       assert.equal(await viewProfile(voter, winner), null);
+      assert.deepEqual(await monitorAvatars(), { [winner]: avatar });
       assert.deepEqual(await recognition(first), { latest_session: null, titles: [], total_kudos: 0 });
       await manage("close");
 
@@ -863,6 +867,8 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       await db.query("update private.paddle_stack_sessions set play_date = play_date - 21 where id = $1", [session]);
       assert.equal(await results(), null);
       assert.equal(await results(customer), null);
+      assert.deepEqual(await monitorAvatars(), {});
+      assert.deepEqual(await monitorAvatars(voter), {});
       assert.equal(await viewProfile("", winner), null);
       assert.equal(await viewProfile(customer, winner), null);
       assert.deepEqual(await viewProfile(manager, winner), winnerProfile);
