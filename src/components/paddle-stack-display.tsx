@@ -83,9 +83,10 @@ function MonitorQueue({ board }: { board: StackBoard }) {
             : board.waiting.length ? "Waiting for four players." : "No players are waiting."}</p>}
           {waiting.length > 0 && (
             <div className={styles.waitingGroup}>
-              <h3>Waiting list</h3>
-              <ul>{waiting.slice(0, 5).map(({ id, name }) => <li key={id}>{name}</li>)}</ul>
-              {waiting.length > 5 && <p className={styles.secondary}>{waiting.length - 5} more waiting</p>}
+              <h3 id="monitor-waiting-list">Waiting list</h3>
+              <ul role="list" aria-labelledby="monitor-waiting-list" tabIndex={0}>
+                {waiting.map(({ id, name }) => <li key={id}>{name}</li>)}
+              </ul>
             </div>
           )}
         </>

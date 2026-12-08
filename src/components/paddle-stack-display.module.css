@@ -173,10 +173,24 @@
   font-size: clamp(0.91rem, 1.17vw, 1.2rem);
 }
 
+.waitingGroup ul {
+  /* Leave room for five single-line entries, including padding and gaps. */
+  max-block-size: calc(5lh + 54px);
+  padding-inline-end: 6px;
+  overflow-y: auto;
+  scrollbar-color: var(--monitor-muted) transparent;
+  font-size: clamp(0.91rem, 1.12vw, 1.15rem);
+  line-height: 1.5;
+}
+
+.waitingGroup ul:focus-visible {
+  outline: 2px solid #d6eb9f;
+  outline-offset: 2px;
+}
+
 .waitingGroup li {
   padding: 3px 0;
   color: #e4eee0;
-  font-size: clamp(0.91rem, 1.12vw, 1.15rem);
   overflow-wrap: anywhere;
 }
 
