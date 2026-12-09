@@ -103,6 +103,7 @@ export function Leaderboard({ data }: { data: MonthlyLeaderboard }) {
     id: player.position,
     rank: player.place,
     isYou: player.is_you,
+    photo: player.avatar_data ?? player.leader_photo ?? undefined,
     detail: `${player.sessions} ${player.sessions === 1 ? "session" : "sessions"} · ${differential.format(player.point_difference)} pts`,
   }));
 
@@ -124,7 +125,7 @@ export function Leaderboard({ data }: { data: MonthlyLeaderboard }) {
           ? `${month === currentMonth ? "Current leader" : "Month leader"} · ${percent.format(leader.wins / leader.played)} win rate`
           : leaders.length ? leaders.map((player) => player.name).join(" · ")
             : `${minimumMatches} scored matches across ${minimumSessions} sessions to qualify`}
-        player={leader && { name: leader.name, photo: leader.leader_photo }} />
+        player={leader && { name: leader.name, photo: leader.avatar_data ?? leader.leader_photo }} />
       <section className={styles.group} aria-labelledby="monthly-standings">
         <h2 id="monthly-standings">Standings</h2>
         <OpenPlayStandings caption={`Open Play leaderboard for ${label}`} players={standings} unrankedLabel="Qualifying"

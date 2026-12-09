@@ -77,6 +77,7 @@ export type MonthlyLeaderboard = {
     draws: number;
     point_difference: number;
     is_you: boolean;
+    avatar_data?: string | null;
     leader_photo: string | null;
   }[];
 };

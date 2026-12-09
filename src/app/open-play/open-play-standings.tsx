@@ -19,10 +19,10 @@ type Standing = {
   isYou?: boolean;
 };
 
-function PlayerAvatar({ name, photo }: { name: string; photo?: string | null }) {
+function PlayerAvatar({ name, photo, lazy = false }: { name: string; photo?: string | null; lazy?: boolean }) {
   const initials = name.split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]).join("").toLocaleUpperCase();
   return <span className={styles.avatar} aria-hidden="true">
-    {photo ? <img src={photo} width={56} height={56} alt="" /> : initials}
+    {photo ? <img src={photo} width={56} height={56} alt="" loading={lazy ? "lazy" : undefined} decoding="async" /> : initials}
   </span>;
 }
 
@@ -50,7 +50,7 @@ export function OpenPlayLeaderCard({ id, label, title, subtitle, player, childre
 
 function StandingRow({ player }: { player: Standing }) {
   const identity = <>
-    <PlayerAvatar name={player.name} photo={player.photo} />
+    <PlayerAvatar name={player.name} photo={player.photo} lazy />
     <span>
       <strong>{player.name}{player.isYou && <small className={styles.you}>You</small>}</strong>
       <small>{player.wins}W · {player.losses}L{player.draws > 0 && ` · ${player.draws}D`} · {player.played} played</small>

@@ -1037,9 +1037,12 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
 
     await t.test("monthly rankings combine finalized sessions by account and preserve shared places", async () => {
       const [first, second, newcomer] = Array.from({ length: 3 }, () => randomUUID());
+      const firstAvatar = "data:image/webp;base64,AAAA";
+      const newcomerAvatar = "data:image/webp;base64,AAAB";
       await db.query("insert into auth.users(id, email) values ($1, 'monthly-first@example.test'), ($2, 'monthly-second@example.test'), ($3, 'monthly-new@example.test')",
         [first, second, newcomer]);
-      await db.query("insert into public.player_profiles(user_id, nickname) values ($1, 'Updated Name')", [first]);
+      await db.query("insert into public.player_profiles(user_id, nickname, avatar_data) values ($1, 'Updated Name', $2), ($3, 'New Player', $4)",
+        [first, firstAvatar, newcomer, newcomerAvatar]);
 
       async function addSession(date: string, count: number, open = false, voided = false) {
         const { rows: [{ id: session }] } = await db.query<{ id: string }>(`
@@ -1066,7 +1069,9 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       const firstSession = await addSession("2020-01-01", 6);
       const month = (actor: string = first, date = "2020-01-15") => call<MonthlyLeaderboard>(actor, "paddle_stack_monthly_leaderboard", [date]);
       await assert.rejects(() => month(""), /permission denied/);
-      assert.ok((await month()).players.every((player) => player.place === null));
+      const qualifying = (await month()).players;
+      assert.ok(qualifying.every((player) => player.place === null));
+      assert.equal(qualifying.find((player) => player.name === "New Player")?.avatar_data, newcomerAvatar);
       await addSession("2020-01-29", 1);
       await addSession("2020-01-30", 1, true);
       await addSession("2020-01-31", 1, false, true);
@@ -1078,6 +1083,9 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       assert.deepEqual(standing.players.map(({ place }) => place), [1, 1, 3]);
       const me = standing.players.find((player) => player.is_you)!;
       assert.equal(me.name, "Updated Name");
+      assert.equal(me.avatar_data, firstAvatar);
+      assert.equal(standing.players.find((player) => player.place === 3)?.avatar_data, newcomerAvatar);
+      assert.equal(standing.players.find((player) => player.name === "Doubles Partner")?.avatar_data, null);
       assert.equal(me.wins, 7);
       assert.equal(me.played, 7);
       assert.equal(me.sessions, 2);

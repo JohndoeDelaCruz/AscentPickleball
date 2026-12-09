@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import sharp, { type Sharp } from "sharp";
 import { getSession } from "@/lib/data";
-import { playerHomePath, playerPhotoSettings, playerProfilePath, playerProfileSchema } from "@/lib/player";
+import { playerHomePath, playerOpenPlayPath, playerPhotoSettings, playerProfilePath, playerProfileSchema } from "@/lib/player";
 import { createClient } from "@/lib/supabase/server";
 
 const playerProfileUpdateSchema = playerProfileSchema.extend({
@@ -79,6 +79,7 @@ export async function savePlayerProfile(formData: FormData): Promise<{ error?: s
   if (error) return { error: "We couldn’t save your profile. Please try again." };
   revalidatePath(playerHomePath);
   revalidatePath(playerProfilePath);
+  revalidatePath(playerOpenPlayPath);
   revalidatePath("/paddle-stack/[session]/results", "page");
   revalidatePath("/paddle-stack/[session]/results/players/[player]", "page");
   return {};
