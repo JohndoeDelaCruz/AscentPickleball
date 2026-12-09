@@ -26,7 +26,7 @@ const emptyPasswords = {
   confirmPassword: "",
 };
 
-export function ChangePasswordForm() {
+export function ChangePasswordForm({ grouped = false }: { grouped?: boolean }) {
   const [passwords, setPasswords] = useState(emptyPasswords);
   const [visible, setVisible] = useState<Record<string, boolean>>({});
   const [error, setError] = useState("");
@@ -66,9 +66,9 @@ export function ChangePasswordForm() {
   }
 
   return (
-    <form className="panel form-stack password-form" onSubmit={submit}>
+    <form className={`form-stack password-form${grouped ? "" : " panel"}`} onSubmit={submit}>
       <div>
-        <h2 className="form-section-title">Change password</h2>
+        {!grouped && <h2 className="form-section-title">Change password</h2>}
         <p className="small-print" id="password-requirements">
           Confirm your current password, then choose a new password with at
           least 8 characters.

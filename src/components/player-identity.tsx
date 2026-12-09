@@ -17,7 +17,8 @@ const membershipLabels = {
   "Payment rejected": "Membership payment rejected",
 } satisfies Record<Exclude<MembershipState, "Active" | "Refunded">, string>;
 
-export function PlayerIdentity({ name, email, joined, profile, membership, showMembership = true, avatarControl, coverAction, hasChampionships }: {
+export function PlayerIdentity({ name, email, joined, profile, membership, showMembership = true, avatarControl, coverAction, hasChampionships,
+  compact = false, heading: Heading = "h1" }: {
   name?: unknown;
   email?: string;
   joined?: string;
@@ -27,6 +28,8 @@ export function PlayerIdentity({ name, email, joined, profile, membership, showM
   avatarControl?: ReactNode;
   coverAction?: ReactNode;
   hasChampionships?: boolean;
+  compact?: boolean;
+  heading?: "h1" | "h2";
 }) {
   const accountName = typeof name === "string" ? name.trim() : "";
   const displayName = profile.nickname.trim() || accountName || "Player";
@@ -43,7 +46,7 @@ export function PlayerIdentity({ name, email, joined, profile, membership, showM
     : membership ? membershipLabels[membership] : "Membership status unavailable";
 
   return (
-    <div className={styles.identity}>
+    <div className={styles.identity} data-compact={compact || undefined}>
       <div className={styles.cover} style={{ aspectRatio: `${coverWidth} / ${coverHeight}`, backgroundColor: coverBackground }}>
         {profile.cover_data && <img className={styles.coverPhoto} src={profile.cover_data} alt=""
           width={coverWidth} height={coverHeight} />}
@@ -59,7 +62,7 @@ export function PlayerIdentity({ name, email, joined, profile, membership, showM
       </div>
       <div className={styles.name}>
         <div className={styles.nameLine}>
-          <h1>{displayName}</h1>
+          <Heading>{displayName}</Heading>
           {showMembership && isMember && (
             <Link href={membershipDetailsHref} className={styles.activeMembershipBadge}
               aria-label="View active membership details" title="Active membership">

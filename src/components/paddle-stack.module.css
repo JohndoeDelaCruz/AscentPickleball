@@ -571,7 +571,7 @@ dialog.rankingsPanel :global(.modal-header) h2 {
   display: grid;
   gap: 10px;
   padding: clamp(14px, 3vw, 20px);
-  border-radius: 17px;
+  border-radius: 26px;
   background: linear-gradient(135deg, #234935, #152f24);
   color: #fffef8;
 }
@@ -669,7 +669,7 @@ dialog.rankingsPanel :global(.modal-header) h2 {
   gap: 10px;
   padding: 10px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 22px;
   background: var(--player-paper, var(--white));
 }
 
@@ -703,9 +703,13 @@ dialog.rankingsPanel :global(.modal-header) h2 {
 .queueBoardLink {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
+  min-height: 44px;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: .75rem;
+  font-weight: 750;
+  text-align: center;
 }
 
 .queueBoardLink:hover {

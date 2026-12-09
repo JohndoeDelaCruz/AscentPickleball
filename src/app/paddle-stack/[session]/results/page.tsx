@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
 import { z } from "zod";
 import { PaddleStackRankings } from "@/components/paddle-stack-rankings";
 import styles from "@/components/paddle-stack.module.css";
@@ -33,7 +32,7 @@ export default async function OpenPlayResults({ params }: { params: Promise<{ se
     <main id="main" className={`container ${styles.publicBoard} ${styles.stack}`}>
       <header className={styles.liveHeader}>
         <Link href={playerOpenPlayPath} className={archiveStyles.back}>
-          <ChevronLeft size={18} aria-hidden="true" /> Session history
+          Session history
         </Link>
         <h1>Open play results</h1>
         <div className={styles.boardHeading}>

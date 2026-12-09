@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { UserRound } from "lucide-react";
 import { getCurrentMembership, getSession } from "@/lib/data";
 import { accountRoleLabels } from "@/lib/account-roles";
 import { ChangePasswordForm } from "@/components/change-password-form";
 import { DeleteOwnAccount } from "@/components/account-deletion";
 import { WorkspacePageHeading } from "@/components/workspace-page-heading";
 import { MembershipStatus } from "@/components/membership-status";
-import { playerProfilePath } from "@/lib/player";
+import app from "@/components/player-app.module.css";
 import { signOutPlayer } from "./actions";
 import { PlayerSignOutButton } from "./player-sign-out-button";
+import { PlayerPasswordSection } from "./player-password-section";
 import styles from "@/components/player.module.css";
 
 export const metadata: Metadata = {
@@ -38,27 +38,34 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     </>
   );
   const { signout } = await searchParams;
+  const name = typeof user.user_metadata?.full_name === "string" && user.user_metadata.full_name.trim();
   return (
-    <main id="main" className={`${styles.profilePage} ${styles.settingsPage}`}>
-      <header className={styles.settingsHeader}>
-        <Link href={playerProfilePath} className={styles.roundShortcut} aria-label="Back to profile" title="Back to profile">
-          <ArrowLeft size={20} aria-hidden="true" />
-        </Link>
-        <h1>Account settings</h1>
+    <main id="main" className={`${app.page} ${styles.settingsPage}`}>
+      <header className={app.header}>
+        <h1>Settings</h1>
       </header>
-      <section className={styles.settingsAccount} aria-labelledby="signed-in-heading">
+      <section className={`${app.card} ${styles.settingsAccount}`} aria-labelledby="signed-in-heading">
+        <span className={app.iconTile}><UserRound size={21} aria-hidden="true" /></span>
         <div className={styles.settingsIdentity}>
-          <h2 id="signed-in-heading">Signed in as</h2>
+          <h2 id="signed-in-heading">{name || "Player account"}</h2>
           <p>{user.email}</p>
         </div>
-        <form action={signOutPlayer}>
+      </section>
+      {application !== undefined && (
+        <div className={styles.settingsMembership}><MembershipStatus application={application} account /></div>
+      )}
+      <section className={app.group} aria-labelledby="security-settings">
+        <header className={app.groupHeading}><h2 id="security-settings">Security</h2></header>
+        <PlayerPasswordSection />
+      </section>
+      <section className={app.group} aria-labelledby="account-access">
+        <header className={app.groupHeading}><h2 id="account-access">Account access</h2></header>
+        <form action={signOutPlayer} className={app.card}>
           {signout === "failed" && <p className="error-message" role="alert">We couldn’t sign you out. Please try again.</p>}
           <PlayerSignOutButton />
         </form>
+        <div className={styles.settingsDelete}><DeleteOwnAccount email={user.email} /></div>
       </section>
-      {application !== undefined && <MembershipStatus application={application} account />}
-      <ChangePasswordForm />
-      <DeleteOwnAccount email={user.email} />
     </main>
   );
 }

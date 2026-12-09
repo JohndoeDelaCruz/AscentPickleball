@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChevronRight, ThumbsUp, Trophy } from "lucide-react";
+import { ThumbsUp, Trophy } from "lucide-react";
+import app from "@/components/player-app.module.css";
 import { PlayerProfileForm } from "@/components/player-profile-form";
 import { formatDate, formatHour } from "@/lib/booking";
 import { getCurrentMembership, getSession } from "@/lib/data";
@@ -24,20 +25,20 @@ export default async function PlayerProfilePage() {
   const titles = recognition?.titles ?? [];
 
   return (
-    <main id="main" className={styles.profilePage}>
+    <main id="main" className={app.page}>
       <PlayerProfileForm name={typeof name === "string" ? name : undefined} joined={user.created_at}
         email={user.email} profile={profile} available={available} coverAvailable={coverAvailable}
         membership={membership && membershipStatus(membership)} hasChampionships={titles.length > 0} />
       {titles.length > 0 && (
-        <section className={styles.panel} id="player-achievements" aria-labelledby="player-achievements-heading">
-          <div className={styles.achievementHeading}>
+        <section className={app.group} id="player-achievements" aria-labelledby="player-achievements-heading">
+          <div className={app.groupHeading}>
             <h2 id="player-achievements-heading">Recent achievements</h2>
             {recognition?.total_kudos !== undefined && (
               <span className={styles.kudosReceived}><ThumbsUp size={15} aria-hidden="true" />
                 <strong>{recognition.total_kudos}</strong> kudos received</span>
             )}
           </div>
-          <ul className={styles.achievements}>
+          <ul className={`${app.card} ${styles.achievements}`} role="list">
             {titles.map(({ session_id, play_date, start_hour, end_hour, kudos_received }) => (
               <li key={session_id}>
                 <Link href={playerFinalResultsPath(session_id)} prefetch={false}>
@@ -46,7 +47,6 @@ export default async function PlayerProfilePage() {
                     <small>{formatDate(play_date)} · {formatHour(start_hour)}–{formatHour(end_hour)}</small>
                     {kudos_received !== undefined && <small>{kudos_received} kudos received</small>}
                   </span>
-                  <ChevronRight size={17} aria-hidden="true" />
                 </Link>
               </li>
             ))}

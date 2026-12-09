@@ -1,7 +1,8 @@
 .profilePage,
 .profileEditor {
   display: grid;
-  gap: 14px;
+  gap: clamp(16px, 3vw, 21px);
+  min-width: 0;
 }
 
 .profilePage {
@@ -26,22 +27,24 @@
 }
 
 .identity,
-.panel,
-.settingsAccount {
+.panel {
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 24px;
   background: var(--player-paper, var(--white));
 }
 
 .cover {
   position: relative;
   display: flex;
+  width: 100%;
   align-items: flex-start;
   justify-content: flex-end;
   padding: 12px;
-  border-radius: 13px 13px 0 0;
+  border-radius: 23px 23px 0 0;
 }
+
+.identity[data-compact] .cover { max-height: clamp(82px, 24vw, 132px); }
 
 .coverPhoto {
   position: absolute;
@@ -81,6 +84,8 @@
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: calc(100% + 8px);
+  font-size: .72rem;
+  font-weight: 750;
 }
 
 .coverEditPlus {
@@ -162,22 +167,6 @@ dialog.coverCropDialog {
   margin-top: 12px;
 }
 
-.roundShortcut {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  flex: 0 0 44px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--player-paper, var(--white));
-  color: var(--ink);
-}
-
-.roundShortcut:hover {
-  background: #e7eedc;
-}
-
 .identityActions {
   display: flex;
   padding-inline: 14px;
@@ -240,7 +229,7 @@ dialog.coverCropDialog {
 }
 
 .name {
-  padding: 8px 14px 14px;
+  padding: 7px 16px 16px;
   overflow-wrap: anywhere;
 }
 
@@ -250,7 +239,7 @@ dialog.coverCropDialog {
   gap: 4px;
 }
 
-.name h1 {
+.name :is(h1, h2) {
   min-width: 0;
   margin: 0;
   font: 750 clamp(1.65rem, 5vw, 2.15rem)/1.12 var(--font-body), Arial, sans-serif;
@@ -282,7 +271,7 @@ dialog.coverCropDialog {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 28px;
+  min-height: 44px;
   max-width: 100%;
   padding: 3px 9px;
   border: 1px solid var(--line);
@@ -298,8 +287,8 @@ dialog.coverCropDialog {
 
 .activeMembershipBadge {
   display: grid;
-  flex: 0 0 28px;
-  min-height: 28px;
+  flex: 0 0 44px;
+  min-height: 44px;
   place-items: center;
   border-radius: 50%;
 }
@@ -332,8 +321,8 @@ dialog.coverCropDialog {
 }
 
 .identityBadge {
-  border-radius: 5px;
-  padding: 2px 7px;
+  border-radius: 999px;
+  padding: 4px 9px;
   background: #eaf0e1;
   color: var(--ink);
 }
@@ -342,9 +331,9 @@ dialog.coverCropDialog {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 28px;
-  padding: 2px 7px;
-  border-radius: 6px;
+  min-height: 44px;
+  padding: 4px 9px;
+  border-radius: 999px;
   background: #fbefd2;
   color: #674320;
   font-weight: 700;
@@ -388,14 +377,7 @@ dialog.coverCropDialog {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.achievementHeading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
+  overflow: hidden;
 }
 
 .kudosReceived {
@@ -415,17 +397,17 @@ dialog.coverCropDialog {
 
 .achievements a {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  padding-block: 8px;
+  padding: 12px 14px;
   text-decoration: none;
 }
 
-.achievements a:hover strong {
-  text-decoration: underline;
-}
+.achievements a:hover { background: #f2f5eb; }
+.achievements a:active { background: #eaf0e1; }
+.achievements a:focus-visible { outline-offset: -3px; }
 
 .achievementIcon {
   display: grid;
@@ -442,74 +424,84 @@ dialog.coverCropDialog {
   color: var(--muted);
 }
 
-.settingsPage {
-  align-content: start;
-}
-
-.settingsHeader {
+.settingsAccount {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding-block: 2px 4px;
-}
-
-.settingsHeader h1 {
-  margin: 0;
-  font: 750 clamp(1.5rem, 5vw, 1.875rem)/1.15 var(--font-body), Arial, sans-serif;
-  letter-spacing: -0.04em;
+  gap: 13px;
+  padding: 15px;
 }
 
 .settingsIdentity {
-  padding: 14px 16px;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .settingsIdentity h2 {
   margin: 0 0 3px;
-  font: 650 0.8125rem/1.4 var(--font-body), Arial, sans-serif;
-  color: var(--muted);
+  font: 800 1.13rem/1.2 var(--font-body), Arial, sans-serif;
 }
 
 .settingsIdentity p {
   margin: 0;
-  font-weight: 650;
+  color: #506453;
+  font-size: .85rem;
 }
 
-.settingsAccount form {
-  border-top: 1px solid var(--line);
-}
-
-.settingsAccount :global(.error-message) {
+.settingsPage form > :global(.error-message) {
   margin: 12px 16px 0;
 }
 
-.settingsSignOut {
-  display: flex;
+.settingsRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 48px;
-  padding: 10px 16px;
+  min-height: 60px;
+  padding: 10px 14px;
   border: 0;
-  border-radius: 0 0 13px 13px;
+  border-radius: 22px;
+  list-style: none;
   background: transparent;
   color: var(--ink);
-  font: 650 0.9375rem/1.3 var(--font-body), Arial, sans-serif;
+  font: 750 .92rem/1.3 var(--font-body), Arial, sans-serif;
   text-align: start;
+  cursor: pointer;
 }
 
-.settingsSignOut:not(:disabled):hover {
-  background: #edf1e5;
+.settingsRow::-webkit-details-marker { display: none; }
+.settingsRow:focus-visible { outline-offset: -3px; }
+.settingsRow:hover:not(:disabled) { background: #edf1e5; }
+.settingsRow:active:not(:disabled) { background: #e4ebd7; }
+.settingsSignOut { grid-template-columns: auto minmax(0, 1fr); }
+
+.securityCard[open] > summary { border-radius: 22px 22px 0 0; }
+.securityCard > form {
+  margin: 0;
+  padding: 14px;
+  border-top: 1px solid #e4e9de;
+}
+.securityCard :global(.password-fields) { gap: 12px; }
+.securityCard :global(.password-input) input {
+  min-height: 48px;
+  border-radius: 13px;
+  font-size: 16px;
 }
 
-.settingsSignOut:focus-visible {
-  outline-offset: -4px;
-}
-
-.settingsPage > :global(.panel) {
+.settingsMembership > :global(.panel),
+.settingsDelete > :global(.panel) {
   margin-block: 0;
-  border-radius: 14px;
+  padding: 15px;
+  border-radius: 22px;
   background: var(--player-paper, var(--white));
+}
+
+.profileDetails { display: grid; gap: 12px; padding: clamp(14px, 3vw, 20px); }
+.profileDetails[hidden] { display: none; }
+.profileDetails h2 {
+  margin: 0;
+  font: 750 1.1rem/1.25 var(--font-body), Arial, sans-serif;
+  letter-spacing: -.02em;
 }
 
 .editor,
@@ -535,6 +527,8 @@ dialog.coverCropDialog {
 .editor :is(input:not([type='checkbox']), textarea, select) {
   min-width: 0;
   max-width: 100%;
+  min-height: 48px;
+  border-radius: 13px;
   font-size: 16px;
 }
 
@@ -557,6 +551,15 @@ dialog.coverCropDialog {
   border-radius: 999px;
   background: var(--player-paper, var(--white));
   box-shadow: 0 7px 24px #17332226, 0 2px 6px #17332212;
+}
+
+@supports (backdrop-filter: blur(16px)) {
+  @media (prefers-reduced-transparency: no-preference) {
+    .navigation {
+      background: rgb(255 254 248 / 89%);
+      backdrop-filter: blur(16px) saturate(130%);
+    }
+  }
 }
 
 .navigationInner {

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { z } from "zod";
 import { PlayerIdentity } from "@/components/player-identity";
 import styles from "@/components/player.module.css";
@@ -24,7 +23,7 @@ export default async function OpenPlayPlayerProfile({ params }: { params: Promis
   return (
     <main id="main" className={styles.profilePage}>
       <Link href={playerFinalResultsPath(session)} className={`button button-outline button-small ${styles.resultsProfileBack}`}>
-        <ArrowLeft size={16} aria-hidden="true" /> Back to results
+        Back to results
       </Link>
       {error || !profile.success ? (
         <p className="error-message" role="alert">Player profile couldn’t be loaded. Refresh to try again.</p>

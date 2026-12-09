@@ -6,6 +6,7 @@ import { Plus } from "lucide-react";
 import { isValidDate } from "@/lib/booking";
 import { getSession } from "@/lib/data";
 import type { MonthlyLeaderboard, SessionHistory } from "@/lib/paddle-stack";
+import app from "@/components/player-app.module.css";
 import { playerLeaderboardPath, playerOpenPlayBookingPath, playerOpenPlayPath } from "@/lib/player";
 import { createClient } from "@/lib/supabase/server";
 import { Leaderboard, SessionArchive } from "./open-play-views";
@@ -31,14 +32,14 @@ export default async function OpenPlay({ searchParams }: { searchParams: Promise
   }
 
   return (
-    <main id="main" className={styles.page}>
-      <header className={styles.header}>
+    <main id="main" className={`${app.page} ${styles.page}`}>
+      <header className={app.header}>
         <h1>Open Play</h1>
-        <Link className={styles.join} href={playerOpenPlayBookingPath}>
+        <Link className={app.action} href={playerOpenPlayBookingPath}>
           <Plus size={19} aria-hidden="true" /> Join a session
         </Link>
       </header>
-      <nav className={styles.segments} aria-label="Open Play views" data-leaderboard={leaderboard}>
+      <nav className={app.segments} aria-label="Open Play views" data-second-active={leaderboard}>
         <Link href={playerOpenPlayPath} aria-current={!leaderboard ? "page" : undefined} scroll={false}>
           Session history
         </Link>

@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition, type ChangeEvent, type ComponentProps, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
-import { Camera, Pencil, Plus, Trash2, Undo2 } from "lucide-react";
+import { Camera, Pencil, Plus, Trash2 } from "lucide-react";
 import { savePlayerProfile } from "@/app/profile/actions";
-import { playerHands, playerHomePath, playerNameMaxLength, playerPhotoSettings, playerSkills, type PlayerProfile } from "@/lib/player";
+import { playerHands, playerNameMaxLength, playerPhotoSettings, playerSkills, type PlayerProfile } from "@/lib/player";
 import { encodePhotoDraft, type PhotoDraft } from "@/lib/player-photo";
 import { PlayerCoverCrop } from "./player-cover-crop";
 import { PlayerIdentity } from "./player-identity";
 import { useToast } from "./toast";
+import app from "./player-app.module.css";
 import styles from "./player.module.css";
 
 type PhotoKind = keyof typeof playerPhotoSettings;
@@ -48,8 +48,8 @@ export function PlayerProfileForm({ name, email, joined, membership, profile, av
   coverAvailable: boolean;
   hasChampionships?: boolean;
 }) {
-  const router = useRouter();
   const showToast = useToast();
+  const editButton = useRef<HTMLButtonElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
   const [photos, setPhotos] = useState<Partial<Record<PhotoKind, PhotoDraft | null>>>({});
@@ -57,7 +57,16 @@ export function PlayerProfileForm({ name, email, joined, membership, profile, av
   const [preparingPhoto, startPreparingPhoto] = useTransition();
   const [pending, startTransition] = useTransition();
   const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
+  const [editing, setEditing] = useState(false);
+  useEffect(() => {
+    setReady(true);
+    const syncHash = () => {
+      if (window.location.hash === "#edit-player-profile") setEditing(true);
+    };
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    return () => window.removeEventListener("hashchange", syncHash);
+  }, []);
   const busy = !ready || pending || preparingPhoto;
   const disabled = busy || !available;
   const avatar = photos.avatar === null ? null : photos.avatar?.preview ?? profile.avatar_data;
@@ -87,9 +96,13 @@ export function PlayerProfileForm({ name, email, joined, membership, profile, av
     setPhotos((current) => ({ ...current, [kind]: value }));
   }
 
-  function cancel() {
+  function closeEditor() {
     setPhotos({});
-    router.replace(playerHomePath);
+    setEditing(false);
+    if (window.location.hash === "#edit-player-profile") {
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    }
+    window.requestAnimationFrame(() => editButton.current?.focus());
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -106,7 +119,7 @@ export function PlayerProfileForm({ name, email, joined, membership, profile, av
           showToast(result.error, "error");
           return;
         }
-        setPhotos({});
+        closeEditor();
         showToast("Profile saved.");
       } catch {
         showToast("We couldn’t save your profile. Please try again.", "error");
@@ -115,10 +128,18 @@ export function PlayerProfileForm({ name, email, joined, membership, profile, av
   }
 
   return (
-    <form className={styles.profileEditor} id="edit-player-profile" method="post" onSubmit={submit} onReset={cancel}>
+    <form className={styles.profileEditor} id="edit-player-profile" method="post" onSubmit={submit} onReset={closeEditor}>
+      <header className={app.header}>
+        <h1>Profile</h1>
+        <button ref={editButton} type="button" className={app.action} aria-expanded={editing}
+          aria-controls="player-profile-details" disabled={!ready || !available || busy}
+          onClick={() => editing ? closeEditor() : setEditing(true)}>
+          {!editing && <Pencil size={16} aria-hidden="true" />}{editing ? "Cancel editing" : "Edit profile"}
+        </button>
+      </header>
       <PlayerIdentity name={name} email={email} joined={joined} membership={membership} hasChampionships={hasChampionships}
-        profile={{ ...profile, avatar_data: avatar, cover_data: cover }}
-        coverAction={coverAvailable && (
+        heading="h2" profile={{ ...profile, avatar_data: avatar, cover_data: cover }}
+        coverAction={editing && coverAvailable && (
           <div className={styles.coverActions}>
             <button type="button" className={styles.coverEdit} disabled={disabled}
               aria-label={cover ? "Change cover photo" : "Add cover photo"}
@@ -131,21 +152,23 @@ export function PlayerProfileForm({ name, email, joined, membership, profile, av
                 aria-label={removingCover ? "Undo cover removal" : "Remove cover photo"}
                 title={removingCover ? "Undo cover removal" : "Remove cover photo"}
                 onClick={() => updatePhotoChange("cover", removingCover || !profile.cover_data ? undefined : null)}>
-                {removingCover ? <Undo2 size={19} aria-hidden="true" /> : <Trash2 size={19} aria-hidden="true" />}
+                {removingCover ? "Undo" : <Trash2 size={19} aria-hidden="true" />}
               </button>
             )}
           </div>
         )}
-        avatarControl={available && (
+        avatarControl={editing && available && (
           <button type="button" className={styles.avatarButton} disabled={disabled}
             aria-label={avatar ? "Change profile photo" : "Add profile photo"}
             onClick={() => photoInput.current?.click()}>
             <span aria-hidden="true">{avatar ? <Pencil size={14} /> : <Plus size={17} />}</span>
           </button>
         )} />
-      <section className={styles.panel} aria-labelledby="edit-player-profile-heading">
-        <h2 id="edit-player-profile-heading">Edit player profile</h2>
-        {available ? (
+      {!available && <p className="error-message" role="alert">Your player profile couldn’t load. Refresh to try again.</p>}
+      <section className={`${app.card} ${styles.profileDetails}`} id="player-profile-details"
+        aria-labelledby="edit-player-profile-heading" hidden={!editing || !available}>
+        {editing && available && <>
+          <h2 id="edit-player-profile-heading">Player details</h2>
           <div className={styles.editor}>
             <input ref={photoInput} name="photo" type="file" accept="image/*" hidden
               disabled={disabled} onChange={(event) => choosePhoto(event, "avatar")} />
@@ -194,15 +217,13 @@ export function PlayerProfileForm({ name, email, joined, membership, profile, av
               </div>
             </fieldset>
           </div>
-        ) : <p role="alert">Your player profile couldn’t load. Refresh to try again.</p>}
-        <div className={styles.editorActions}>
-          {available && (
+          <div className={styles.editorActions}>
             <button type="submit" className="button button-dark button-small" disabled={disabled}>
               {pending ? "Saving…" : "Save profile"}
             </button>
-          )}
-          <button type="reset" className="button button-outline button-small" disabled={busy}>Cancel</button>
-        </div>
+            <button type="reset" className="button button-outline button-small" disabled={busy}>Cancel</button>
+          </div>
+        </>}
       </section>
       {coverFile && <PlayerCoverCrop file={coverFile} onCancel={() => setCoverFile(null)}
         onApply={(nextCover) => {

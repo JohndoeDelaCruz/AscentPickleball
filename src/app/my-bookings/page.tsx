@@ -1,19 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, ArrowUpRight, BadgeCheck, CalendarDays, ChevronRight, Clock3, History, ShoppingBag, Trophy } from "lucide-react";
+import { BadgeCheck, CalendarDays, Clock3, History, Plus, ShoppingBag, Trophy, Users } from "lucide-react";
 import { z } from "zod";
 import { CurrentMatches } from "@/components/current-matches";
 import { OffDutyCloseout } from "@/components/off-duty-closeout";
+import app from "@/components/player-app.module.css";
 import { PlayerIdentity } from "@/components/player-identity";
-import { addDays, formatDate, formatHour, localDate, money, TIME_ZONE } from "@/lib/booking";
+import { addDays, formatDate, formatHour, localDate, money, TIME_ZONE, upcomingBookingFilters } from "@/lib/booking";
 import { pickupDeadline, pickupOrderPath, pickupOrderSchema } from "@/lib/counter-orders";
 import { courtName } from "@/lib/courts";
 import { getCurrentMembership, getSession, getVenue } from "@/lib/data";
 import { membershipApplyPath, membershipStatus } from "@/lib/membership-applications";
 import { playerFinalResultsPath } from "@/lib/paddle-stack";
 import { bookingPayments } from "@/lib/payment";
-import { playerLeaderboardPath, playerOpenPlayPath } from "@/lib/player";
+import { playerBookingsPath, playerLeaderboardPath, playerOpenPlayBookingPath, playerOpenPlayPath } from "@/lib/player";
 import { getPlayerProfile, getPlayerRecognition } from "@/lib/player-data";
 import type { Shift } from "@/lib/pos";
 import { createClient } from "@/lib/supabase/server";
@@ -33,7 +34,6 @@ type BookingSummary = Pick<Booking,
   "total_amount" | "payment_option" | "initial_payment_amount" | "paid_amount" | "status" | "hold_expires_at"
 >;
 
-const localHour = new Intl.DateTimeFormat("en-PH", { timeZone: TIME_ZONE, hour: "numeric", hourCycle: "h23" });
 const deadlineClock = new Intl.DateTimeFormat("en-PH", {
   timeZone: TIME_ZONE, hour: "numeric", minute: "2-digit",
 });
@@ -44,15 +44,10 @@ export default async function MyBookings() {
 
   const db = await createClient();
   const now = new Date();
-  const today = localDate(now);
-  const hour = Number(localHour.format(now));
+  const { today, hour, dateFilter, statusFilter } = upcomingBookingFilters(now);
   const nowIso = now.toISOString();
-  // PostgREST compares individual columns. For earlier starts, require enough whole hours to end after the current hour.
-  const remainingToday = Array.from({ length: hour }, (_, start) =>
-    `and(start_hour.eq.${start},duration.gt.${hour - start})`);
-  remainingToday.push(`start_hour.gte.${hour}`);
   const upcoming = () => db.from("bookings").select(bookingColumns).eq("user_id", user.id)
-    .or(`booking_date.gt.${today},and(booking_date.eq.${today},or(${remainingToday.join(",")}))`);
+    .or(dateFilter);
 
   const [
     { venue },
@@ -67,7 +62,7 @@ export default async function MyBookings() {
   ] = await Promise.all([
     getVenue(),
     upcoming()
-      .or(`status.in.(confirmed,awaiting_verification),and(status.eq.awaiting_payment,hold_expires_at.gt.${nowIso})`)
+      .or(statusFilter)
       .order("booking_date").order("start_hour").order("id").limit(3),
     upcoming()
       .eq("status", "awaiting_payment").gt("hold_expires_at", nowIso)
@@ -104,24 +99,28 @@ export default async function MyBookings() {
       : booking.court_id === null ? "Private court" : courtName(venue.courts, booking.court_id);
 
   return (
-    <main id="main" className={`container content-page ${styles.page}${player ? ` ${styles.playerHome}` : ""}`}>
+    <main id="main" className={player ? `${app.page} ${styles.playerHome}` : `container content-page ${styles.page}`}>
       {player ? (
-        <PlayerIdentity name={user.user_metadata?.full_name} email={user.email} joined={user.created_at} profile={player.profile}
-          membership={currentMembershipStatus}
-          coverAction={
-            <Link href="/order" prefetch={false} className={styles.pickupShortcut} aria-label="My pickup orders">
-              <span className={styles.pickupShortcutLabel} aria-hidden="true">My pickup orders</span>
-              <span className={styles.pickupShortcutIcon} aria-hidden="true">
-                <ShoppingBag size={19} />
-              </span>
-            </Link>
-          } />
+        <>
+          <header className={app.header}>
+            <h1>Home</h1>
+            <Link href="/book" className={app.action}><Plus size={18} aria-hidden="true" /> Book a court</Link>
+          </header>
+          <PlayerIdentity name={user.user_metadata?.full_name} email={user.email} joined={user.created_at} profile={player.profile}
+            membership={currentMembershipStatus} compact heading="h2"
+            coverAction={
+              <Link href="/order" prefetch={false} className={styles.pickupShortcut} aria-label="My pickup orders">
+                <span className={styles.pickupShortcutLabel} aria-hidden="true">My pickup orders</span>
+                <span className={styles.pickupShortcutIcon} aria-hidden="true"><ShoppingBag size={19} /></span>
+              </Link>
+            } />
+        </>
       ) : (
         <header className={styles.heading}>
           <h1>My bookings</h1>
           {(bookings.length > 0 || bookingsError) && (
             <Link href="/book" className="button button-dark button-small">
-              Book a court <ArrowUpRight size={16} aria-hidden="true" />
+              Book a court
             </Link>
           )}
         </header>
@@ -145,15 +144,18 @@ export default async function MyBookings() {
             <p>{titleForBooking(hold)} · GCash payment</p>
           </div>
           <Link href={`/booking/${hold.id}#gcash-payment`} className="button button-dark button-small">
-            Continue payment <ArrowRight size={16} aria-hidden="true" />
+            Continue payment
           </Link>
         </section>
       )}
 
       {player && <CurrentMatches playerHome />}
       {player && (
-        <section className={`panel ${styles.matchRecord}`} aria-labelledby="customer-match-record">
-          <h2 id="customer-match-record">Match record</h2>
+        <section className={styles.matchRecord} aria-labelledby="customer-match-record">
+          <div className={styles.recordHeading}>
+            <h2 id="customer-match-record">Match record</h2>
+            <span>All time</span>
+          </div>
           {matchRecord ? (
             <>
               <dl className={styles.matchStats}>
@@ -162,37 +164,33 @@ export default async function MyBookings() {
                 <div><dt>Losses</dt><dd>{matchRecord.losses}</dd></div>
                 <div><dt>Win rate</dt><dd>{winRate}%</dd></div>
               </dl>
-              <p>{matchRecord.played ? "All-time open-play results" : "No matches linked to your account yet."}</p>
+              {!matchRecord.played && <p>No matches linked to your account yet.</p>}
             </>
           ) : <p>Match record couldn’t be loaded. Refresh to try again.</p>}
           {recognition?.latest_session && (
             <Link href={playerFinalResultsPath(recognition.latest_session.session_id)}
-              className={`${styles.textLink} ${styles.latestResults}`} prefetch={false}>
-              <Trophy size={17} aria-hidden="true" /> Your last session <ArrowUpRight size={15} aria-hidden="true" />
+              className={styles.latestResults} prefetch={false}>
+              <CalendarDays size={17} aria-hidden="true" /> Your last session
             </Link>
           )}
-          <div className={styles.openPlayLinks}>
-            <Link href={playerOpenPlayPath} className={styles.textLink} prefetch={false}>
-              <History size={17} aria-hidden="true" /> Session history
-            </Link>
-            <Link href={playerLeaderboardPath} className={styles.textLink} prefetch={false}>
-              <Trophy size={17} aria-hidden="true" /> Monthly leaderboard
-            </Link>
-          </div>
         </section>
+      )}
+      {player && (
+        <div className={styles.openPlayLinks}>
+          <Link href={playerOpenPlayPath} className={app.card} prefetch={false}>
+            <span className={app.iconTile}><History size={19} aria-hidden="true" /></span> Session history
+          </Link>
+          <Link href={playerLeaderboardPath} className={app.card} prefetch={false}>
+            <span className={app.iconTile}><Trophy size={19} aria-hidden="true" /></span> Monthly leaderboard
+          </Link>
+        </div>
       )}
 
       <div className={styles.columns}>
         <section aria-labelledby="customer-upcoming">
           <header className={styles.sectionHeader}>
             <h2 id="customer-upcoming">{hasToday ? "Today and upcoming" : "Upcoming bookings"}</h2>
-            {player && (bookings.length > 0 || bookingsError) ? (
-              <Link href="/book" className="button button-small">Book a court <ArrowUpRight size={15} aria-hidden="true" /></Link>
-            ) : !player && (
-              <Link href="/my-bookings/all" prefetch={false} className={styles.textLink}>
-                See all bookings <ArrowUpRight size={15} aria-hidden="true" />
-              </Link>
-            )}
+            <Link href={playerBookingsPath} prefetch={false} className={player ? app.quietAction : styles.textLink}>View bookings</Link>
           </header>
           {bookingsError ? (
             <div className="error-message" role="alert">Upcoming bookings couldn’t be loaded. Please refresh and try again.</div>
@@ -233,9 +231,6 @@ export default async function MyBookings() {
                           )}
                         </div>
                       </div>
-                      <span className={styles.bookingAction} aria-hidden="true">
-                        <span>View booking</span><ChevronRight size={18} />
-                      </span>
                     </Link>
                   </li>
                 );
@@ -243,15 +238,19 @@ export default async function MyBookings() {
             </ul>
           ) : (
             <div className={`panel ${styles.empty}`}>
-              <span className={styles.iconTile}><CalendarDays size={20} aria-hidden="true" /></span>
+              <span className={app.iconTile}><CalendarDays size={20} aria-hidden="true" /></span>
               <h3>No upcoming bookings</h3>
               <p>Find a court time{showOpenPlay && " or join a shared open-play session"}.</p>
-              <div className={styles.emptyActions}>
+              {(!player || showOpenPlay) && <div className={styles.emptyActions}>
+                {!player && (
                 <Link href="/book" className="button button-dark button-small">
-                  Book a court <ArrowUpRight size={16} aria-hidden="true" />
+                  Book a court
                 </Link>
-                {showOpenPlay && <Link href="/book?play=open" className="button button-outline button-small">Join open play</Link>}
-              </div>
+                )}
+                {showOpenPlay && <Link href={playerOpenPlayBookingPath} className={player ? app.action : "button button-outline button-small"}>
+                  <Users size={17} aria-hidden="true" /> Join Open Play
+                </Link>}
+              </div>}
             </div>
           )}
         </section>
@@ -277,11 +276,11 @@ export default async function MyBookings() {
                 {membership === null && <p>Explore member rates and benefits.</p>}
                 {currentMembershipStatus === "Awaiting payment" ? (
                   <Link href={membershipApplyPath} className={styles.textLink}>
-                    Continue membership payment <ArrowRight size={15} aria-hidden="true" />
+                    Continue membership payment
                   </Link>
                 ) : (
                   <Link href={membership === null ? "/membership" : "/account#account-membership-heading"} className={styles.textLink}>
-                    {membership === null ? "View membership plans" : "View membership"} <ArrowUpRight size={15} aria-hidden="true" />
+                    {membership === null ? "View membership plans" : "View membership"}
                   </Link>
                 )}
               </section>
@@ -292,13 +291,13 @@ export default async function MyBookings() {
                 <p className={styles.itemName}>{pickup.quantity} × {pickup.product_name}</p>
                 <p>Pick up by {pickupDeadline(pickup.expires_at)}</p>
                 <Link href={pickupOrderPath(pickup.product_id, pickup.id)} prefetch={false} className={styles.textLink}>
-                  View pickup order <ArrowRight size={15} aria-hidden="true" />
+                  View pickup order
                 </Link>
               </section>
             )}
             {!player && (
               <Link href="/order" prefetch={false} className={`${styles.textLink} ${styles.ordersLink}`}>
-                My pickup orders <ArrowUpRight size={15} aria-hidden="true" />
+                My pickup orders
               </Link>
             )}
           </aside>

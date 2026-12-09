@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, CircleHelp, History, Trophy } from "lucide-react";
+import { CalendarDays, CircleHelp, History, Trophy } from "lucide-react";
 import { formatDate, formatHour } from "@/lib/booking";
 import { playerFinalResultsPath, type MonthlyLeaderboard, type SessionHistory, type SessionHistoryItem } from "@/lib/paddle-stack";
 import { playerLeaderboardPath, playerOpenPlayPath } from "@/lib/player";
@@ -37,7 +37,7 @@ export function SessionArchive({ data, page }: { data: SessionHistory; page: num
             <span className={styles.featuredTime}>{sessionTime(featured)}</span>
             <div className={styles.featuredMeta}>
               <span>{sessionStats(featured)}{featured.attended && " · You attended"}</span>
-              <ArrowUpRight size={22} aria-hidden="true" />
+              <span className={styles.featuredAction}>View results</span>
             </div>
           </div>
         </Link>
@@ -58,7 +58,6 @@ export function SessionArchive({ data, page }: { data: SessionHistory; page: num
                     <span>{sessionTime(session)}</span>
                     <span>{sessionStats(session)}{session.attended && " · You attended"}</span>
                   </span>
-                  <ChevronRight size={19} className={styles.chevron} aria-hidden="true" />
                 </Link>
               </li>
             ))}
@@ -74,8 +73,8 @@ export function SessionArchive({ data, page }: { data: SessionHistory; page: num
       )}
       {(page > 1 || data.has_more) && (
         <nav className={styles.archivePager} aria-label="Session history pages">
-          {page > 1 && <Link href={archiveHref(page - 1)}><ChevronLeft size={16} aria-hidden="true" /> Newer</Link>}
-          {data.has_more && <Link href={archiveHref(page + 1)}>Older <ChevronRight size={16} aria-hidden="true" /></Link>}
+          {page > 1 && <Link href={archiveHref(page - 1)}>Newer</Link>}
+          {data.has_more && <Link href={archiveHref(page + 1)}>Older</Link>}
         </nav>
       )}
     </div>
@@ -137,11 +136,11 @@ export function Leaderboard({ data }: { data: MonthlyLeaderboard }) {
     <div className={styles.content}>
       <nav className={styles.month} aria-label="Leaderboard month">
         {month > firstMonth ? (
-          <Link href={monthHref(nextMonth(month, -1))} aria-label="Previous month" scroll={false}><ChevronLeft size={19} aria-hidden="true" /></Link>
+          <Link href={monthHref(nextMonth(month, -1))} aria-label="Previous month" scroll={false}>Previous</Link>
         ) : <span />}
         <h2><CalendarDays size={17} aria-hidden="true" /><time dateTime={month.slice(0, 7)}>{label}</time></h2>
         {month < currentMonth ? (
-          <Link href={monthHref(nextMonth(month, 1))} aria-label="Next month" scroll={false}><ChevronRight size={19} aria-hidden="true" /></Link>
+          <Link href={monthHref(nextMonth(month, 1))} aria-label="Next month" scroll={false}>Next</Link>
         ) : <span />}
       </nav>
       <section className={styles.monthHero} aria-labelledby="player-of-month">

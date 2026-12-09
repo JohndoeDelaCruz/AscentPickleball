@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, ChevronRight, ListOrdered } from "lucide-react";
+import { ListOrdered } from "lucide-react";
 import { formatDate, formatHour } from "@/lib/booking";
 import { playerBoardPath, playerQueuePath, playerRankingsPath, type CurrentMatch, type PlayerOpenPlay, type PlayerQueueStatus } from "@/lib/paddle-stack";
 import { createClient } from "@/lib/supabase/client";
@@ -76,7 +76,7 @@ export function CurrentMatches({ playerHome = false }: { playerHome?: boolean })
             <MatchTeams game={game} />
             <Link className="text-link" href={playerBoardPath(session_id)} prefetch={false}
               aria-label={`Open player board for ${court_name}`}>
-              Player board <ArrowUpRight size={16} aria-hidden="true" />
+              Player board
             </Link>
           </article>
         ))}
@@ -112,7 +112,7 @@ function QueueCard({ entry }: { entry: PlayerQueueStatus }) {
       </div>
       <Link href={status === "playing" || status === "ending" ? playerBoardPath(session_id) : playerQueuePath(session_id)}
         className={styles.queueBoardLink} prefetch={false} aria-label={`Open player board for ${formatHour(start_hour)} open play`}>
-        <ChevronRight size={19} aria-hidden="true" />
+        Player board
       </Link>
     </article>
   );
@@ -140,7 +140,7 @@ function PlayerHomeOpenPlay({ snapshot: { matches, queue }, unavailable }: { sna
           <MatchTeams game={featured.game} />
           <div className={styles.playerLiveActions}>
             <Link href={playerBoardPath(featured.session_id)} className={styles.playerLivePrimary} prefetch={false}>
-              View live courts <ArrowUpRight size={16} aria-hidden="true" />
+              View live courts
             </Link>
             <Link href={playerRankingsPath(featured.session_id)} prefetch={false}>Rankings</Link>
           </div>
@@ -149,7 +149,7 @@ function PlayerHomeOpenPlay({ snapshot: { matches, queue }, unavailable }: { sna
       {queue.map((entry) => <QueueCard key={entry.session_id} entry={entry} />)}
       {!featured && queue[0] && (
         <Link href={playerRankingsPath(queue[0].session_id)} className={styles.queueRankingsLink} prefetch={false}>
-          Session rankings <ArrowUpRight size={15} aria-hidden="true" />
+          Session rankings
         </Link>
       )}
     </section>
