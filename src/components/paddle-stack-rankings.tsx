@@ -20,7 +20,7 @@ function RankingsRow({ player, avatar, profileHref, minimumGames, final, inPanel
     <>
       <span className={avatar ? `${styles.rankAvatar} ${styles.rankPhoto}` : styles.rankAvatar} aria-hidden="true">
         {avatar ? (
-          <img src={avatar} alt="" width={52} height={52} loading="lazy" decoding="async" />
+          <img src={avatar} alt="" width={36} height={36} loading="lazy" decoding="async" />
         ) : player.name.split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]).join("").toLocaleUpperCase()}
       </span>
       <span>

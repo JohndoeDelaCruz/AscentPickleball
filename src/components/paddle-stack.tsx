@@ -26,6 +26,7 @@ import { MatchScoreLines, MatchTeams } from "./match-teams";
 import { PaddleStackCheckIn, SkillOptions, type StackCheckIn } from "./paddle-stack-check-in";
 import { PaddleStackRankings } from "./paddle-stack-rankings";
 import { useAnimatedModal } from "./use-animated-modal";
+import { usePaddleStackAvatars } from "./use-paddle-stack-avatars";
 import { useStackBoard } from "./use-paddle-stack-board";
 import { useQueueLongPress } from "./use-queue-long-press";
 import { PlayerSessionHeader } from "./player-session-header";
@@ -721,6 +722,8 @@ function LiveBoard({ session, scorer, scorerRequested, initialView }: {
 }) {
   const state = useStackBoard(session, false, scorer);
   const { board, busy, score } = state;
+  const [rankingsOpened, setRankingsOpened] = useState(initialView === "rankings");
+  const avatars = usePaddleStackAvatars(session, rankingsOpened ? board?.rankings : undefined);
   return (
     <div className={sessionStyles.layout}>
       <PlayerSessionHeader title="Open Play live board" session={board ?? undefined}
@@ -739,7 +742,8 @@ function LiveBoard({ session, scorer, scorerRequested, initialView }: {
                 : `You’re keeping score for ${board.courts.find((court) => court.id === board.score_court)?.name}.`}
             </p>
           )}
-          <PlayerSessionViews<LiveView> id="live-board" label="Session views" initialView={initialView} views={[
+          <PlayerSessionViews<LiveView> id="live-board" label="Session views" initialView={initialView}
+            onViewChange={(view) => { if (view === "rankings") setRankingsOpened(true); }} views={[
             { id: "matches", label: "Matches", content: <div className={sessionStyles.courts}>
               {board.courts.map((court) => (
                 <CourtScore key={court.id} court={court} playerView busy={busy || state.connectionLost}
@@ -747,7 +751,8 @@ function LiveBoard({ session, scorer, scorerRequested, initialView }: {
               ))}
             </div> },
             { id: "rankings", label: "Rankings", content:
-              <PaddleStackRankings rankings={board.rankings} final={board.status === "closed"} session={session} playerView /> },
+              <PaddleStackRankings rankings={board.rankings} playerAvatars={avatars} final={board.status === "closed"}
+                session={session} playerView /> },
             { id: "queue", label: "Up next", content: <LiveQueue board={board} /> },
           ]} />
         </>

@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { ListOrdered, Maximize, Monitor, Trophy } from "lucide-react";
 import { formatDate, formatHour } from "@/lib/booking";
 import type { StackBoard, StackRankings } from "@/lib/paddle-stack";
-import { createClient } from "@/lib/supabase/client";
 import { MatchTeams } from "./match-teams";
+import { usePaddleStackAvatars } from "./use-paddle-stack-avatars";
 import { useStackBoard } from "./use-paddle-stack-board";
 import styles from "./paddle-stack-display.module.css";
 
@@ -23,9 +23,8 @@ const winRate = new Intl.NumberFormat("en-PH", { style: "percent" });
 
 function MonitorRankings({ session, rankings, final }: { session: string; rankings?: StackRankings; final: boolean }) {
   const [page, setPage] = useState(0);
-  const [avatars, setAvatars] = useState<Record<string, string>>({});
+  const avatars = usePaddleStackAvatars(session, rankings);
   const players = rankings?.players ?? [];
-  const avatarRoster = players.map(({ id }) => id).sort().join(",");
   const pages = Math.max(1, Math.ceil(players.length / rankPageSize));
   const showing = page % pages;
   const start = showing * rankPageSize;
@@ -35,35 +34,6 @@ function MonitorRankings({ session, rankings, final }: { session: string; rankin
     const timer = window.setInterval(() => setPage((current) => (current + 1) % pages), 12000);
     return () => window.clearInterval(timer);
   }, [pages]);
-
-  useEffect(() => {
-    if (!avatarRoster) return;
-    const controller = new AbortController();
-    let loading = false;
-
-    async function loadAvatars() {
-      if (loading || document.hidden) return;
-      loading = true;
-      try {
-        const { data, error } = await createClient().rpc("paddle_stack_monitor_avatars", { p_session: session })
-          .abortSignal(controller.signal);
-        if (!error && !controller.signal.aborted) setAvatars(data ?? {});
-      } catch {
-        // The next refresh can retry without interrupting the standings.
-      } finally {
-        loading = false;
-      }
-    }
-
-    void loadAvatars();
-    const timer = window.setInterval(loadAvatars, 60_000);
-    document.addEventListener("visibilitychange", loadAvatars);
-    return () => {
-      controller.abort();
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", loadAvatars);
-    };
-  }, [session, avatarRoster]);
 
   return (
     <section className={`${styles.panel} ${styles.rankings}`} aria-labelledby="monitor-rankings">

@@ -119,8 +119,6 @@
 }
 
 .rankPhoto {
-  width: 52px;
-  height: 52px;
   overflow: hidden;
   box-shadow: 0 0 0 1px var(--line);
 }
@@ -162,7 +160,6 @@
 }
 .playerRankings .rankTable tr[data-top-rank="1"] { background: #f0f6e7; }
 .playerRankings .rankAvatar { width: 36px; height: 36px; }
-.playerRankings .rankPhoto { width: 52px; height: 52px; }
 .playerRankings .rankProfileLink { min-height: 44px; }
 .playerRankings .rankProfileLink:focus-visible { outline-offset: -2px; }
 .playerRankings .rankedPlayer { font-weight: 750; }
