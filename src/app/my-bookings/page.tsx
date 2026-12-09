@@ -7,6 +7,7 @@ import { CurrentMatches } from "@/components/current-matches";
 import { OffDutyCloseout } from "@/components/off-duty-closeout";
 import app from "@/components/player-app.module.css";
 import { PlayerIdentity } from "@/components/player-identity";
+import { PlayerMatchRecord } from "@/components/player-match-record";
 import { addDays, formatDate, formatHour, localDate, money, TIME_ZONE, upcomingBookingFilters } from "@/lib/booking";
 import { pickupDeadline, pickupOrderPath, pickupOrderSchema } from "@/lib/counter-orders";
 import { courtName } from "@/lib/courts";
@@ -14,7 +15,7 @@ import { getCurrentMembership, getSession, getVenue } from "@/lib/data";
 import { membershipApplyPath, membershipStatus } from "@/lib/membership-applications";
 import { playerFinalResultsPath } from "@/lib/paddle-stack";
 import { bookingPayments } from "@/lib/payment";
-import { playerBookingsPath, playerLeaderboardPath, playerOpenPlayBookingPath, playerOpenPlayPath } from "@/lib/player";
+import { playerBookingsPath, playerLeaderboardPath, playerMatchRecordSchema, playerOpenPlayBookingPath, playerOpenPlayPath } from "@/lib/player";
 import { getPlayerProfile, getPlayerRecognition } from "@/lib/player-data";
 import type { Shift } from "@/lib/pos";
 import { createClient } from "@/lib/supabase/server";
@@ -24,11 +25,6 @@ import styles from "./my-bookings.module.css";
 export const metadata: Metadata = { title: "Player Home", robots: { index: false, follow: false } };
 
 const bookingColumns = "id,court_id,booking_type,participant_count,booking_date,start_hour,duration,total_amount,payment_option,initial_payment_amount,paid_amount,status,hold_expires_at";
-const matchRecordSchema = z.object({
-  played: z.int().nonnegative(),
-  wins: z.int().nonnegative(),
-  losses: z.int().nonnegative(),
-});
 type BookingSummary = Pick<Booking,
   "id" | "court_id" | "booking_type" | "participant_count" | "booking_date" | "start_hour" | "duration" |
   "total_amount" | "payment_option" | "initial_payment_amount" | "paid_amount" | "status" | "hold_expires_at"
@@ -75,8 +71,7 @@ export default async function MyBookings() {
     staff ? null : getPlayerRecognition(false),
   ]);
 
-  const matchRecord = matchRecordSchema.safeParse(matchRecordResult?.data).data;
-  const winRate = matchRecord?.played ? Math.round(matchRecord.wins * 100 / matchRecord.played) : 0;
+  const matchRecord = playerMatchRecordSchema.safeParse(matchRecordResult?.data).data;
   const bookings: BookingSummary[] = upcomingRows ?? [];
   const hasToday = bookings.some((booking) => booking.booking_date === today);
   const openShift = openShiftResult?.data as Shift | null | undefined;
@@ -151,29 +146,15 @@ export default async function MyBookings() {
 
       {player && <CurrentMatches playerHome />}
       {player && (
-        <section className={styles.matchRecord} aria-labelledby="customer-match-record">
-          <div className={styles.recordHeading}>
-            <h2 id="customer-match-record">Match record</h2>
-            <span>All time</span>
-          </div>
-          {matchRecord ? (
-            <>
-              <dl className={styles.matchStats}>
-                <div><dt>Played</dt><dd>{matchRecord.played}</dd></div>
-                <div><dt>Wins</dt><dd>{matchRecord.wins}</dd></div>
-                <div><dt>Losses</dt><dd>{matchRecord.losses}</dd></div>
-                <div><dt>Win rate</dt><dd>{winRate}%</dd></div>
-              </dl>
-              {!matchRecord.played && <p>No matches linked to your account yet.</p>}
-            </>
-          ) : <p>Match record couldn’t be loaded. Refresh to try again.</p>}
+        <PlayerMatchRecord id="customer-match-record" period="All time" record={matchRecord}
+          emptyMessage="No matches linked to your account yet.">
           {recognition?.latest_session && (
             <Link href={playerFinalResultsPath(recognition.latest_session.session_id)}
               className={styles.latestResults} prefetch={false}>
               <CalendarDays size={17} aria-hidden="true" /> Your last session
             </Link>
           )}
-        </section>
+        </PlayerMatchRecord>
       )}
       {player && (
         <div className={styles.openPlayLinks}>

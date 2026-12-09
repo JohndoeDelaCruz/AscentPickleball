@@ -5,7 +5,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import type { CurrentMatch, MonthlyLeaderboard, PlayerOpenPlay, PlayerRecognition, SessionHistory, StackBoard, StackFinalResults, StackSession, StackSkill } from "../src/lib/paddle-stack";
-import type { PlayerProfile } from "../src/lib/player";
+import type { PlayerResultProfile } from "../src/lib/player";
 
 test("Paddle Stack keeps the queue, court permissions, and final scores consistent", async (t) => {
   const db = new PGlite({ extensions: { btree_gist } });
@@ -880,7 +880,10 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       const monitorAvatars = (actor = "") =>
         call<Record<string, string>>(actor, "paddle_stack_monitor_avatars", [session]);
       const viewProfile = (actor: string, player: string, targetSession = session) =>
-        call<PlayerProfile | null>(actor, "paddle_stack_result_profile", [targetSession, player]);
+        call<PlayerResultProfile | null>(actor, "paddle_stack_result_profile", [targetSession, player]);
+      const recordVisit = (actor: string, player: string, targetSession = session) =>
+        call(actor, "record_player_profile_visit", [targetSession, player]);
+      const visits = async (actor: string) => Number(await call(actor, "my_player_profile_visit_count"));
       const recognition = (actor: string, titles = true) =>
         call<PlayerRecognition>(actor, "paddle_stack_my_recognition", [titles]);
       const kudos = (actor: string, player: string, finalAt: string, give = true) =>
@@ -902,6 +905,8 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       }
       assert.equal(await results(voter), null);
       assert.equal(await viewProfile(voter, winner), null);
+      await recordVisit(voter, winner);
+      assert.equal(await visits(first), 0);
       assert.deepEqual(await monitorAvatars(), { [winner]: avatar });
       assert.deepEqual(await recognition(first), { latest_session: null, titles: [], total_kudos: 0 });
       await manage("close");
@@ -914,8 +919,28 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       const winnerProfile = {
         nickname: "Jules", bio: "Weekend doubles", skill_level: "advanced", playing_hand: "left",
         avatar_data: avatar, cover_data: cover,
+        session_date: final.play_date,
+        session_record: { rank: 1, played: 3, wins: 3, losses: 0, draws: 0, points_for: 9, points_against: 3 },
       };
-      assert.deepEqual(await viewProfile("", winner), winnerProfile);
+      assert.deepEqual(await viewProfile("", winner), { ...winnerProfile, can_record_visit: false });
+      assert.deepEqual(await viewProfile(first, winner), { ...winnerProfile, can_record_visit: false });
+      assert.deepEqual(await viewProfile(voter, winner), { ...winnerProfile, can_record_visit: true });
+      assert.equal(await visits(first), 0);
+      await assert.rejects(() => recordVisit("", winner), /permission denied/);
+      await assert.rejects(() => visits(""), /permission denied/);
+      await recordVisit(first, winner);
+      await recordVisit(voter, guest);
+      await recordVisit(voter, winner, randomUUID());
+      assert.equal(await visits(first), 0);
+      await recordVisit(voter, winner);
+      await recordVisit(voter, winner);
+      assert.equal(await visits(first), 1);
+      assert.equal(await visits(voter), 0);
+      await db.query(`update private.player_profile_visits set visit_date = visit_date - 1
+        where profile_user_id = $1 and viewer_user_id = $2`, [first, voter]);
+      await recordVisit(voter, winner);
+      await recordVisit(second, winner);
+      assert.equal(await visits(first), 3);
       assert.equal((await viewProfile(voter, partner))?.nickname, "Ana");
       assert.equal((await viewProfile(voter, partner))?.avatar_data, null);
       assert.equal(await viewProfile(voter, guest), null);
@@ -975,8 +1000,13 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       assert.deepEqual(await monitorAvatars(voter), {});
       assert.equal(await viewProfile("", winner), null);
       assert.equal(await viewProfile(customer, winner), null);
-      assert.deepEqual(await viewProfile(manager, winner), winnerProfile);
-      assert.deepEqual(await viewProfile(voter, winner), winnerProfile);
+      const pastProfile = { ...winnerProfile, session_date: missed.play_date, can_record_visit: true };
+      assert.deepEqual(await viewProfile(manager, winner), pastProfile);
+      assert.deepEqual(await viewProfile(voter, winner), pastProfile);
+      await recordVisit(customer, winner);
+      assert.equal(await visits(first), 3);
+      await recordVisit(manager, winner);
+      assert.equal(await visits(first), 4);
       assert.equal((await results(voter))?.session_id, session);
       assert.deepEqual((await results(voter))?.player_avatars, final.player_avatars);
       await as(first, () => db.query("update public.player_profiles set avatar_data = null where user_id = $1", [first]));

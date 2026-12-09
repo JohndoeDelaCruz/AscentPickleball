@@ -4,11 +4,12 @@ import { redirect } from "next/navigation";
 import { ThumbsUp, Trophy } from "lucide-react";
 import app from "@/components/player-app.module.css";
 import { PlayerProfileForm } from "@/components/player-profile-form";
+import { PlayerProfileVisits } from "@/components/player-profile-visits";
 import { formatDate, formatHour } from "@/lib/booking";
 import { getCurrentMembership, getSession } from "@/lib/data";
 import { membershipStatus } from "@/lib/membership-applications";
 import { playerFinalResultsPath } from "@/lib/paddle-stack";
-import { getPlayerProfile, getPlayerRecognition } from "@/lib/player-data";
+import { getPlayerProfile, getPlayerProfileVisitCount, getPlayerRecognition } from "@/lib/player-data";
 import styles from "@/components/player.module.css";
 
 export const metadata: Metadata = { title: "Player profile", robots: { index: false, follow: false } };
@@ -18,8 +19,8 @@ export default async function PlayerProfilePage() {
   if (!user) redirect("/login?next=/profile");
   if (staff) redirect("/account");
 
-  const [{ profile, available, coverAvailable }, membership, recognition] = await Promise.all([
-    getPlayerProfile(user.id), getCurrentMembership(user.id), getPlayerRecognition(true),
+  const [{ profile, available, coverAvailable }, membership, recognition, visits] = await Promise.all([
+    getPlayerProfile(user.id), getCurrentMembership(user.id), getPlayerRecognition(true), getPlayerProfileVisitCount(),
   ]);
   const name = user.user_metadata?.full_name;
   const titles = recognition?.titles ?? [];
@@ -29,6 +30,7 @@ export default async function PlayerProfilePage() {
       <PlayerProfileForm name={typeof name === "string" ? name : undefined} joined={user.created_at}
         email={user.email} profile={profile} available={available} coverAvailable={coverAvailable}
         membership={membership && membershipStatus(membership)} hasChampionships={titles.length > 0} />
+      <PlayerProfileVisits count={visits} />
       {titles.length > 0 && (
         <section className={app.group} id="player-achievements" aria-labelledby="player-achievements-heading">
           <div className={app.groupHeading}>

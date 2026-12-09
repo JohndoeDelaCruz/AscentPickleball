@@ -7,7 +7,9 @@ import { ChangePasswordForm } from "@/components/change-password-form";
 import { DeleteOwnAccount } from "@/components/account-deletion";
 import { WorkspacePageHeading } from "@/components/workspace-page-heading";
 import { MembershipStatus } from "@/components/membership-status";
+import { PlayerProfileVisits } from "@/components/player-profile-visits";
 import app from "@/components/player-app.module.css";
+import { getPlayerProfileVisitCount } from "@/lib/player-data";
 import { signOutPlayer } from "./actions";
 import { PlayerSignOutButton } from "./player-sign-out-button";
 import { PlayerPasswordSection } from "./player-password-section";
@@ -21,7 +23,9 @@ export const metadata: Metadata = {
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ signout?: string }> }) {
   const { user, staff, role } = await getSession();
   if (!user) redirect("/login?next=/account");
-  const application = await getCurrentMembership(user.id);
+  const [application, visits] = await Promise.all([
+    getCurrentMembership(user.id), staff ? null : getPlayerProfileVisitCount(),
+  ]);
   if (staff) return (
     <>
       <WorkspacePageHeading title="Account settings" />
@@ -51,6 +55,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <p>{user.email}</p>
         </div>
       </section>
+      <PlayerProfileVisits count={visits} />
       {application !== undefined && (
         <div className={styles.settingsMembership}><MembershipStatus application={application} account /></div>
       )}

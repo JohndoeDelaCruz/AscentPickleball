@@ -25,3 +25,9 @@ export const getPlayerRecognition = cache(async (includeTitles: boolean) => {
   const { data, error } = await db.rpc("paddle_stack_my_recognition", { p_include_titles: includeTitles });
   return error ? null : data as PlayerRecognition | null;
 });
+
+export const getPlayerProfileVisitCount = cache(async () => {
+  const db = await createClient();
+  const { data, error } = await db.rpc("my_player_profile_visit_count");
+  return !error && typeof data === "number" && Number.isSafeInteger(data) && data >= 0 ? data : null;
+});

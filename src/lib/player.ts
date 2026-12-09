@@ -41,6 +41,26 @@ export const playerProfileSchema = z.object({
 
 export type PlayerProfile = z.infer<typeof playerProfileSchema>;
 
+export const playerMatchRecordSchema = z.object({
+  played: z.int().nonnegative(),
+  wins: z.int().nonnegative(),
+  losses: z.int().nonnegative(),
+});
+
+export const playerResultProfileSchema = playerProfileSchema.extend({
+  session_date: z.iso.date().optional(),
+  session_record: playerMatchRecordSchema.extend({
+    draws: z.int().nonnegative(),
+    rank: z.int().positive().nullable(),
+    points_for: z.int().nonnegative(),
+    points_against: z.int().nonnegative(),
+  }).optional(),
+  can_record_visit: z.boolean().optional(),
+});
+
+export type PlayerMatchRecordStats = z.infer<typeof playerMatchRecordSchema>;
+export type PlayerResultProfile = z.infer<typeof playerResultProfileSchema>;
+
 export const emptyPlayerProfile: PlayerProfile = {
   nickname: "", bio: "", skill_level: null, playing_hand: null, avatar_data: null, cover_data: null,
 };
