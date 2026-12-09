@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { CalendarDays, CircleHelp, History, Trophy } from "lucide-react";
+import { CalendarDays, CircleHelp, History } from "lucide-react";
 import { formatDate, formatHour } from "@/lib/booking";
 import { playerFinalResultsPath, type MonthlyLeaderboard, type SessionHistory, type SessionHistoryItem } from "@/lib/paddle-stack";
 import { playerLeaderboardPath, playerOpenPlayPath } from "@/lib/player";
+import { OpenPlayLeaderCard, OpenPlayStandings } from "./open-play-standings";
 import styles from "./open-play.module.css";
 
 const percent = new Intl.NumberFormat("en-PH", { style: "percent" });
@@ -91,46 +92,19 @@ function monthHref(month: string) {
   return `${playerLeaderboardPath}&month=${month.slice(0, 7)}`;
 }
 
-type Standing = MonthlyLeaderboard["players"][number];
-
-function PlayerAvatar({ player, photo = false }: { player: Standing; photo?: boolean }) {
-  const initials = player.name.split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]).join("").toLocaleUpperCase();
-  return <span className={styles.avatar} aria-hidden="true">
-    {photo && player.leader_photo ? <img src={player.leader_photo} width={56} height={56} alt="" /> : initials}
-  </span>;
-}
-
 export function Leaderboard({ data }: { data: MonthlyLeaderboard }) {
   const { month, first_month: firstMonth, current_month: currentMonth, minimum_matches: minimumMatches,
     minimum_sessions: minimumSessions, players } = data;
   const label = formatDate(month, monthFormat);
   const leaders = players.filter((player) => player.place === 1);
   const leader = leaders.length === 1 ? leaders[0] : undefined;
-  const qualifying = players.filter((player) => player.place === null);
-  const ranked = players.filter((player) => player.place !== null);
-
-  function standingRow(player: Standing) {
-    return (
-      <tr key={player.position} data-you={player.is_you || undefined}>
-        <td className={styles.place}>
-          {player.place ?? <><span aria-hidden="true">—</span><span className="sr-only">Unranked</span></>}
-        </td>
-        <th scope="row">
-          <div className={styles.player}>
-            <PlayerAvatar player={player} />
-            <span>
-              <strong>{player.name}{player.is_you && <small className={styles.you}>You</small>}</strong>
-              <small>{player.wins}W · {player.losses}L{player.draws > 0 && ` · ${player.draws}D`} · {player.played} played</small>
-            </span>
-          </div>
-        </th>
-        <td className={styles.rate}>
-          <strong>{percent.format(player.wins / player.played)}</strong>
-          <small>{player.sessions} {player.sessions === 1 ? "session" : "sessions"} · {differential.format(player.point_difference)} pts</small>
-        </td>
-      </tr>
-    );
-  }
+  const standings = players.map((player) => ({
+    ...player,
+    id: player.position,
+    rank: player.place,
+    isYou: player.is_you,
+    detail: `${player.sessions} ${player.sessions === 1 ? "session" : "sessions"} · ${differential.format(player.point_difference)} pts`,
+  }));
 
   return (
     <div className={styles.content}>
@@ -143,36 +117,18 @@ export function Leaderboard({ data }: { data: MonthlyLeaderboard }) {
           <Link href={monthHref(nextMonth(month, 1))} aria-label="Next month" scroll={false}>Next</Link>
         ) : <span />}
       </nav>
-      <section className={styles.monthHero} aria-labelledby="player-of-month">
-        <div className={styles.courtLines} aria-hidden="true" />
-        <div>
-          <p className={styles.featuredLabel}><Trophy size={16} aria-hidden="true" /> Player of the Month</p>
-          <h2 id="player-of-month">{leader ? leader.name : leaders.length ? `${leaders.length} tied for first`
-            : month === currentMonth ? "The race is open" : "No month leader"}</h2>
-          <p className={styles.heroSubtitle}>{leader
-            ? `${month === currentMonth ? "Current leader" : "Month leader"} · ${percent.format(leader.wins / leader.played)} win rate`
-            : leaders.length ? leaders.map((player) => player.name).join(" · ")
-              : `${minimumMatches} scored matches across ${minimumSessions} sessions to qualify`}</p>
-        </div>
-        {leader ? <PlayerAvatar player={leader} photo /> : <span className={styles.trophy}><Trophy size={31} strokeWidth={1.55} aria-hidden="true" /></span>}
-      </section>
+      <OpenPlayLeaderCard id="player-of-month" label="Player of the Month"
+        title={leader ? leader.name : leaders.length ? `${leaders.length} tied for first`
+          : month === currentMonth ? "The race is open" : "No month leader"}
+        subtitle={leader
+          ? `${month === currentMonth ? "Current leader" : "Month leader"} · ${percent.format(leader.wins / leader.played)} win rate`
+          : leaders.length ? leaders.map((player) => player.name).join(" · ")
+            : `${minimumMatches} scored matches across ${minimumSessions} sessions to qualify`}
+        player={leader && { name: leader.name, photo: leader.leader_photo }} />
       <section className={styles.group} aria-labelledby="monthly-standings">
         <h2 id="monthly-standings">Standings</h2>
-        {players.length > 0 ? (
-          <div className={styles.list}>
-            <table className={styles.standings}>
-              <caption className="sr-only">Open Play leaderboard for {label}</caption>
-              <thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Win rate</th></tr></thead>
-              {ranked.length > 0 && <tbody>{ranked.map(standingRow)}</tbody>}
-              {qualifying.length > 0 && (
-                <tbody>
-                  <tr className={styles.qualifying}><th scope="rowgroup" colSpan={3}>Qualifying</th></tr>
-                  {qualifying.map(standingRow)}
-                </tbody>
-              )}
-            </table>
-          </div>
-        ) : <div className={styles.empty}><p>No scored matches linked to player accounts this month.</p></div>}
+        <OpenPlayStandings caption={`Open Play leaderboard for ${label}`} players={standings} unrankedLabel="Qualifying"
+          emptyMessage="No scored matches linked to player accounts this month." />
         <details className={styles.rules}>
           <summary><CircleHelp size={17} aria-hidden="true" /> How rankings work</summary>
           <p>Play at least {minimumMatches} scored matches across {minimumSessions} completed sessions in the same month.

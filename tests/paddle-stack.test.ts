@@ -543,6 +543,40 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       assert.ok((await board()).rankings?.players.every(({ played }) => played === 7));
     });
 
+    await t.test("the matchmaker remembers partner and opponent roles beyond the last six games", async () => {
+      await db.exec(`update private.paddle_stack_sessions set play_date = play_date - 14, closed_at = now()
+        where play_date = (now() at time zone 'Asia/Manila')::date`);
+      const session = await call<string>(staff, "paddle_stack_open", [0, 24]);
+      const group = players.slice(0, 7).map((player) => ({ ...player, id: randomUUID() }));
+      for (const { id, name } of group) await call(staff, "paddle_stack_manage", [session, "check_in", null, id, name]);
+
+      async function recordGame(indices: number[], minutesAgo: number, voided = false) {
+        const ids = indices.map((index) => group[index].id);
+        const { rows: [{ id }] } = await db.query<{ id: string }>(
+          `insert into private.paddle_stack_games (session_id, court_id, players, points, started_at, finished_at, voided_at)
+            values ($1, 1, $2, '{1,2}', now() - make_interval(mins => $3 + 1),
+              now() - make_interval(mins => $3), case when $4 then now() end) returning id`,
+          [session, ids, minutesAgo, voided],
+        );
+        await db.query("update private.paddle_stack_games set players = $1 where id = $2", [ids, id]);
+      }
+
+      await recordGame([0, 1, 2, 3], 50);
+      for (let index = 0; index < 4; index++) {
+        for (let game = 0; game < 6; game++) await recordGame([index, 4, 5, 6], 40 - index * 6 - game);
+      }
+      // A voided score does not count as an encounter, even when its teams are the preferred split.
+      await recordGame([0, 2, 1, 3], 5, true);
+      for (const { id } of group.slice(4)) await call(staff, "paddle_stack_manage", [session, "pause", null, id]);
+
+      const read = () => call<StackBoard>(staff, "get_paddle_stack", [session]);
+      const { next_players } = await read();
+      assert.deepEqual(next_players, group.slice(0, 4).map(({ id }) => id));
+      await call(staff, "paddle_stack_manage", [session, "call", 1, null, null, next_players]);
+      const game = (await read()).courts[0].game!;
+      assert.deepEqual(game.players, [0, 2, 1, 3].map((index) => group[index].name));
+    });
+
     await t.test("session rankings follow finished scores and share the same live board with customers", async () => {
       const { rows: [{ today }] } = await db.query<{ today: string }>(
         "select ((now() at time zone 'Asia/Manila')::date)::text as today",

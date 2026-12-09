@@ -146,29 +146,6 @@
 .archivePager a { padding-inline: 11px; }
 .archivePager a:hover, .month a:hover { background: #eaf0e1; }
 
-.back {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 4px;
-  font-size: .84rem;
-  font-weight: 700;
-}
-.back:hover { text-decoration: underline; }
-.scoreCard { display: grid; gap: 4px; padding: 13px 16px; }
-.scoreCard p { margin: 0; color: #506453; font-size: .76rem; font-weight: 700; }
-.scoreCard div {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  color: #465d4d;
-  font-size: .88rem;
-  overflow-wrap: anywhere;
-}
-.scoreCard div[data-winner] { color: #20372a; font-weight: 750; }
-.scoreCard strong { font-variant-numeric: tabular-nums; }
-
 .month {
   display: grid;
   grid-template-columns: 73px minmax(0, 1fr) 73px;
@@ -185,6 +162,24 @@
   font-size: 1rem;
 }
 
+.sessionDate {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  color: #506453;
+  text-align: center;
+  font-size: .82rem;
+}
+.sessionDate p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #20372a;
+  font-size: 1rem;
+  font-weight: 750;
+}
+
 .monthHero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -194,6 +189,24 @@
   padding: clamp(16px, 5vw, 26px);
   background-image: radial-gradient(ellipse at 91% 0%, #416b39, transparent 65%);
 }
+
+.heroActions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  color: #e1e8da;
+  font-size: .82rem;
+}
+.heroActions button {
+  min-height: 44px;
+  border-color: #f1f9dc80;
+  border-radius: 999px;
+  background: #fffefa;
+  color: #214531;
+}
+.heroActions button:is(:enabled:hover, [aria-pressed="true"]) { background: #ddeaaf; }
 
 .courtLines {
   position: absolute;
@@ -249,6 +262,8 @@
 .player { display: flex; align-items: center; gap: 9px; }
 .player > span:first-child { flex: 0 0 auto; }
 .player strong { display: block; overflow-wrap: anywhere; line-height: 1.2; }
+.profileLink { min-height: 44px; border-radius: 8px; outline-offset: 2px; }
+.profileLink:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .standings small { display: block; margin-top: 3px; color: #506453; font-size: .75rem; font-weight: 550; }
 .player small.you {
   display: inline-block;

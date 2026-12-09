@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 import {
   paddleStackDisplayPath,
   playerBoardPath,
+  playerFinalResultsPath,
   stackError,
   type ScoreAction,
   type StackBoard,
@@ -21,15 +22,18 @@ import {
   type StackSkill,
 } from "@/lib/paddle-stack";
 import { Modal } from "./modal";
-import { MatchTeams } from "./match-teams";
+import { MatchScoreLines, MatchTeams } from "./match-teams";
 import { PaddleStackCheckIn, SkillOptions, type StackCheckIn } from "./paddle-stack-check-in";
 import { PaddleStackRankings } from "./paddle-stack-rankings";
 import { useAnimatedModal } from "./use-animated-modal";
 import { useStackBoard } from "./use-paddle-stack-board";
 import { useQueueLongPress } from "./use-queue-long-press";
-import { WorkspaceTabs } from "./workspace-tabs";
+import { PlayerSessionHeader } from "./player-session-header";
+import { PlayerSessionViews } from "./player-session-views";
 import { useToast } from "./toast";
 import styles from "./paddle-stack.module.css";
+import app from "./player-app.module.css";
+import sessionStyles from "./player-session.module.css";
 
 const sessionHours = (session: Pick<StackSession, "start_hour" | "end_hour">) =>
   `${formatHour(session.start_hour)}–${formatHour(session.end_hour)}`;
@@ -146,12 +150,14 @@ function CourtScore({
   onScore,
   busy = false,
   canCancel = false,
+  playerView = false,
   children,
 }: {
   court: StackCourt;
   onScore?: (game: StackGame, action: ScoreAction) => Promise<unknown>;
   busy?: boolean;
   canCancel?: boolean;
+  playerView?: boolean;
   children?: React.ReactNode;
 }) {
   const [confirmation, setConfirmation] = useState<{
@@ -164,16 +170,19 @@ function CourtScore({
   const scoring = Boolean(live && onScore);
   const pendingAction = confirmation && game?.id === confirmation.gameId && game.revision === confirmation.revision
     ? confirmation.action : null;
+  const Scores = playerView ? MatchScoreLines : MatchTeams;
   return (
-    <section className={`panel ${styles.panel} ${styles.court}`}>
+    <section className={`panel ${styles.panel} ${styles.court}${playerView ? ` ${sessionStyles.courtCard}` : ""}`}>
       <div className={styles.courtHeading}>
         <h2>{court.name}</h2>
-        <span className={styles.status}>{live ? "On court" : court.active ? "Court free" : "Inactive"}</span>
+        <span className={styles.status} data-live={(playerView && live) || undefined}>
+          {live ? playerView ? "Live" : "On court" : court.active ? "Court free" : "Inactive"}
+        </span>
       </div>
       {game ? (
         <>
-          <p className={styles.muted}>{live ? "Current game" : "Last final score"}</p>
-          <MatchTeams game={game} scoreAction={scoring ? (side) => (
+          {(!playerView || !live) && <p className={styles.muted}>{live ? "Current game" : "Last final score"}</p>}
+          <Scores game={game} scoreAction={scoring ? (side) => (
             <button type="button" className="button button-dark"
               aria-label={`Add a point for Team ${side.toUpperCase()} on ${court.name}`}
               disabled={busy || Boolean(pendingAction)}
@@ -685,13 +694,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
   );
 }
 
-const liveViews = [
-  { id: "matches", label: "Matches" },
-  { id: "rankings", label: "Rankings" },
-  { id: "queue", label: "Up next" },
-] as const;
-
-type LiveView = (typeof liveViews)[number]["id"];
+type LiveView = "matches" | "rankings" | "queue";
 
 export function PaddleStackLive({ session, initialView }: { session: string; initialView: LiveView }) {
   const [scorer, setScorer] = useState<string | null>(null);
@@ -716,15 +719,16 @@ function LiveBoard({ session, scorer, scorerRequested, initialView }: {
   scorerRequested: boolean;
   initialView: LiveView;
 }) {
-  const [view, setView] = useState<LiveView>(initialView);
   const state = useStackBoard(session, false, scorer);
   const { board, busy, score } = state;
   return (
-    <div className={styles.stack}>
-      <header className={styles.liveHeader}>
-        <h1>Open Play Live Board</h1>
-        {board && <BoardHeading board={board} />}
-      </header>
+    <div className={sessionStyles.layout}>
+      <PlayerSessionHeader title="Open Play live board" session={board ?? undefined}
+        status={state.connectionLost ? "Reconnecting" : board ? sessionStatus[board.status] : undefined}
+        live={!state.connectionLost && board?.status === "playing"}
+        action={board?.status === "closed" && (
+          <Link href={playerFinalResultsPath(session)} className={app.quietAction}>Session results</Link>
+        )} />
       <StackFeedback {...state} />
       {!board ? (!state.loading && !state.connectionLost && <p className="notice">This live board has expired or is unavailable.</p>) : (
         <>
@@ -735,31 +739,55 @@ function LiveBoard({ session, scorer, scorerRequested, initialView }: {
                 : `You’re keeping score for ${board.courts.find((court) => court.id === board.score_court)?.name}.`}
             </p>
           )}
-          <div className={styles.liveViews}>
-            <WorkspaceTabs id="live-board" label="Session views" items={liveViews} value={view} onChange={setView} />
-          </div>
-          <div role="tabpanel" id="live-board-panel-matches" aria-labelledby="live-board-tab-matches"
-            hidden={view !== "matches"} tabIndex={0}>
-            <div className={styles.courts}>
+          <PlayerSessionViews<LiveView> id="live-board" label="Session views" initialView={initialView} views={[
+            { id: "matches", label: "Matches", content: <div className={sessionStyles.courts}>
               {board.courts.map((court) => (
-                <CourtScore key={court.id} court={court} busy={busy || state.connectionLost}
+                <CourtScore key={court.id} court={court} playerView busy={busy || state.connectionLost}
                   onScore={court.id === board.score_court ? score : undefined} />
               ))}
-            </div>
-          </div>
-          <div role="tabpanel" id="live-board-panel-rankings" aria-labelledby="live-board-tab-rankings"
-            hidden={view !== "rankings"} tabIndex={0}>
-            <PaddleStackRankings rankings={board.rankings} final={board.status === "closed"} session={session} />
-          </div>
-          <div role="tabpanel" id="live-board-panel-queue" aria-labelledby="live-board-tab-queue"
-            hidden={view !== "queue"} tabIndex={0}>
-            {board.status === "check_in" || board.status === "playing" ? (
-              <PlayerOrder waiting={board.waiting} nextPlayers={board.next_players}
-                openingShufflePending={board.opening_shuffle_pending} />
-            ) : <p className="notice">The queue is closed for this session.</p>}
-          </div>
+            </div> },
+            { id: "rankings", label: "Rankings", content:
+              <PaddleStackRankings rankings={board.rankings} final={board.status === "closed"} session={session} playerView /> },
+            { id: "queue", label: "Up next", content: <LiveQueue board={board} /> },
+          ]} />
         </>
       )}
     </div>
+  );
+}
+
+function LiveQueue({ board }: { board: StackBoard }) {
+  const open = board.status === "check_in" || board.status === "playing";
+  const next = new Set(board.opening_shuffle_pending ? []
+    : (board.next_players ?? board.waiting.slice(0, 4).map(({ id }) => id)));
+  return (
+    <section className={app.group} aria-labelledby="live-queue-heading">
+      <header className={app.groupHeading}>
+        <h2 id="live-queue-heading">Waiting queue</h2>
+        {open && <p className={sessionStyles.groupMeta}>{board.waiting.length} waiting</p>}
+      </header>
+      {open && board.opening_shuffle_pending && (
+        <p className={sessionStyles.groupMeta}>The opening lineup is shuffled when staff call the first game.</p>
+      )}
+      {open && board.waiting.length ? (
+        <ol className={`${app.card} ${sessionStyles.queue}`} role="list">
+          {board.waiting.map((player, index) => {
+            const upNext = next.size === 4 && next.has(player.id);
+            return (
+              <li key={player.id} data-next={upNext || undefined}>
+                <span className={sessionStyles.position}>{index + 1}</span>
+                <strong>{player.name}</strong>
+                {upNext && <span className={sessionStyles.nextBadge}>Next match</span>}
+              </li>
+            );
+          })}
+        </ol>
+      ) : (
+        <div className={`${app.card} ${sessionStyles.empty}`}>
+          <span className={app.iconTile}><ListOrdered size={20} aria-hidden="true" /></span>
+          <strong>{open ? "No players are waiting" : "The queue is closed"}</strong>
+        </div>
+      )}
+    </section>
   );
 }

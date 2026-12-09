@@ -3,68 +3,6 @@
   gap: 18px;
 }
 
-.publicBoard {
-  max-width: 1060px;
-  padding-block: clamp(30px, 6vw, 64px);
-}
-
-.liveHeader {
-  display: grid;
-  gap: 12px;
-  padding: clamp(18px, 3.5vw, 32px);
-  border-radius: 16px;
-  background: var(--green);
-  color: #fffef8;
-}
-
-.liveHeader h1 {
-  margin: 0;
-  font-family: var(--font-body), Arial, sans-serif;
-  font-size: clamp(1.65rem, 4vw, 2.5rem);
-  line-height: 1.1;
-  text-transform: none;
-}
-
-.liveHeader .boardHeading h2 {
-  font-size: 1rem;
-}
-
-.liveHeader .boardHeading p {
-  color: #dce8d7;
-  font-size: 0.875rem;
-}
-
-.liveViews :global(.workspace-tabs) {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  max-width: 460px;
-  padding: 4px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: #edf1e5;
-}
-
-.liveViews :global(.workspace-tabs) button {
-  min-height: 44px;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink);
-  font-size: 0.875rem;
-  font-weight: 650;
-}
-
-.liveViews :global(.workspace-tabs) button[aria-selected="true"] {
-  background: var(--ink);
-  color: var(--white);
-}
-
-.liveViews :global(.workspace-tabs) button:focus-visible {
-  outline-offset: 1px;
-}
-
 .rankings {
   display: grid;
   gap: 10px;
@@ -202,6 +140,35 @@
   background: #e1edbc;
   color: var(--ink);
 }
+
+.playerRankings { gap: 12px; }
+.playerRankings h2 {
+  margin: 0;
+  font: 750 1.13rem/1.25 var(--font-body), Arial, sans-serif;
+  letter-spacing: -.025em;
+}
+.playerRankings :is(.rankSheet, .rankingsEmpty) {
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--player-paper, #fffefa);
+}
+.playerRankings .rankTable thead { background: #f0f3e9; }
+.playerRankings .rankTable th[scope="rowgroup"] {
+  background: #f0f3e9;
+  color: #506453;
+  font-size: .78rem;
+  text-align: start;
+  padding-inline: 13px;
+}
+.playerRankings .rankTable tr[data-top-rank="1"] { background: #f0f6e7; }
+.playerRankings .rankAvatar { width: 36px; height: 36px; }
+.playerRankings .rankPhoto { width: 52px; height: 52px; }
+.playerRankings .rankProfileLink { min-height: 44px; }
+.playerRankings .rankProfileLink:focus-visible { outline-offset: -2px; }
+.playerRankings .rankedPlayer { font-weight: 750; }
+.playerRankings .championCard { padding: 15px; border-radius: 22px; }
+.playerRankings .championIdentity h4,
+.playerRankings .rankingsEmpty h3 { font-family: var(--font-body), Arial, sans-serif; }
 
 dialog.rankingsPanel:global(.modal) {
   --rankings-gutter: clamp(14px, 4vw, 24px);

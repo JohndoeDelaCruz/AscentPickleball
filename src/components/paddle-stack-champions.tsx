@@ -16,6 +16,29 @@ function ChampionCard({ champion, player, session, finalizedAt, shared }: {
   finalizedAt: string;
   shared: boolean;
 }) {
+  return (
+    <article className={styles.championCard}>
+      <div className={styles.championIdentity}>
+        <span className={styles.championTrophy}><Trophy size={20} aria-hidden="true" /></span>
+        <div>
+          <p className={styles.championLabel}>{shared ? "Session co-champion" : "Session champion"}</p>
+          <h4>{player.name}</h4>
+          <p>{player.wins}W · {player.losses}L · {player.played} played · {winRate.format(player.wins / player.played)} win rate</p>
+        </div>
+      </div>
+      <SessionChampionKudos champion={champion} name={player.name} session={session} finalizedAt={finalizedAt}
+        className={styles.championActions} />
+    </article>
+  );
+}
+
+export function SessionChampionKudos({ champion, name, session, finalizedAt, className }: {
+  champion: SessionChampion;
+  name: string;
+  session: string;
+  finalizedAt: string;
+  className: string;
+}) {
   const [reaction, setReaction] = useState<Pick<SessionChampion, "kudos" | "given">>(champion);
   const [pending, startTransition] = useTransition();
   const showToast = useToast();
@@ -25,7 +48,7 @@ function ChampionCard({ champion, player, session, finalizedAt, shared }: {
       try {
         const { data, error } = await createClient().rpc("paddle_stack_set_kudos", {
           p_session: session,
-          p_player: player.id,
+          p_player: champion.player_id,
           p_finalized_at: finalizedAt,
           p_given: !reaction.given,
         });
@@ -38,26 +61,16 @@ function ChampionCard({ champion, player, session, finalizedAt, shared }: {
   }
 
   return (
-    <article className={styles.championCard}>
-      <div className={styles.championIdentity}>
-        <span className={styles.championTrophy}><Trophy size={20} aria-hidden="true" /></span>
-        <div>
-          <p className={styles.championLabel}>{shared ? "Session co-champion" : "Session champion"}</p>
-          <h4>{player.name}</h4>
-          <p>{player.wins}W · {player.losses}L · {player.played} played · {winRate.format(player.wins / player.played)} win rate</p>
-        </div>
-      </div>
-      <div className={styles.championActions}>
-        {champion.can_give && (
-          <button type="button" className={`button button-small ${styles.kudosButton}`} disabled={pending}
-            aria-label={`${reaction.given ? "Remove kudos for" : "Give kudos to"} ${player.name}`}
-            aria-pressed={reaction.given} onClick={toggleKudos}>
-            <ThumbsUp size={16} aria-hidden="true" /> {reaction.given ? "Kudos given" : "Give kudos"}
-          </button>
-        )}
-        <span aria-live="polite">{reaction.kudos} kudos</span>
-      </div>
-    </article>
+    <div className={className}>
+      {champion.can_give && (
+        <button type="button" className={`button button-small ${styles.kudosButton}`} disabled={pending}
+          aria-label={`${reaction.given ? "Remove kudos for" : "Give kudos to"} ${name}`}
+          aria-pressed={reaction.given} onClick={toggleKudos}>
+          <ThumbsUp size={16} aria-hidden="true" /> {reaction.given ? "Kudos given" : "Give kudos"}
+        </button>
+      )}
+      <span aria-live="polite">{reaction.kudos} kudos</span>
+    </div>
   );
 }
 

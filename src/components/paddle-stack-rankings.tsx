@@ -56,18 +56,19 @@ function RankingsRow({ player, avatar, profileHref, minimumGames, final, inPanel
   );
 }
 
-function RankingsTable({ rankings, playerAvatars, profilePlayerIds, session, final, inPanel }: {
+function RankingsTable({ rankings, playerAvatars, profilePlayerIds, session, final, inPanel, groupUnranked }: {
   rankings: StackRankings;
   playerAvatars?: StackFinalResults["player_avatars"];
   profilePlayerIds?: string[];
   session?: string;
   final: boolean;
   inPanel: boolean;
+  groupUnranked: boolean;
 }) {
   const { players, minimum_games: minimumGames } = rankings;
   const profilePlayers = new Set(profilePlayerIds);
-  const ranked = inPanel ? players.filter((player) => player.rank !== null) : players;
-  const unranked = inPanel ? players.filter((player) => player.rank === null) : [];
+  const ranked = groupUnranked ? players.filter((player) => player.rank !== null) : players;
+  const unranked = groupUnranked ? players.filter((player) => player.rank === null) : [];
   const renderRow = (player: RankedPlayer) => (
     <RankingsRow key={player.id} player={player} avatar={playerAvatars?.[player.id]}
       profileHref={session && profilePlayers.has(player.id) ? playerResultProfilePath(session, player.id) : undefined}
@@ -98,28 +99,31 @@ function RankingsTable({ rankings, playerAvatars, profilePlayerIds, session, fin
   );
 }
 
-export function PaddleStackRankings({ rankings, final, inPanel = false, session, finalResults, playerAvatars, profilePlayerIds }: {
+export function PaddleStackRankings({ rankings, final, inPanel = false, playerView = false, session, finalResults, playerAvatars, profilePlayerIds }: {
   rankings?: StackRankings;
   playerAvatars?: StackFinalResults["player_avatars"];
   profilePlayerIds?: string[];
   final: boolean;
   inPanel?: boolean;
+  playerView?: boolean;
   session?: string;
   finalResults?: StackFinalResults;
 }) {
+  const Heading = playerView ? "h2" : "h3";
   return (
-    <section className={styles.rankings} aria-label={inPanel ? undefined : "Session rankings"}>
+    <section className={`${styles.rankings}${playerView ? ` ${styles.playerRankings}` : ""}`} aria-label={inPanel ? undefined : "Session rankings"}>
       {!inPanel && <header>
-        <h3>{final ? "Final rankings" : "Session rankings"}</h3>
+        <Heading>{final ? playerView ? "Final standings" : "Final rankings" : "Session rankings"}</Heading>
         {rankings && <p className={styles.muted}>
-          {final ? "Session complete" : "Updates after each match"} · {rankings.minimum_games} games to qualify
+          {playerView && final ? `${rankings.minimum_games} games to qualify`
+            : `${final ? "Session complete" : "Updates after each match"} · ${rankings.minimum_games} games to qualify`}
         </p>}
       </header>}
       {final && session && rankings?.players.some((player) => player.rank === 1) && (
         <SessionChampions key={session} session={session} initialResults={finalResults} />
       )}
       {!rankings?.players.length ? (
-        inPanel ? <div className={styles.rankingsEmpty}>
+        inPanel || playerView ? <div className={styles.rankingsEmpty}>
           <span><Trophy size={22} aria-hidden="true" /></span>
           <h3>{!rankings ? "Rankings unavailable" : final ? "No scored matches" : "Waiting for the first result"}</h3>
           {rankings && !final && <p>Standings update as staff or scorekeepers save final scores.</p>}
@@ -127,7 +131,7 @@ export function PaddleStackRankings({ rankings, final, inPanel = false, session,
           {rankings ? "Rankings appear after the first scored match." : "Rankings are unavailable for this session."}
         </p>
       ) : <RankingsTable rankings={rankings} playerAvatars={playerAvatars} profilePlayerIds={profilePlayerIds}
-        session={session} final={final} inPanel={inPanel} />}
+        session={session} final={final} inPanel={inPanel} groupUnranked={inPanel || playerView} />}
     </section>
   );
 }
