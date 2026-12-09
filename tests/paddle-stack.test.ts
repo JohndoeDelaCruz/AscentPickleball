@@ -208,10 +208,11 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       assert.deepEqual(finished.resting, []);
     });
 
-    await t.test("the next matchup splits winners and losers, even when only some players return", async () => {
+    await t.test("the next matchup splits former teammates when only four players are available", async () => {
       const finished = await board();
       const winners = finished.courts[0].game!.players.slice(0, 2);
       await manage("pause", [null, lastWaiting.id]);
+      for (const id of secondFour) await manage("pause", [null, id]);
       await manage("call", [1, null, null, firstFour]);
       const rematch = (await board()).courts[0].game!;
       assert.equal(rematch.players.slice(0, 2).filter((name) => winners.includes(name)).length, 1);
@@ -221,6 +222,9 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       // Sit out the others so pairs from two previous games are up next.
       const firstPair = rematch.players.slice(0, 2);
       const secondPair = finished.courts[1].game!.players.slice(0, 2);
+      for (const { id, name } of shuffled.slice(4, 8)) {
+        if (secondPair.includes(name)) await manage("rejoin", [null, id]);
+      }
       const mixedFour = [];
       for (const player of (await board()).waiting) {
         if (firstPair.includes(player.name) || secondPair.includes(player.name)) mixedFour.push(player.id);
@@ -260,7 +264,7 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       assert.deepEqual(await currentMatches(), []);
     });
 
-    await t.test("level changes only affect the teams, and late arrivals join the back", async () => {
+    await t.test("skill levels balance a fixed group and late arrivals join the back", async () => {
       const session = await call<string>(staff, "paddle_stack_open", [0, 24]);
       const manage = (action: string, args: unknown[]) =>
         call(staff, "paddle_stack_manage", [session, action, ...args]);
@@ -312,18 +316,20 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       assert.deepEqual((await board()).waiting.map(({ id }) => id), queued.slice(4).map(({ id }) => id));
       await finishTiedGame(session, game.id);
 
-      // Set a mixed-skill queue with four beginners waiting, including two farther back.
+      // Bring the first four back together to test their splits independently of group mixing.
       for (const player of queued) await manage("pause", [null, player.id]);
-      for (const player of queued) await manage("rejoin", [null, player.id]);
+      for (const player of queued.slice(0, 4)) await manage("rejoin", [null, player.id]);
       assert.deepEqual((await board()).next_players, fifoIds);
       await assert.rejects(() => manage("call", [1, null, null, beginnerIds]), /queue changed/);
-      // With one beginner among the next four, pair them with the strongest player.
+      // A modest skill gap lets the matchup rotate recent partners.
       await setSkill(2, "intermediate");
       await manage("call", [1, null, null, fifoIds]);
       game = (await board()).courts[0].game!;
-      assert.equal(teamOf(queued[0].name), teamOf(queued[1].name));
+      const skills = new Map(queued.slice(0, 4).map(({ name }, index) => [name, [1, 3, 2, 2][index]]));
+      const teamSkill = (names: string[]) => names.reduce((total, name) => total + skills.get(name)!, 0);
+      assert.ok(Math.abs(teamSkill(game.players.slice(0, 2)) - teamSkill(game.players.slice(2))) <= 2);
       const next = await board();
-      assert.deepEqual(next.waiting.map(({ id }) => id), queued.slice(4).map(({ id }) => id));
+      assert.deepEqual(next.waiting, []);
     });
 
     await t.test("managers and owners can pick four waiting players while preserving the queue", async () => {
@@ -447,7 +453,7 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       assert.deepEqual(await order(), reordered.slice(4));
     });
 
-    await t.test("evenly matched teams avoid repeat partners and opponents across the last three games", async () => {
+    await t.test("a fixed group rotates recent partners and opponents", async () => {
       await db.exec(`update private.paddle_stack_sessions set play_date = play_date - 8, closed_at = now()
         where play_date = (now() at time zone 'Asia/Manila')::date`);
       const session = await call<string>(staff, "paddle_stack_open", [0, 24]);
@@ -475,15 +481,66 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       await pastGame([0, 1, 2, 3], 30);
       await pastGame([0, 1, 2, 3], 20);
       await pastGame([0, 2, 1, 3], 10);
+      for (const { id } of queued.slice(4)) await call(staff, "paddle_stack_manage", [session, "pause", null, id]);
       const withNewPartners = await callNext();
       assert.deepEqual(new Set(withNewPartners.players.slice(0, 2)), new Set([queued[0].name, queued[3].name]));
 
       await finishTiedGame(session, withNewPartners.id);
       await db.query("delete from private.paddle_stack_games where session_id = $1", [session]);
-      for (const { id } of queued.slice(4)) await call(staff, "paddle_stack_manage", [session, "pause", null, id]);
       await pastGame([0, 4, 1, 5], 10);
       const withFewerRepeatOpponents = await callNext();
       assert.deepEqual(new Set(withFewerRepeatOpponents.players.slice(0, 2)), new Set([queued[0].name, queued[1].name]));
+    });
+
+    await t.test("two courts mix repeat groups while passing over a waiting player at most once", async () => {
+      await db.exec(`update private.paddle_stack_sessions set play_date = play_date - 10, closed_at = now()
+        where play_date = (now() at time zone 'Asia/Manila')::date`);
+      const session = await call<string>(staff, "paddle_stack_open", [0, 24]);
+      const queued = players.slice(0, 8).map((player) => ({ ...player, id: randomUUID() }));
+      const names = new Map<string, string>(queued.map(({ id, name }) => [id, name]));
+      for (const { id, name } of queued) await call(staff, "paddle_stack_manage", [session, "check_in", null, id, name]);
+      const board = (user: string = staff) => call<StackBoard>(user, "get_paddle_stack", [session]);
+      async function start(court: number, expected: string[]) {
+        await call(staff, "paddle_stack_manage", [session, "call", court, null, null, expected]);
+        return (await board()).courts[court - 1].game!;
+      }
+      const first = await start(1, (await board()).next_players!);
+      const second = await start(2, (await board()).next_players!);
+      await finishTiedGame(session, first.id);
+      await finishTiedGame(session, second.id);
+
+      const ready = await board();
+      const fifo = ready.waiting.slice(0, 4).map(({ id }) => id);
+      await assert.rejects(() => start(1, fifo), /queue changed/);
+      assert.deepEqual((await board("")).next_players, ready.next_players);
+      const partners = new Map(queued.map(({ name }) => [name, new Set<string>()]));
+      const opponents = new Map(queued.map(({ name }) => [name, new Set<string>()]));
+      function record(game: typeof first) {
+        for (const [index, name] of game.players.entries()) {
+          partners.get(name)!.add(game.players[index ^ 1]);
+          game.players.slice(index < 2 ? 2 : 0, index < 2 ? 4 : 2).forEach((opponent) => opponents.get(name)!.add(opponent));
+        }
+      }
+      record(first);
+      record(second);
+      for (let round = 0; round < 6; round++) {
+        const { waiting, next_players: lineup } = await board();
+        assert.ok(lineup && lineup.length === 4);
+        assert.deepEqual(lineup.slice(0, 2), waiting.slice(0, 2).map(({ id }) => id));
+        assert.ok(lineup.every((id) => waiting.slice(0, 6).some((player) => player.id === id)));
+        const mixed = await start(1, lineup);
+        assert.deepEqual(new Set(mixed.players), new Set(lineup.map((id) => names.get(id))));
+        const remaining = (await board()).next_players!;
+        assert.ok(waiting.slice(0, 4).filter(({ id }) => !lineup.includes(id)).every(({ id }) => remaining.includes(id)));
+        const other = await start(2, remaining);
+        record(mixed);
+        record(other);
+        await finishTiedGame(session, mixed.id);
+        await finishTiedGame(session, other.id);
+      }
+      assert.ok([...partners.values()].every((seen) => seen.size >= 4));
+      assert.ok([...opponents.values()].every((seen) => seen.size >= 5));
+      assert.ok((await board()).rankings?.players.every(({ played }) => played === 7));
     });
 
     await t.test("session rankings follow finished scores and share the same live board with customers", async () => {

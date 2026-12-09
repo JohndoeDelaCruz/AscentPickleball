@@ -88,6 +88,7 @@ function PlayerOrder({
   touchHint?: string;
 }) {
   const next = new Set(openingShufflePending ? [] : nextPlayers ?? waiting.slice(0, 4).map((player) => player.id));
+  const mixedNextGroup = next.size === 4 && waiting.slice(0, 4).some((player) => !next.has(player.id));
   const queue = (
     <ol className={styles.players}>
       {waiting.map((player, index) => (
@@ -108,6 +109,9 @@ function PlayerOrder({
       <h2><ListOrdered size={20} aria-hidden="true" /> Up next</h2>
       {actions && <p className={styles.queueNote}>{waiting.length} waiting{playerStats && " · 1 series point per win"}</p>}
       {openingShufflePending && <p className={styles.queueNote}>The first call shuffles everyone waiting.</p>}
+      {mixedNextGroup && <p className={styles.queueNote}>
+        Highlighted players are up next. Anyone passed over for variety gets priority on the next call.
+      </p>}
       {queueHint && <p className={`${styles.queueNote} ${styles.dragHint}`}>{queueHint}</p>}
       {touchHint && <p className={`${styles.queueNote} ${styles.touchHint}`}>{touchHint}</p>}
       {waiting.length ? (
