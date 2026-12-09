@@ -52,6 +52,35 @@ export type StackRankings = {
 
 export type SessionResult = Pick<StackSession, "play_date" | "start_hour" | "end_hour"> & { session_id: string };
 
+export type SessionHistoryItem = SessionResult & {
+  match_count: number;
+  player_count: number;
+  attended: boolean;
+};
+
+export type SessionHistory = { sessions: SessionHistoryItem[]; has_more: boolean };
+
+export type MonthlyLeaderboard = {
+  month: string;
+  current_month: string;
+  first_month: string;
+  minimum_matches: number;
+  minimum_sessions: number;
+  players: {
+    position: number;
+    place: number | null;
+    name: string;
+    sessions: number;
+    played: number;
+    wins: number;
+    losses: number;
+    draws: number;
+    point_difference: number;
+    is_you: boolean;
+    leader_photo: string | null;
+  }[];
+};
+
 export type SessionChampion = {
   player_id: string;
   kudos: number;
@@ -65,6 +94,7 @@ export type StackFinalResults = SessionResult & {
   champions: SessionChampion[];
   player_avatars?: Record<string, string>;
   profile_player_ids?: string[];
+  matches?: (MatchScore & { court_name: string })[];
 };
 
 export type PlayerRecognition = {

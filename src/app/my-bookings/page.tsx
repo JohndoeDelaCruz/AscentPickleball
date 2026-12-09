@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, ArrowUpRight, BadgeCheck, CalendarDays, ChevronRight, Clock3, ShoppingBag, Trophy } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BadgeCheck, CalendarDays, ChevronRight, Clock3, History, ShoppingBag, Trophy } from "lucide-react";
 import { z } from "zod";
 import { CurrentMatches } from "@/components/current-matches";
 import { OffDutyCloseout } from "@/components/off-duty-closeout";
@@ -13,6 +13,7 @@ import { getCurrentMembership, getSession, getVenue } from "@/lib/data";
 import { membershipApplyPath, membershipStatus } from "@/lib/membership-applications";
 import { playerFinalResultsPath } from "@/lib/paddle-stack";
 import { bookingPayments } from "@/lib/payment";
+import { playerLeaderboardPath, playerOpenPlayPath } from "@/lib/player";
 import { getPlayerProfile, getPlayerRecognition } from "@/lib/player-data";
 import type { Shift } from "@/lib/pos";
 import { createClient } from "@/lib/supabase/server";
@@ -167,9 +168,17 @@ export default async function MyBookings() {
           {recognition?.latest_session && (
             <Link href={playerFinalResultsPath(recognition.latest_session.session_id)}
               className={`${styles.textLink} ${styles.latestResults}`} prefetch={false}>
-              <Trophy size={17} aria-hidden="true" /> Last session’s results <ArrowUpRight size={15} aria-hidden="true" />
+              <Trophy size={17} aria-hidden="true" /> Your last session <ArrowUpRight size={15} aria-hidden="true" />
             </Link>
           )}
+          <div className={styles.openPlayLinks}>
+            <Link href={playerOpenPlayPath} className={styles.textLink} prefetch={false}>
+              <History size={17} aria-hidden="true" /> Session history
+            </Link>
+            <Link href={playerLeaderboardPath} className={styles.textLink} prefetch={false}>
+              <Trophy size={17} aria-hidden="true" /> Monthly leaderboard
+            </Link>
+          </div>
         </section>
       )}
 

@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
-import type { CurrentMatch, PlayerOpenPlay, PlayerRecognition, StackBoard, StackFinalResults, StackSession, StackSkill } from "../src/lib/paddle-stack";
+import type { CurrentMatch, MonthlyLeaderboard, PlayerOpenPlay, PlayerRecognition, SessionHistory, StackBoard, StackFinalResults, StackSession, StackSkill } from "../src/lib/paddle-stack";
 import type { PlayerProfile } from "../src/lib/player";
 
 test("Paddle Stack keeps the queue, court permissions, and final scores consistent", async (t) => {
@@ -923,7 +923,20 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
 
       await db.query("update private.paddle_stack_sessions set play_date = play_date - 21 where id = $1", [session]);
       assert.equal(await results(), null);
-      assert.equal(await results(customer), null);
+      const missed = (await results(customer))!;
+      assert.equal(missed.session_id, session);
+      assert.deepEqual(missed.rankings, final.rankings);
+      assert.deepEqual(missed.profile_player_ids, []);
+      assert.equal(missed.matches?.length, 3);
+      assert.ok(missed.matches?.every((match) => match.team_a === 3 && match.team_b === 1));
+      assert.ok(missed.champions.every((champion) => !champion.can_give));
+      await assert.rejects(() => call("", "paddle_stack_session_history"), /permission denied/);
+      const history = (actor: string) => call<SessionHistory>(actor, "paddle_stack_session_history", [1]);
+      assert.deepEqual((await history(customer)).sessions.find((item) => item.session_id === session), {
+        session_id: session, play_date: missed.play_date, start_hour: 0, end_hour: 24,
+        player_count: 4, match_count: 3, attended: false,
+      });
+      assert.equal((await history(voter)).sessions.find((item) => item.session_id === session)?.attended, true);
       assert.deepEqual(await monitorAvatars(), {});
       assert.deepEqual(await monitorAvatars(voter), {});
       assert.equal(await viewProfile("", winner), null);
@@ -986,6 +999,57 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       await saveName("Newest Name");
       assert.equal((await standings(newest.session)).find((player) => player.id === newest.player)?.name, "Newest Name");
       assert.equal((await standings(latest.session)).find((player) => player.id === latest.player)?.name, fullName);
+    });
+
+    await t.test("monthly rankings combine finalized sessions by account and preserve shared places", async () => {
+      const [first, second, newcomer] = Array.from({ length: 3 }, () => randomUUID());
+      await db.query("insert into auth.users(id, email) values ($1, 'monthly-first@example.test'), ($2, 'monthly-second@example.test'), ($3, 'monthly-new@example.test')",
+        [first, second, newcomer]);
+      await db.query("insert into public.player_profiles(user_id, nickname) values ($1, 'Updated Name')", [first]);
+
+      async function addSession(date: string, count: number, open = false, voided = false) {
+        const { rows: [{ id: session }] } = await db.query<{ id: string }>(`
+          insert into private.paddle_stack_sessions(play_date, start_hour, end_hour, closed_at)
+          values ($1, 9, 11, case when $2 then null else now() end) returning id`, [date, open]);
+        await db.query("insert into private.paddle_stack_courts(session_id, court_id, name) values ($1, 1, 'Court 1')", [session]);
+        const players = Array.from({ length: 4 }, () => randomUUID());
+        for (const [index, player] of players.entries()) {
+          await db.query("insert into private.paddle_stack_players(id, session_id, user_id, name) values ($1, $2, $3, $4)",
+            [player, session, [first, second, newcomer][index] ?? null, ["Original Name", "Doubles Partner", "New Player", "Original Name"][index]]);
+        }
+        for (let index = 0; index < count; index++) {
+          const { rows: [{ id }] } = await db.query<{ id: string }>(`
+            insert into private.paddle_stack_games(session_id, court_id, players, points, finished_at, voided_at)
+            values ($1, 1, $2, '{1,1,1,2}', now(), case when $3 then now() end) returning id`, [session, players, voided]);
+          await db.query("update private.paddle_stack_games set players = $1 where id = $2", [players, id]);
+        }
+        if (open) {
+          await db.query("insert into private.paddle_stack_games(session_id, court_id, players) values ($1, 1, $2)", [session, players]);
+        }
+        return session;
+      }
+
+      const firstSession = await addSession("2020-01-01", 6);
+      const month = (actor: string = first, date = "2020-01-15") => call<MonthlyLeaderboard>(actor, "paddle_stack_monthly_leaderboard", [date]);
+      await assert.rejects(() => month(""), /permission denied/);
+      assert.ok((await month()).players.every((player) => player.place === null));
+      await addSession("2020-01-29", 1);
+      await addSession("2020-01-30", 1, true);
+      await addSession("2020-01-31", 1, false, true);
+      await addSession("2020-02-01", 1);
+      const standing = await month();
+      assert.equal(standing.month, "2020-01-01");
+      assert.equal(standing.first_month, "2020-01-01");
+      assert.equal(standing.players.length, 3);
+      assert.deepEqual(standing.players.map(({ place }) => place), [1, 1, 3]);
+      const me = standing.players.find((player) => player.is_you)!;
+      assert.equal(me.name, "Updated Name");
+      assert.equal(me.wins, 7);
+      assert.equal(me.played, 7);
+      assert.equal(me.sessions, 2);
+      assert.equal(me.point_difference, 14);
+      assert.equal((await month(first, "2020-02-01")).players.find((player) => player.is_you)?.played, 1);
+      assert.equal((await call<StackFinalResults>(customer, "paddle_stack_final_results", [firstSession])).matches?.length, 6);
     });
   } finally {
     await db.close();

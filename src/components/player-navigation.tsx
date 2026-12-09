@@ -23,7 +23,7 @@ export function PlayerNavigation() {
 
   const active = path === playerHomePath ? playerHomePath
     : path === playerAccountPath || path === playerProfilePath ? path
-    : isPlayerBoardPath(path) || (path === "/book" && search.get("play") === "open") ? playerOpenPlayPath
+    : path === playerOpenPlayPath || isPlayerBoardPath(path) || (path === "/book" && search.get("play") === "open") ? playerOpenPlayPath
     : playerBookingsPath;
   const activeIndex = links.findIndex(({ href }) => href === active);
 

@@ -5,11 +5,13 @@ export const playerHomePath = "/my-bookings";
 export const playerBookingsPath = "/my-bookings/all";
 export const playerProfilePath = "/profile";
 export const playerAccountPath = "/account";
-export const playerOpenPlayPath = "/book?play=open";
+export const playerOpenPlayPath = "/open-play";
+export const playerOpenPlayBookingPath = "/book?play=open";
+export const playerLeaderboardPath = "/open-play?view=leaderboard";
 export const playerNameMaxLength = 100;
 
 export function isPlayerPath(path: string) {
-  return [playerHomePath, playerBookingsPath, playerProfilePath, playerAccountPath, "/book"].includes(path)
+  return [playerHomePath, playerBookingsPath, playerProfilePath, playerAccountPath, playerOpenPlayPath, "/book"].includes(path)
     || path.startsWith("/booking/") || isPlayerBoardPath(path);
 }
 
