@@ -24,6 +24,7 @@ import {
 import { Modal } from "./modal";
 import { MatchScoreLines, MatchTeams } from "./match-teams";
 import { PaddleStackCheckIn, SkillOptions, type StackCheckIn } from "./paddle-stack-check-in";
+import { PaddleStackCustomMatch } from "./paddle-stack-custom-match";
 import { PaddleStackRankings } from "./paddle-stack-rankings";
 import { useAnimatedModal } from "./use-animated-modal";
 import { usePaddleStackAvatars } from "./use-paddle-stack-avatars";
@@ -113,7 +114,7 @@ function PlayerOrder({
     <section className={`panel ${styles.panel}`} aria-label="Waiting queue" {...dropProps}>
       <h2><ListOrdered size={20} aria-hidden="true" /> Up next</h2>
       {actions && <p className={styles.queueNote}>{waiting.length} waiting{playerStats && " · 1 series point per win"}</p>}
-      {openingShufflePending && <p className={styles.queueNote}>The first call shuffles everyone waiting.</p>}
+      {openingShufflePending && <p className={styles.queueNote}>If you use Call next 4 to start the session, it shuffles everyone waiting.</p>}
       {mixedNextGroup && <p className={styles.queueNote}>
         Highlighted players are up next. Anyone passed over for variety gets priority on the next call.
       </p>}
@@ -352,6 +353,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
   const [showRankings, setShowRankings, rankingsClosing] = useAnimatedModal<true>();
   const [share, setShare, shareClosing] = useAnimatedModal<{ path: string; scorekeeper: boolean }>();
   const [checkoutPlayer, setCheckoutPlayer, checkoutClosing] = useAnimatedModal<StackPlayer>();
+  const [customMatch, setCustomMatch, customMatchClosing] = useAnimatedModal<Pick<StackCourt, "id" | "name">>();
   const [confirmClose, setConfirmClose] = useState(false);
   const drag = useRef<QueueDrag | null>(null);
   const [drop, setDrop] = useState<QueueDrop | null>(null);
@@ -537,7 +539,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
   return (
     <>
       <BoardHeading board={board} />
-      <StackFeedback {...state} error={checkoutPlayer ? "" : state.error} />
+      <StackFeedback {...state} error={checkoutPlayer || customMatch ? "" : state.error} />
       <div className={styles.controls}>
         <button className="button button-dark button-small" onClick={() => setShare({ path: playerBoardPath(session), scorekeeper: false })}>
           <QrCode size={17} aria-hidden="true" /> Player board QR
@@ -592,6 +594,12 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
                   onClick={() => void manage("call", { p_court: court.id, p_expected: nextFour }, `Next four called to ${court.name}.`)}>
                   Call next 4
                 </button>
+                {canReorderQueue && <button type="button" className="button button-small" aria-haspopup="dialog"
+                  aria-label={`Custom match on ${court.name}`}
+                  disabled={busy || !canCall(court) || board.waiting.length < 4}
+                  onClick={() => { clearError(); setCustomMatch({ id: court.id, name: court.name }); }}>
+                  Custom match
+                </button>}
                 <button className="button button-small" disabled={busy || !court.active} onClick={async () => {
                   const result = await manage("assign", { p_court: court.id });
                   if (typeof result?.data === "string")
@@ -689,6 +697,21 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
               }}>{busy ? "Checking out…" : "Check out player"}</button>
           </div>
         </Modal>
+      )}
+      {customMatch && (
+        <PaddleStackCustomMatch court={customMatch.name} waiting={board.waiting} busy={busy} closing={customMatchClosing}
+          unavailable={state.connectionLost ? "Live updates are paused. Wait for the board to reconnect."
+            : board.courts.some((court) => court.id === customMatch.id && canCall(court))
+              ? undefined : "This court is no longer available for a new match."}
+          error={state.error} onClose={() => {
+            if (!busy) {
+              clearError();
+              setCustomMatch(null);
+            }
+          }} onStart={async (players) => {
+            if (await manage("call_custom", { p_court: customMatch.id, p_expected: players },
+              `Custom match started on ${customMatch.name}.`)) setCustomMatch(null);
+          }} />
       )}
       {share && <BoardShare {...share} onClose={() => setShare(null)} closing={shareClosing} />}
     </>

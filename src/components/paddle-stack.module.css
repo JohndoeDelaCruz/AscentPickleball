@@ -1327,6 +1327,44 @@ dialog.rankingsPanel :global(.modal-header) h2 {
   gap: 12px;
 }
 
+.customMatch,
+.customTeam {
+  display: grid;
+  gap: 12px;
+}
+
+.customMatch > p {
+  margin: 0;
+}
+
+.customTeams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: 12px;
+}
+
+.customTeam {
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.customTeam legend {
+  padding-inline: 4px;
+  font-weight: 750;
+}
+
+.customTeam select {
+  min-width: 0;
+  width: 100%;
+}
+
+.customMatch > .controls {
+  justify-content: flex-end;
+}
+
 .share canvas {
   max-width: 100%;
   height: auto;

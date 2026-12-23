@@ -404,6 +404,65 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       }
     });
 
+    await t.test("custom matches keep team assignments and use the normal scoring and queue rules", async () => {
+      const manager = randomUUID(), owner = randomUUID();
+      await db.query("insert into auth.users(id, email) values ($1,'custom-manager@example.test'), ($2,'custom-owner@example.test')", [manager, owner]);
+      await db.query("insert into public.staff_members(user_id, role) values ($1,'manager'), ($2,'owner')", [manager, owner]);
+      await db.exec(`update private.paddle_stack_sessions set play_date = play_date - 23, closed_at = now()
+        where play_date = (now() at time zone 'Asia/Manila')::date`);
+      const session = await call<string>(staff, "paddle_stack_open", [0, 24]);
+      const queued = players.slice(0, 7).map((player) => ({ ...player, id: randomUUID() }));
+      const teams = [5, 1, 4, 3].map((i) => queued[i]);
+      const choices: string[] = teams.map(({ id }) => id);
+      for (const player of queued) {
+        const position = choices.indexOf(player.id);
+        const skill = position < 0 ? null : position < 2 ? "advanced" : "beginner";
+        await call(staff, "paddle_stack_manage", [session, "check_in", null, player.id, player.name, null, skill]);
+      }
+      const start = (actor: string, ids: string[], court = 1) =>
+        call(actor, "paddle_stack_manage", [session, "call_custom", court, null, null, ids]);
+      const board = (actor: string = manager) => call<StackBoard>(actor, "get_paddle_stack", [session, null, true]);
+      await assert.rejects(() => start(staff, choices), /Manager or owner access/);
+      await assert.rejects(() => start(customer, choices), /staff access/);
+      await assert.rejects(() => start("", choices), /permission denied/);
+      await assert.rejects(() => start(manager, choices.slice(1)), /Pick four waiting players/);
+      await assert.rejects(() => start(manager, [choices[0], ...choices.slice(0, 3)]), /different players/);
+      await assert.rejects(() => start(manager, choices, 99), /Choose an active court/);
+      await call(staff, "paddle_stack_manage", [session, "pause", null, choices[0]]);
+      await assert.rejects(() => start(manager, choices), /still waiting in this session/);
+      await call(staff, "paddle_stack_manage", [session, "rejoin", null, choices[0]]);
+      const before = await board();
+      assert.equal(before.opening_shuffle_pending, true);
+      assert.equal(before.courts[0].game, null);
+
+      await start(manager, choices);
+      const started = await board("");
+      const game = started.courts[0].game!;
+      assert.deepEqual(game.players, teams.map(({ name }) => name));
+      assert.deepEqual(started.waiting, before.waiting.filter(({ id }) => !choices.includes(id))
+        .map(({ id, name }) => ({ id, name })));
+      assert.equal(started.opening_shuffle_pending, false);
+      await assert.rejects(() => start(owner, choices, 1), /Finish the current game/);
+      await assert.rejects(() => start(owner, choices, 2), /still waiting in this session/);
+      await call(staff, "paddle_stack_score", [session, game.id, 0, "cancel"]);
+      assert.deepEqual((await board()).waiting, before.waiting);
+
+      const reversed = [choices[2], choices[3], choices[0], choices[1]];
+      await start(owner, reversed, 2);
+      const rematch = (await board()).courts[1].game!;
+      assert.deepEqual(rematch.players, [...teams.slice(2), ...teams.slice(0, 2)].map(({ name }) => name));
+      await call(staff, "paddle_stack_score", [session, rematch.id, 0, "point_b"]);
+      await call(staff, "paddle_stack_score", [session, rematch.id, 1, "finish"]);
+      const finished = await board();
+      assert.deepEqual(finished.results.map(({ team_a, team_b, players }) => ({ team_a, team_b, players })),
+        [{ team_a: 0, team_b: 1, players: rematch.players }]);
+      assert.deepEqual(choices.map((id) => finished.player_stats?.[id]?.series_points), [1, 1, 0, 0]);
+      assert.deepEqual(finished.waiting.map(({ id }) => id), [
+        ...before.waiting.filter(({ id }) => !choices.includes(id)),
+        ...before.waiting.filter(({ id }) => choices.includes(id)),
+      ].map(({ id }) => id));
+    });
+
     await t.test("moving players between queues and reordering sets the next court lineup", async () => {
       const manager = randomUUID();
       await db.query("insert into auth.users(id, email) values ($1,'queue-manager@example.test')", [manager]);
