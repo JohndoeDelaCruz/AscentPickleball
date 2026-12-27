@@ -4,6 +4,8 @@ import { paymentOptionSchema } from "./payment";
 import { resolveSchedule, scheduleCourtParts } from "./schedule";
 
 export const TIME_ZONE = "Asia/Manila";
+export const maxCourtHours = 7;
+export const courtDurations = Array.from({ length: maxCourtHours }, (_, index) => index + 1);
 export function isValidDate(value: string | undefined): value is string {
   return z.iso.date().safeParse(value).success;
 }
@@ -159,7 +161,7 @@ export function calculateCourtTotal(
     !Number.isInteger(start) ||
     !Number.isInteger(duration) ||
     duration < 1 ||
-    duration > 4 ||
+    duration > maxCourtHours ||
     parts.reduce((sum, part) => sum + part.hours, 0) !== duration
   )
     return null;
@@ -265,7 +267,7 @@ export const bookingSchema = z.object({
   court_id: z.coerce.number().int().min(1).max(32767),
   booking_date: z.iso.date(),
   start_hour: z.coerce.number().int().min(0).max(23),
-  duration: z.coerce.number().int().min(1).max(4),
+  duration: z.coerce.number().int().min(1).max(maxCourtHours),
   expected_total_cents: z.number().int().min(1).max(9_999_999_999).optional(),
   customer_name: z
     .string()

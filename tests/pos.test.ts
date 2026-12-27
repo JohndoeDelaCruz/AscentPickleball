@@ -2164,6 +2164,29 @@ test("full database: atomic checkout, ledger integrity, permissions, booking dep
       await call(owner, "pos_close_shift", [newShift, 0]);
       assert.deepEqual((await db.query("select expected_cents from public.pos_shifts where id=$1", [newShift])).rows, [{ expected_cents: 0 }]);
     });
+
+    await t.test("private court reservations and walk-in quotes allow up to seven consecutive hours", async () => {
+      await db.exec(await readFile("supabase/migrations/202612230076_seven_hour_court_bookings.sql", "utf8"));
+      const date = dayKey(new Date(Date.now() + 26 * 86400000));
+      const guest = randomUUID();
+      await db.query("insert into auth.users(id,email) values($1,'long-booking@example.test')", [guest]);
+      const quote = (hours: number) =>
+        call<{ totalCents: number }>(owner, "pos_quote_member_walk_in", [guest, date, 14, hours, 0]);
+      assert.equal((await quote(7)).totalCents, 120000);
+      await assert.rejects(() => quote(8), /valid court time/);
+      assert.equal(Number(await call(guest, "get_private_booking_member_discount", [date, 14, 7])), 0);
+      const reserve = (start: number, duration: number) =>
+        call<{ id?: string; error?: string }>(guest, "request_customer_booking_v2", ["reserve_court", JSON.stringify({
+          booking_date: date, customer_name: "Seven Hour Player", customer_phone: "09171234567",
+          court_id: 2, start_hour: start, duration,
+        })]);
+      assert.match((await reserve(14, 8)).error ?? "", /valid court and duration/);
+      assert.match((await reserve(16, 7)).error ?? "", /available private-booking time/);
+      const booked = await reserve(14, 7);
+      assert.ok(booked.id, booked.error);
+      assert.deepEqual((await db.query("select duration, total_amount from public.bookings where id=$1", [booked.id])).rows,
+        [{ duration: 7, total_amount: "1200.00" }]);
+    });
   } finally {
     await db.close();
   }

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { reserveOpenPlay, staffCreateBooking } from "@/app/actions";
 import { bookAccountWalkIn, bookWalkIn, quoteMemberWalkIn, type MemberWalkInQuote, type WalkInCustomer } from "@/app/(workspace)/staff/actions";
 import {
-  addDays, bookingSchema, calculateCourtTotal, calculateReservationTotal, formatDate,
+  addDays, bookingSchema, calculateCourtTotal, calculateReservationTotal, courtDurations, formatDate,
   formatHour, isPastSlot, localDate, money, privateEquipmentLimit,
 } from "@/lib/booking";
 import { activeCourts } from "@/lib/courts";
@@ -279,7 +279,7 @@ export function CreateBookingModal({
                       <label className="field">
                         <span>Duration</span>
                         <select value={duration} onChange={(event) => setDuration(Number(event.target.value))}>
-                          {[1, 2, 3, 4].map((hours) => <option key={hours} value={hours}>{hours} {hours === 1 ? "hour" : "hours"}</option>)}
+                          {courtDurations.map((hours) => <option key={hours} value={hours}>{hours} {hours === 1 ? "hour" : "hours"}</option>)}
                         </select>
                       </label>
                     </>

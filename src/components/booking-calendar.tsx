@@ -11,6 +11,7 @@ import {
   canBook,
   calculateCourtTotal,
   calculateReservationTotal,
+  courtDurations,
   formatDate,
   formatHour,
   getPriceBreakdown,
@@ -103,7 +104,7 @@ export function BookingCalendar({
         }
       : initialVenue;
   const openSessions = daySchedule.blocks.filter((b) => b.kind === "open_play");
-  const [duration, setDuration] = useState(initialDuration && [1, 2, 3, 4].includes(initialDuration) ? initialDuration : 1);
+  const [duration, setDuration] = useState(initialDuration && courtDurations.includes(initialDuration) ? initialDuration : 1);
   const [selection, setSelection] = useState<{
     court: number;
     hour: number;
@@ -503,7 +504,7 @@ export function BookingCalendar({
                       setSelection(null);
                       setAccepted(false);
                     }}>
-                      {[1, 2, 3, 4].map((hours) => (
+                      {courtDurations.map((hours) => (
                         <option key={hours} value={hours}>{hours} {hours === 1 ? "hour" : "hours"}</option>
                       ))}
                     </select>

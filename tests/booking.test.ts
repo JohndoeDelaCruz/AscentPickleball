@@ -136,7 +136,10 @@ test("court prices switch at 4 PM, split mixed bookings, and exclude rentals", (
   assert.equal(calculateCourtTotal(defaultVenue, 18, 4), 800);
   assert.equal(calculateCourtTotal(defaultVenue, 22, 1), null);
   assert.equal(calculateCourtTotal(defaultVenue, 5, 2), null);
-  assert.equal(calculateCourtTotal(defaultVenue, 15, 5), null);
+  assert.equal(calculateCourtTotal(defaultVenue, 15, 5), 900);
+  assert.equal(calculateCourtTotal(defaultVenue, 15, 7), 1300);
+  assert.equal(calculateCourtTotal(defaultVenue, 16, 7), null);
+  assert.equal(calculateCourtTotal(defaultVenue, 6, 8), null);
   assert.equal(
     calculateCourtTotal(
       { ...defaultVenue, equipment_rental_price: 999 },
@@ -265,9 +268,11 @@ test("booking validation rejects invalid phones, court IDs, durations, and impos
     customer_phone: "09171234567",
   };
   assert.equal(bookingSchema.safeParse(valid).success, true);
+  for (const duration of [5, 6, 7])
+    assert.equal(bookingSchema.safeParse({ ...valid, duration }).success, true);
   for (const patch of [
     { court_id: 32768 },
-    { duration: 5 },
+    { duration: 8 },
     { customer_phone: "123" },
     { booking_date: "2026-02-30" },
   ])

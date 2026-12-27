@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { checkoutSchema, productSchema, type Sale } from "@/lib/pos";
 import { productPhotoSchema } from "@/lib/product-photo";
 import { readVerifiedUser } from "@/lib/session-access";
-import { bookingSchema, openPlaySchema } from "@/lib/booking";
+import { bookingSchema, maxCourtHours, openPlaySchema } from "@/lib/booking";
 import { getSession } from "@/lib/data";
 import { financeBookingSchema } from "@/lib/finance";
 import { bookingError } from "@/lib/customer-request";
@@ -148,7 +148,7 @@ const memberQuoteFields = z.object({
   equipmentQuantity: z.int().min(0).max(100),
 });
 const memberQuoteRequest = z.discriminatedUnion("kind", [
-  memberQuoteFields.extend({ kind: z.literal("court"), duration: z.int().min(1).max(4) }),
+  memberQuoteFields.extend({ kind: z.literal("court"), duration: z.int().min(1).max(maxCourtHours) }),
   memberQuoteFields.extend({ kind: z.literal("open_play"), people: z.int().min(1).max(20) }),
 ]);
 const memberQuoteSchema = z.object({
