@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type DragEvent, type HTMLAttributes, type ReactNode } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { ArrowUpToLine, CalendarDays, Check, ChevronDown, CirclePause, CircleX, Copy, ExternalLink, GripVertical, History,
+import { ArrowUpToLine, CalendarDays, Check, ChevronDown, CirclePause, CircleX, Copy, ExternalLink, GripVertical, History, ImagePlus,
   ListOrdered, Monitor, Plus, QrCode, Shuffle, Trash2, Trophy, Undo2, UserPlus, UsersRound, UserRoundCog, Zap } from "lucide-react";
 import { z } from "zod";
 import { formatDate, formatHour, isPastSlot } from "@/lib/booking";
@@ -27,6 +27,7 @@ import { PaddleScoreboard, PickleballMark } from "./paddle-scoreboard";
 import { WorkspacePageHeading } from "./workspace-page-heading";
 import { PaddleStackCheckIn, type StackCheckIn } from "./paddle-stack-check-in";
 import { PaddleStackCustomMatch } from "./paddle-stack-custom-match";
+import { MonthlyRankingsButton, PaddleRankingsPanel } from "./paddle-rankings-panel";
 import { PaddleStackRankings } from "./paddle-stack-rankings";
 import { useAnimatedModal } from "./use-animated-modal";
 import { usePaddleStackAvatars } from "./use-paddle-stack-avatars";
@@ -317,7 +318,7 @@ export function PaddleStackStaff({
   }
 
   if (!slot) return <>
-    <WorkspacePageHeading title="Paddle Stack" />
+    <WorkspacePageHeading title="Paddle Stack" actions={<MonthlyRankingsButton />} />
     <div className={styles.emptySession}>
       <PickleballMark />
       <h2>No more Open Play sessions today</h2>
@@ -327,7 +328,8 @@ export function PaddleStackStaff({
   </>;
   return (
     <>
-      <WorkspacePageHeading title="Paddle Stack" actions={
+      <WorkspacePageHeading title="Paddle Stack" actions={<>
+        {!slot.id && <MonthlyRankingsButton />}
         <label className={styles.sessionPicker}>
           <CalendarDays size={17} aria-hidden="true" />
           <span className="sr-only">Open-play session</span>
@@ -342,7 +344,7 @@ export function PaddleStackStaff({
             ))}
           </select>
         </label>
-      } />
+      </>} />
       <div className={styles.stack}>
         {error && <p role="alert" className="error-message">{error}</p>}
         {slot.id ? <StaffBoard session={slot.id} key={slot.id} canReorderQueue={canReorderQueue} /> : (
@@ -368,7 +370,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
   const showToast = useToast();
   const state = useStackBoard(session, true);
   const { board, busy, run, score, clearError } = state;
-  const [showRankings, setShowRankings, rankingsClosing] = useAnimatedModal<true>();
+  const [rankingsView, setRankingsView, rankingsClosing] = useAnimatedModal<"session" | "photo">();
   const [share, setShare, shareClosing] = useAnimatedModal<{ path: string; scorekeeper: boolean }>();
   const [checkoutPlayer, setCheckoutPlayer, checkoutClosing] = useAnimatedModal<StackPlayer>();
   const [customMatch, setCustomMatch, customMatchClosing] = useAnimatedModal<Pick<StackCourt, "id" | "name">>();
@@ -586,8 +588,12 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
             <Monitor size={17} aria-hidden="true" /> Monitor display
           </button>
           <button type="button" className="button button-small" aria-haspopup="dialog"
-            aria-expanded={Boolean(showRankings && !rankingsClosing)} onClick={() => setShowRankings(true)}>
+            aria-expanded={Boolean(rankingsView === "session" && !rankingsClosing)} onClick={() => setRankingsView("session")}>
             <Trophy size={16} aria-hidden="true" /> Rankings
+          </button>
+          <button type="button" className="button button-small" aria-haspopup="dialog"
+            onClick={() => setRankingsView("photo")}>
+            <ImagePlus size={16} aria-hidden="true" /> Session photo
           </button>
           {!isClosed && <button className={`button button-small ${styles.closeSession}`} disabled={busy || liveGame} onClick={() => setConfirmClose(true)}>
             Close session
@@ -699,26 +705,9 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
           </ul>
         </section>
       )}
-      {showRankings && (
-        <Modal title="Session rankings" className={styles.rankingsPanel} placement="right" closing={rankingsClosing}
-          headerDetails={
-            <div className={styles.rankingsSession}>
-              <span>
-                <time dateTime={board.play_date}>{formatDate(board.play_date, { month: "short", day: "numeric" })}</time>
-                {" · "}{sessionHours(board)}
-              </span>
-              <span className={styles.rankingsStatus} data-status={state.connectionLost ? undefined : board.status}>
-                {state.connectionLost ? "Reconnecting" : isClosed ? "Final" : board.status === "playing" ? "Live"
-                  : board.status === "ending" ? "Finishing games" : "Check-in"}
-              </span>
-            </div>
-          }
-          onClose={() => setShowRankings(null)}>
-          <div className={styles.rankingsPanelContent} role="region" aria-label="Rankings details" tabIndex={0}>
-            {state.connectionLost && <p className="notice" role="status">Showing the last standings while the connection recovers.</p>}
-            <PaddleStackRankings rankings={board.rankings} final={isClosed} session={session} inPanel />
-          </div>
-        </Modal>
+      {rankingsView && (
+        <PaddleRankingsPanel board={board} session={session} initialView={rankingsView}
+          reconnecting={state.connectionLost} closing={rankingsClosing} onClose={() => setRankingsView(null)} />
       )}
       {checkoutPlayer && (
         <Modal title="Check out player?" closing={checkoutClosing} onClose={() => !busy && setCheckoutPlayer(null)}>

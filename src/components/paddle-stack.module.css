@@ -169,10 +169,12 @@
 .playerRankings .championIdentity h4,
 .playerRankings .rankingsEmpty h3 { font-family: var(--font-body), Arial, sans-serif; }
 
-dialog.rankingsPanel:global(.modal) {
+dialog.rankingsPanel:global(.modal)[data-placement="right"] {
+  width: min(100%, 540px);
+  font-family: var(--font-admin), sans-serif;
   --rankings-gutter: clamp(14px, 4vw, 24px);
   overflow: hidden;
-  background: #f5f7ef;
+  background: #f6f8f6;
 }
 
 .rankingsPanel[open] {
@@ -191,9 +193,10 @@ dialog.rankingsPanel:global(.modal)[data-placement="right"] :global(.modal-heade
   gap: 10px;
   padding-block: max(20px, env(safe-area-inset-top, 0px)) 18px;
   padding-inline: max(var(--rankings-gutter), env(safe-area-inset-left, 0px)) max(var(--rankings-gutter), env(safe-area-inset-right, 0px));
-  border-color: #314f41;
-  background: #19372c;
-  color: #fffef8;
+  border: 0;
+  padding-bottom: 10px;
+  align-items: center;
+  color: #103e30;
 }
 
 dialog.rankingsPanel :global(.modal-header) h2 {
@@ -209,8 +212,10 @@ dialog.rankingsPanel :global(.modal-header) h2 {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-  margin-top: 9px;
-  color: #dae7d8;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-weight: 600;
+  color: #405c50;
   font-size: 0.8rem;
 }
 
@@ -219,17 +224,16 @@ dialog.rankingsPanel :global(.modal-header) h2 {
   align-items: center;
   gap: 6px;
   padding: 3px 9px;
-  border: 1px solid #607669;
+  background: #e2ece4;
+  color: #133d2e;
   border-radius: 999px;
-  color: #fffef8;
   font-size: 0.7rem;
   font-weight: 720;
   white-space: nowrap;
 }
 
 .rankingsStatus:is([data-status="playing"], [data-status="ending"]) {
-  border-color: #bace80;
-  background: var(--lime);
+  background: #cefc70;
   color: #19372c;
 }
 
@@ -243,18 +247,18 @@ dialog.rankingsPanel :global(.modal-header) h2 {
 
 .rankingsPanel:global(.modal) :global(.modal-header .icon-button) {
   flex-shrink: 0;
-  border-color: #607669;
+  border-color: var(--line);
   border-radius: 50%;
-  background: #25473a;
-  color: #fffef8;
+  background: white;
+  color: #183b2f;
 }
 
 .rankingsPanel:global(.modal) :global(.modal-header .icon-button):hover {
-  background: #395a4c;
+  background: #e5efe6;
 }
 
 .rankingsPanel:global(.modal) :global(.modal-header .icon-button):focus-visible {
-  outline: 2px solid var(--lime);
+  outline: 2px solid #174c32;
   outline-offset: 2px;
 }
 
@@ -294,6 +298,12 @@ dialog.rankingsPanel :global(.modal-header) h2 {
   font-weight: 730;
 }
 
+.difference { white-space: nowrap; }
+.rankingsPanelContent .rankSheet { background: white; }
+.rankingsPanelContent .rankAvatar { width: 34px; height: 34px; background: #e5eee9; color: #194a35; }
+.rankingsPanelContent .rankedPlayer { gap: 10px; font-size: .94rem; }
+.rankingsPanelContent .rankTable :is(th,td):last-child { width: 106px; }
+.rankingsPanelContent .rankTable :is(th,td):first-child { width: 51px; }
 .rankingsPanelContent .rankTable {
   border-collapse: separate;
   border-spacing: 0;
@@ -327,7 +337,7 @@ dialog.rankingsPanel :global(.modal-header) h2 {
 }
 
 .rankingsPanelContent [data-top-rank="1"] > :is(th, td) {
-  background: #edf4e3;
+  background: #f3fbe6;
 }
 
 .rankingsPanelContent [data-top-rank="1"] .rankPlace {
@@ -483,7 +493,7 @@ dialog.rankingsPanel :global(.modal-header) h2 {
   }
 
   .rankingsPanelContent .rankTable :is(th, td):last-child {
-    width: 76px;
+    width: 86px;
   }
 
   .rankingsPanelContent .rankAvatar {

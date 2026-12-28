@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { Trophy } from "lucide-react";
-import { playerResultProfilePath, type StackFinalResults, type StackRankings } from "@/lib/paddle-stack";
+import { playerResultProfilePath, type MonthlyLeaderboard, type StackFinalResults, type StackRankings } from "@/lib/paddle-stack";
 import { SessionChampions } from "./paddle-stack-champions";
 import styles from "./paddle-stack.module.css";
 
 const winRate = new Intl.NumberFormat("en-PH", { style: "percent" });
-type RankedPlayer = StackRankings["players"][number];
+type RankedPlayer = StackRankings["players"][number] | (MonthlyLeaderboard["players"][number] & {
+  id: string;
+  rank: number | null;
+});
 
 function RankingsRow({ player, avatar, profileHref, minimumGames, final, inPanel }: {
   player: RankedPlayer;
@@ -46,7 +49,9 @@ function RankingsRow({ player, avatar, profileHref, minimumGames, final, inPanel
       <td>
         <strong>{winRate.format(player.wins / player.played)}</strong>
         <small>
-          {player.rank === null && !final ? (
+          {"sessions" in player ? (
+            <>{player.sessions} {player.sessions === 1 ? "session" : "sessions"} · <span className={styles.difference}>{player.point_difference > 0 && "+"}{player.point_difference} pts</span></>
+          ) : player.rank === null && !final ? (
             <><span aria-hidden="true">{gamesNeeded} {inPanel ? "to qualify" : "more"}</span>
               <span className="sr-only">{gamesNeeded} more {gamesNeeded === 1 ? "game" : "games"} to qualify</span></>
           ) : `Pts ${player.points_for}–${player.points_against}`}
@@ -56,8 +61,9 @@ function RankingsRow({ player, avatar, profileHref, minimumGames, final, inPanel
   );
 }
 
-function RankingsTable({ rankings, playerAvatars, profilePlayerIds, session, final, inPanel, groupUnranked }: {
-  rankings: StackRankings;
+export function RankingsTable({ rankings, playerAvatars, profilePlayerIds, session, final, inPanel, groupUnranked, minimumSessions }: {
+  rankings: { players: RankedPlayer[]; minimum_games: number };
+  minimumSessions?: number;
   playerAvatars?: StackFinalResults["player_avatars"];
   profilePlayerIds?: string[];
   session?: string;
@@ -70,7 +76,7 @@ function RankingsTable({ rankings, playerAvatars, profilePlayerIds, session, fin
   const ranked = groupUnranked ? players.filter((player) => player.rank !== null) : players;
   const unranked = groupUnranked ? players.filter((player) => player.rank === null) : [];
   const renderRow = (player: RankedPlayer) => (
-    <RankingsRow key={player.id} player={player} avatar={playerAvatars?.[player.id]}
+    <RankingsRow key={player.id} player={player} avatar={"sessions" in player ? player.avatar_data ?? player.leader_photo ?? undefined : playerAvatars?.[player.id]}
       profileHref={session && profilePlayers.has(player.id) ? playerResultProfilePath(session, player.id) : undefined}
       minimumGames={minimumGames} final={final} inPanel={inPanel} />
   );
@@ -78,10 +84,10 @@ function RankingsTable({ rankings, playerAvatars, profilePlayerIds, session, fin
     <>
       {inPanel && <p className={styles.rankingsSummary}>
         <strong>{ranked.length} of {players.length} ranked</strong>
-        <span>{minimumGames} games to qualify</span>
+        <span>{minimumGames} games{minimumSessions && ` across ${minimumSessions} sessions`} to qualify</span>
       </p>}
       <div className={styles.rankSheet}>
-        <table className={styles.rankTable} aria-label="Session standings">
+        <table className={styles.rankTable} aria-label={minimumSessions ? "Monthly standings" : "Session standings"}>
           <thead>
             <tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Win rate</th></tr>
           </thead>
