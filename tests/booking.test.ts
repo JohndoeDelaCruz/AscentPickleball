@@ -194,6 +194,15 @@ test("booking totals preserve centavos in displayed GCash amounts", () => {
   assert.match(money(500), /500$/);
 });
 
+test("a seven-hour booking needs every hour free on the same court", () => {
+  const block = { court_id: 1, start_hour: 12, duration: 1, status: "blocked" as const };
+  assert.equal(isSlotAvailable([], 1, 6, 7), true);
+  assert.equal(isSlotAvailable([block], 1, 6, 7), false);
+  assert.equal(isSlotAvailable([block], 2, 6, 7), true);
+  assert.equal(isSlotAvailable([{ ...block, status: "cancelled" }], 1, 6, 7), true);
+  assert.equal(isSlotAvailable([{ ...block, start_hour: 13 }], 1, 6, 7), true);
+});
+
 test("dates and cutoffs use Philippine Time across midnight and month boundaries", () => {
   assert.equal(localDate(new Date("2026-10-23T16:01:00Z")), "2026-10-24");
   assert.equal(addDays("2026-10-31", 1), "2026-11-01");

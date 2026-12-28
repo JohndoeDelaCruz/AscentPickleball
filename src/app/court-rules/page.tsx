@@ -3,13 +3,17 @@ import Link from "next/link";
 import {
   Clock3,
   Users,
-  Trophy,
+  CircleDot,
+  CalendarDays,
   Footprints,
   CloudRain,
   ArrowUpRight,
 } from "lucide-react";
-import { getVenue } from "@/lib/data";
+import booking from "@/components/booking-layout.module.css";
+import { GuidePage } from "@/components/guide-page";
 import { activeCourts } from "@/lib/courts";
+import { playerOpenPlayBookingPath } from "@/lib/player";
+import { getVenue } from "@/lib/data";
 import {
   equipmentPackageLabel,
   money,
@@ -19,14 +23,16 @@ import {
 export const metadata: Metadata = {
   title: "Court rules",
   description:
-    "Court time, player capacity, equipment rental, etiquette, weather, and safety rules at Ascent Pickleball.",
+    "Court time, player capacity, equipment rental, etiquette, weather, and safety rules.",
 };
 
 export default async function CourtRulesPage() {
   const { venue } = await getVenue();
+  const hasOpenPlay = Boolean(venue.schedule_config || venue.open_play_enabled);
   const sections = [
     {
       icon: Clock3,
+      id: "court-time",
       title: "Court time",
       rules: [
         "Please arrive 10 minutes before your scheduled booking.",
@@ -38,6 +44,7 @@ export default async function CourtRulesPage() {
     },
     {
       icon: Users,
+      id: "court-capacity",
       title: "Court capacity",
       rules: [
         venue.schedule_config
@@ -55,7 +62,8 @@ export default async function CourtRulesPage() {
       ],
     },
     {
-      icon: Trophy,
+      icon: CircleDot,
+      id: "equipment-rental",
       title: "Equipment rental",
       rules: [
         `${money(venue.equipment_rental_price)} per paddle, per session. Each rental set includes ${equipmentPackageLabel(venue.equipment_ball_count)}.`,
@@ -65,6 +73,7 @@ export default async function CourtRulesPage() {
     },
     {
       icon: Footprints,
+      id: "court-etiquette",
       title: "Court etiquette",
       rules: [
         "Wear proper athletic shoes.",
@@ -77,6 +86,7 @@ export default async function CourtRulesPage() {
     },
     {
       icon: CloudRain,
+      id: "weather-safety",
       title: "Weather & safety",
       rules: [
         "Play at your own risk.",
@@ -86,55 +96,26 @@ export default async function CourtRulesPage() {
     },
   ];
   return (
-    <main id="main" className="container rules-page">
-      <div className="page-heading">
-        <span className="eyebrow">ASCENT PICKLEBALL COURT</span>
-        <h1>COURT RULES.</h1>
-        <p>
-          Welcome! Let’s keep the court safe, fun, and enjoyable for everyone.
-        </p>
+    <GuidePage
+      label="Court rules"
+      sections={sections.map(({ rules, ...section }) => ({
+        ...section,
+        content: <ul>{rules.map((rule, i) => <li key={i}>{rule}</li>)}</ul>,
+      }))}
+      footer={(
+        <>
+          <h2>Play fair. Play safe. <em>Have fun!</em></h2>
+          <p>Thank you for choosing {venue.name}.</p>
+        </>
+      )}
+    >
+      <h1>Court <em>rules</em></h1>
+      <div className={booking.actions}>
+        <Link href="/book"><CalendarDays size={17} aria-hidden="true" /> Book a court</Link>
+        {hasOpenPlay && (
+          <Link href={playerOpenPlayBookingPath}>Open play <ArrowUpRight size={16} aria-hidden="true" /></Link>
+        )}
       </div>
-      <div className="rules-layout">
-        <nav className="rules-nav panel" aria-label="Court rules sections">
-          {sections.map(({ title }) => (
-            <a
-              key={title}
-              href={`#${title.toLowerCase().replace(/[^a-z]+/g, "-")}`}
-            >
-              {title}
-            </a>
-          ))}
-        </nav>
-        <div className="rules-sections">
-          {sections.map(({ icon: Icon, title, rules }) => (
-            <section
-              className="panel rules-section"
-              key={title}
-              id={title.toLowerCase().replace(/[^a-z]+/g, "-")}
-            >
-              <h2>
-                <Icon size={24} aria-hidden="true" />
-                {title}
-              </h2>
-              <ul>
-                {rules.map((rule) => (
-                  <li key={rule}>{rule}</li>
-                ))}
-              </ul>
-            </section>
-          ))}
-          <div className="rules-signoff">
-            <h2>Play fair. Play safe. Have fun!</h2>
-            <p>
-              Thank you for choosing Ascent Pickleball Court. We hope you enjoy
-              every game!
-            </p>
-            <Link href="/book" className="button button-dark">
-              Find your court <ArrowUpRight size={18} />
-            </Link>
-          </div>
-        </div>
-      </div>
-    </main>
+    </GuidePage>
   );
 }

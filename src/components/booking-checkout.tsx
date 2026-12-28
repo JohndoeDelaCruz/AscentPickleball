@@ -2,15 +2,63 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, CircleDot, Clock3, Timer, Users } from "lucide-react";
 import type { VenueSettings } from "@/lib/types";
 import styles from "./booking-calendar.module.css";
 
 export type BookingBarDetails = {
   total: string;
   selection: string;
+  discount?: string;
   disabled: boolean;
+  rows: { label: keyof typeof summaryIcons; value: string }[];
 };
+
+const summaryIcons = {
+  Court: CircleDot,
+  Date: CalendarDays,
+  Time: Clock3,
+  Duration: Timer,
+  Players: Users,
+};
+
+export function BookingSummary({ details, openPlay, date, onContinue }: {
+  details: BookingBarDetails | null;
+  openPlay: boolean;
+  date: string;
+  onContinue: () => void;
+}) {
+  return (
+    <aside className={styles.bookingSummary} aria-label="Booking summary">
+      <div className={styles.summaryHeading}>
+        <h2>Booking summary</h2>
+        <span>{openPlay ? "Open play" : "Private court"}</span>
+      </div>
+      {details ? (
+        <>
+          <dl className={styles.summaryRows}>
+            {details.rows.map(({ label, value }) => {
+              const Icon = summaryIcons[label];
+              return <div key={label}><dt><Icon size={18} aria-hidden="true" /> {label}</dt><dd>{value}</dd></div>;
+            })}
+            {details.discount && <div><dt>Membership discount</dt><dd>−{details.discount}</dd></div>}
+          </dl>
+          <p className={styles.summaryTotal} aria-live="polite"><span>Total</span><strong>{details.total}</strong></p>
+          <button type="button" className={`button button-lime ${styles.reviewAction}`} disabled={details.disabled} onClick={onContinue}>
+            Review booking <ArrowRight size={17} aria-hidden="true" />
+          </button>
+        </>
+      ) : (
+        <div className={styles.emptySummary}>
+          <strong><CalendarDays size={17} aria-hidden="true" /> {date}</strong>
+          <p>{openPlay
+            ? "Choose your group size and select a session to see your total."
+            : "Choose a start time to see your booking total."}</p>
+        </div>
+      )}
+    </aside>
+  );
+}
 
 export function BookingBar({ details, onContinue }: {
   details: BookingBarDetails | null;
@@ -26,20 +74,21 @@ export function BookingBar({ details, onContinue }: {
       <div aria-live="polite">
         <strong>{display?.total}</strong>
         <small>{display?.selection}</small>
+        <small>{display?.rows.find(({ label }) => label === "Time")?.value}</small>
       </div>
-      <button type="button" className="button button-dark" disabled={!details || details.disabled} onClick={onContinue}>
-        Continue <ArrowRight size={16} aria-hidden="true" />
+      <button type="button" className={`button button-lime ${styles.reviewAction}`} disabled={!details || details.disabled} onClick={onContinue}>
+        Review booking <ArrowRight size={16} aria-hidden="true" />
       </button>
     </div>
   </div>;
 }
 
 export function BookingReviewHeading({ onBack, disabled }: { onBack: () => void; disabled?: boolean }) {
-  return <div>
+  return <div className={styles.reviewHeading}>
     <button type="button" className={styles.back} onClick={onBack} disabled={disabled}>
       <ArrowLeft size={16} aria-hidden="true" /> Back to availability
     </button>
-    <h1 className={styles.reviewTitle} data-booking-review-heading tabIndex={-1}>Review booking.</h1>
+    <h1 className={styles.reviewTitle} data-booking-review-heading tabIndex={-1}>Review <em>booking</em></h1>
   </div>;
 }
 

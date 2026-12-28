@@ -1,3 +1,5 @@
+import { UserRound, CalendarDays, ReceiptText, MapPin, ShieldCheck } from "lucide-react";
+import { GuidePage } from "@/components/guide-page";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -8,24 +10,18 @@ export const metadata: Metadata = {
 };
 
 export default function TermsPage() {
-  return (
-    <main id="main" className="container content-page narrow">
-      <div className="page-heading">
-        <h1>Terms of Service</h1>
-        <p>
-          These terms apply when you use the Ascent Pickleball website or make a
-          reservation through it.
-        </p>
-      </div>
-      <div className="prose">
-        <h2>Your account</h2>
+  const sections = [
+    { id: "your-account", title: "Your account", icon: UserRound, content: (
+      <>
         <p>
           Use accurate contact information so staff can reach you about your
           reservations. Keep your sign-in details secure, and contact Ascent
           staff if you suspect someone else is using your account.
         </p>
-
-        <h2>Reservations and payments</h2>
+      </>
+    ) },
+    { id: "reservations-and-payments", title: "Reservations and payments", icon: CalendarDays, content: (
+      <>
         <p>
           Private court reservations and open-play spots are subject to
           availability. Check your selected date, time, player limit, and total
@@ -34,28 +30,43 @@ export default function TermsPage() {
           confirming bookings. If you pay a reservation fee, settle the
           remaining balance at the venue before you play.
         </p>
-
-        <h2>Cancellations and refunds</h2>
+      </>
+    ) },
+    { id: "cancellations-and-refunds", title: "Cancellations and refunds", icon: ReceiptText, content: (
+      <>
         <p>
           Review the current cancellation and refund details in the{" "}
           <Link href="/#faq">booking FAQ</Link>. Contact Ascent staff for help
           with a specific reservation.
         </p>
-
-        <h2>At the courts</h2>
+      </>
+    ) },
+    { id: "at-the-courts", title: "At the courts", icon: MapPin, content: (
+      <>
         <p>
           Follow the <Link href="/court-rules">court rules</Link> for arrival
           times, player limits, equipment rentals, and safe play. Ascent staff
           may suspend play due to rain or unsafe court conditions.
         </p>
-
-        <h2>Privacy and contact</h2>
+      </>
+    ) },
+    { id: "privacy-and-contact", title: "Privacy and contact", icon: ShieldCheck, content: (
+      <>
         <p>
           See our <Link href="/privacy">Privacy Policy</Link> for how we handle
           your information and how to delete your account. For questions about
           these terms, use the <Link href="/#visit">venue contact details</Link>.
         </p>
-      </div>
-    </main>
+      </>
+    ) },
+  ];
+  return (
+    <GuidePage label="Terms of Service" sections={sections} footer={<Link href="/privacy">Privacy policy</Link>}>
+      <h1>Terms of <em>service</em></h1>
+      <p>
+          These terms apply when you use the Ascent Pickleball website or make a
+          reservation through it.
+        </p>
+    </GuidePage>
   );
 }

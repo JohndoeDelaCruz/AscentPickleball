@@ -295,6 +295,10 @@ export function SettingsForm({ initial, courtsReady = false, membership }: {
         <span><CalendarDays size={16} />{activeCourts(venue.courts).length} active courts</span>
         <span className={dirty ? "settings-unsaved" : ""}>{dirty ? "Unsaved venue changes" : "Saved venue settings"}</span>
       </div>}
+      <select className="settings-section-picker" aria-label="Venue settings section" value={section}
+        onChange={event => selectSection(event.target.value as SettingsSection)}>
+        {availableSections.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+      </select>
       <WorkspaceTabs id="settings" label="Venue settings sections" items={availableSections} value={section} onChange={selectSection} />
       <div className="venue-settings-layout">
         <div className="venue-settings-main">

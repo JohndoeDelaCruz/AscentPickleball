@@ -5,7 +5,7 @@ import { getCourtInventory, getVenue } from "./data";
 import { resolveSchedule } from "./schedule";
 import type { CalendarBooking } from "./types";
 
-async function readPosRows<Row>(read: (start: number, end: number) => PromiseLike<{
+export async function readPosRows<Row>(read: (start: number, end: number) => PromiseLike<{
   data: Row[] | null;
   error: PostgrestError | null;
 }>) {

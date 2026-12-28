@@ -34,11 +34,11 @@ const groups: NavigationGroup[] = [
     { tab: "inventory" },
     { href: membershipReviewPath, label: "Memberships", icon: IdCard },
   ] },
-  { label: "Finance", items: [
+  { label: "Money", items: [
+    { tab: "reports" },
     { tab: "transactions" },
     { href: expensesPath, label: "Expenses", icon: Wallet },
-    { tab: "reports" },
-    { href: "/admin/finance", label: "Booking finance", icon: ChartNoAxesCombined, requires: "manager" },
+    { href: "/admin/finance", label: "Reports", icon: ChartNoAxesCombined, requires: "manager" },
   ] },
   { label: "Administration", items: [
     { href: "/admin/settings", label: "Venue settings", icon: Settings2, requires: "manager" },

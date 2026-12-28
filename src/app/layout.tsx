@@ -8,6 +8,7 @@ import { PlayerServiceWorker } from "@/components/player-service-worker";
 import { ToastProvider } from "@/components/toast";
 import { getSession } from "@/lib/data";
 import "./globals.css";
+import "./dashboard.css";
 
 const body = DM_Sans({
   subsets: ["latin"],

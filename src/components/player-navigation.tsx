@@ -1,12 +1,14 @@
 "use client";
 
-import type { CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { CalendarDays, House, Settings, UserRound, Users } from "lucide-react";
+import { ArrowUpRight, CalendarDays, House, Settings, UserRound, Users } from "lucide-react";
 import { isPaddleStackDisplayPath, isPlayerBoardPath } from "@/lib/paddle-stack";
-import { isPlayerPath, playerAccountPath, playerBookingsPath, playerHomePath, playerOpenPlayPath, playerProfilePath } from "@/lib/player";
+import { isMembershipPath, isPlayerPath, isPolicyPath, playerAccountPath, playerBookingsPath, playerHomePath, playerOpenPlayPath, playerProfilePath } from "@/lib/player";
 import styles from "./player.module.css";
+import { DashboardLink } from "./dashboard-link";
+import Image from "next/image";
+
 
 const links = [
   { label: "Home", href: playerHomePath, icon: House },
@@ -22,20 +24,25 @@ export function PlayerNavigation() {
   if (!isPlayerPath(path) || isPaddleStackDisplayPath(path)) return null;
 
   const active = path === playerHomePath ? playerHomePath
+    : isMembershipPath(path) || isPolicyPath(path) ? playerAccountPath
     : path === playerAccountPath || path === playerProfilePath ? path
     : path === playerOpenPlayPath || isPlayerBoardPath(path) || (path === "/book" && search.get("play") === "open") ? playerOpenPlayPath
     : playerBookingsPath;
-  const activeIndex = links.findIndex(({ href }) => href === active);
 
   return (
-    <nav className={styles.navigation} aria-label="Player navigation" data-player-nav>
-      <div className={styles.navigationInner} style={{ "--active-tab": activeIndex, "--tab-count": links.length } as CSSProperties}>
+    <nav className={styles.navigation} aria-label="Player navigation" data-player-nav data-bookings>
+      <Link className={styles.navigationBrand} href="/" aria-label="Ascent Pickleball website">
+        <Image src="/ascent-logo.png" width={42} height={42} alt="" /><strong>Ascent Pickleball</strong>
+      </Link>
+      <div className={styles.navigationInner}>
         {links.map(({ label, href, icon: Icon }) => (
-          <Link key={href} href={href} aria-current={href === active ? "page" : undefined}>
+          <DashboardLink key={href} href={href} aria-current={href === active ? (path === href ? "page" : "location") : undefined}
+            eager={href === playerProfilePath || href === playerOpenPlayPath}>
             <Icon size={19} aria-hidden="true" /><span>{label}</span>
-          </Link>
+          </DashboardLink>
         ))}
       </div>
+      <Link href="/" className={styles.navigationWebsite}>Visit website <ArrowUpRight size={15} aria-hidden="true" /></Link>
     </nav>
   );
 }

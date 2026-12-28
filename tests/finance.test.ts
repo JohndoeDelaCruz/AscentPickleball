@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { courtBalance, moneyPeriod, summarizeRevenue } from "../src/lib/money";
+import { calendarTrends, chartDates } from "../src/lib/overview-trends";
 import {
   financeDaySchema,
   isReportMonth,
@@ -12,6 +14,36 @@ import {
   dayCsv,
   type FinanceBooking,
 } from "../src/lib/finance";
+
+test("financial reporting reconciles payment and refund totals in centavos", () => {
+  assert.deepEqual(moneyPeriod("2028-02-29"), { start: "2028-02-29", end: "2028-03-01" });
+  const totals = summarizeRevenue([
+    { method: "gcash", amount_cents: 12501, sale: { kind: "booking" } },
+    { method: "card", amount_cents: 4000, sale: { kind: "membership" } },
+  ], [{ method: "cash", amount_cents: 203, sale: { kind: "retail" } }]);
+  assert.equal(totals.net, 16298);
+  assert.equal(totals.sources.reduce((total, row) => total + row.net, 0), totals.net);
+  assert.equal(totals.methods.reduce((total, row) => total + row.net, 0), totals.net);
+  assert.equal(courtBalance([
+    { status: "confirmed", total_amount: 500.01, paid_amount: 200.09 },
+    { status: "cancelled", total_amount: 250, paid_amount: 50 },
+  ]), 29992);
+});
+
+test("overview trends bucket ledger entries by Philippine date and exclude the next period", () => {
+  const records = {
+    payments: [{ created_at: "2028-01-31T16:00:00Z", amount_cents: 1600 }],
+    refunds: [{ created_at: "2028-02-29T16:00:00Z", amount_cents: 600 }],
+    sales: [{ created_at: "2028-02-01T00:00:00Z", total_cents: 150 }],
+    bookings: [{ booking_date: "2028-02-29" }, { booking_date: "2028-03-01" }],
+  };
+  const monthly = calendarTrends("2028-02-10", "monthly", records);
+  assert.deepEqual(monthly[0], { day: "2028-02-01", net: 1600, retail: 150, reservations: 0 });
+  assert.equal(monthly.at(-1)?.reservations, 1);
+  assert.equal(chartDates("2028-02-10", "yearly").length, 12);
+  assert.deepEqual(calendarTrends("2028-02-10", "yearly", records)[2],
+    { day: "2028-03-01", net: -600, retail: 0, reservations: 1 });
+});
 
 test("finance periods handle leap months, year boundaries, invalid dates, and selected play dates", () => {
   assert.deepEqual(reportPeriod("2028-02", "2028-02-29"), {

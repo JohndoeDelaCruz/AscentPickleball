@@ -6,6 +6,9 @@ import { MembershipApplicationForm } from "@/components/membership-application-f
 import { MembershipStatus } from "@/components/membership-status";
 import { getCurrentMembership, getMembershipPlans, getSession, getVenueSettings } from "@/lib/data";
 import { membershipApplyPath, membershipPlanIdSchema, membershipStatus } from "@/lib/membership-applications";
+import layout from "@/components/player-page.module.css";
+import booking from "@/components/booking-layout.module.css";
+import styles from "../membership.module.css";
 
 export const metadata: Metadata = { title: "Apply for membership", robots: { index: false, follow: false } };
 
@@ -19,13 +22,15 @@ export default async function ApplyMembershipPage({ searchParams }: { searchPara
   const [application, plans, venue] = await Promise.all([getCurrentMembership(user.id), getMembershipPlans(), getVenueSettings()]);
   const status = application ? membershipStatus(application) : null;
   const showCurrentStatus = status === "Pending verification" || status === "Active" || status === "Payment rejected" || status === "Refunded";
-  return <main id="main" className="container membership-apply-page">
-    <div className="page-heading">
-      <Link className="text-link" href="/membership"><ArrowLeft size={16} /> Membership plans</Link>
-      <h1>Apply for membership</h1>
-    </div>
+  return <main id="main" className={`${layout.page} ${styles.page} player-dashboard`}>
+    <header className={`${booking.banner} ${styles.banner}`}>
+      <h1>Your <em>membership</em></h1>
+      <div className={booking.actions}>
+        <Link href="/membership"><ArrowLeft size={16} aria-hidden="true" /> Membership plans</Link>
+      </div>
+    </header>
     {application === undefined ? <p className="notice notice-warning">Online applications are currently unavailable. Contact the venue to apply.</p> : <>
-      {showCurrentStatus && <MembershipStatus application={application} />}
+      {showCurrentStatus && <div className={styles.status}><MembershipStatus application={application} /></div>}
       {status !== "Active" && status !== "Pending verification" && (
         <MembershipApplicationForm key={application?.id ?? selected} plans={plans} selected={selected}
           application={application?.status === "awaiting_payment" ? application : null}

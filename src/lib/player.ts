@@ -11,9 +11,12 @@ export const playerOpenPlayBookingPath = "/book?play=open";
 export const playerLeaderboardPath = "/open-play?view=leaderboard";
 export const playerNameMaxLength = 100;
 
+export const isMembershipPath = (path: string) => path === "/membership" || path === "/membership/apply";
+export const isPolicyPath = (path: string) => path === "/court-rules" || path === "/privacy" || path === "/terms";
+
 export function isPlayerPath(path: string) {
   return [playerHomePath, playerBookingsPath, playerProfilePath, playerAccountPath, playerOpenPlayPath, "/book"].includes(path)
-    || path.startsWith("/booking/") || isPlayerBoardPath(path);
+    || isMembershipPath(path) || isPolicyPath(path) || path.startsWith("/booking/") || isPlayerBoardPath(path);
 }
 
 export const playerHands = { left: "Left-handed", right: "Right-handed" } as const;

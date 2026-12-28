@@ -14,6 +14,16 @@ import {
   hasOpenPlay,
 } from "../src/lib/booking";
 import { defaultVenue } from "../src/lib/types";
+import { schedulePreview } from "../src/lib/schedule-preview";
+
+test("temporary previews use the override dates and keep the real block IDs", () => {
+  const blocks = introductoryBlocks();
+  const period = { id: "weekend", name: "Sunday hours", start_date: "2026-10-25", end_date: "2026-10-25", blocks };
+  const { groups, overlaps } = schedulePreview(blocks, period);
+  assert.deepEqual(groups.map(({ days }) => days), [[7]]);
+  assert.deepEqual(groups[0].blocks.map(({ id }) => id), blocks.filter(({ days }) => days.includes(7)).map(({ id }) => id));
+  assert.equal(overlaps.size, 0);
+});
 
 test("introductory week includes Friday morning private hours and two separate weekend sessions", () => {
   const config = { weekly: introductoryBlocks(), overrides: [] };
