@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type DragEvent, type HTMLAttributes, type ReactNode } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { ArrowUpToLine, CalendarDays, Check, ChevronDown, CirclePause, CircleX, Copy, ExternalLink, GripVertical, History, ImagePlus,
+import { ArrowUpToLine, CalendarDays, Check, CirclePause, CircleX, Copy, ExternalLink, GripVertical, History, ImagePlus,
   ListOrdered, Monitor, Plus, QrCode, Shuffle, Trash2, Trophy, Undo2, UserPlus, UsersRound, UserRoundCog, Zap } from "lucide-react";
 import { z } from "zod";
 import { formatDate, formatHour, isPastSlot } from "@/lib/booking";
@@ -374,7 +374,6 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
   const [share, setShare, shareClosing] = useAnimatedModal<{ path: string; scorekeeper: boolean }>();
   const [checkoutPlayer, setCheckoutPlayer, checkoutClosing] = useAnimatedModal<StackPlayer>();
   const [customMatch, setCustomMatch, customMatchClosing] = useAnimatedModal<Pick<StackCourt, "id" | "name">>();
-  const [showTools, setShowTools] = useState(false);
   const [checkInOpen, setCheckInOpen] = useState<boolean | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
   const drag = useRef<QueueDrag | null>(null);
@@ -523,6 +522,23 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
   const isClosed = board.status === "closed";
   const nextFour = board.next_players ?? waitingIds.slice(0, 4);
   const liveGame = board.courts.some((court) => court.game && !court.game.finished_at);
+  const closeDisabled = busy || liveGame;
+  const reopenDisabled = busy || state.connectionLost;
+  const closedAt = isClosed ? board.reopen_closed_at : undefined;
+  const playerUrl = playerBoardPath(session);
+
+  function openMonitor() {
+    const display = window.open(paddleStackDisplayPath(session), "ascent-venue-display", "popup,width=1200,height=760");
+    if (display) display.focus();
+    else showToast("Allow pop-ups for Ascent to open the monitor display.", "error");
+  }
+
+  async function reopenSession() {
+    if (!closedAt || reopenDisabled) return;
+    if (await run("paddle_stack_reopen", { p_closed_at: closedAt }))
+      showToast("Open-play session reopened.");
+  }
+
   const canCall = (court: StackCourt) => board.status === "playing" && court.active &&
     !state.connectionLost && (!court.game || Boolean(court.game.finished_at));
   const playerActions = (player: StackPlayer, waiting: boolean) => (
@@ -569,22 +585,33 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
           aria-controls="player-check-in" onClick={() => setCheckInOpen(!showCheckIn)}>
           <UserPlus size={17} aria-hidden="true" /> <span>Check in<span className={styles.longLabel}> a player</span></span>
         </button>}
-        <button className="button button-small" onClick={() => setShare({ path: playerBoardPath(session), scorekeeper: false })}>
+        <button className="button button-small" onClick={() => setShare({ path: playerUrl, scorekeeper: false })}>
           <QrCode size={17} aria-hidden="true" /> Player QR
         </button>
-        <button type="button" className={`button button-small ${styles.moreToggle}`}
-          aria-controls="session-actions" aria-expanded={showTools} onClick={() => setShowTools(!showTools)}>
-          More <ChevronDown size={16} aria-hidden="true" />
-        </button>
-        <div className={styles.moreActions} id="session-actions">
-          <Link className="button button-small" href={playerBoardPath(session)} target="_blank" rel="noreferrer">
+        <select className={`button button-small ${styles.moreSelect}`} aria-label="More session actions"
+          value="" onChange={event => {
+            switch (event.currentTarget.value) {
+              case "board": window.open(playerUrl, "_blank", "noopener,noreferrer"); break;
+              case "monitor": openMonitor(); break;
+              case "rankings": setRankingsView("session"); break;
+              case "photo": setRankingsView("photo"); break;
+              case "close": setConfirmClose(true); break;
+              case "reopen": void reopenSession(); break;
+            }
+          }}>
+          <option value="">More</option>
+          <option value="board">Player board</option>
+          <option value="monitor">Monitor display</option>
+          <option value="rankings">Rankings</option>
+          <option value="photo">Session photo</option>
+          {!isClosed && <option value="close" disabled={closeDisabled}>Close session</option>}
+          {closedAt && <option value="reopen" disabled={reopenDisabled}>Reopen session</option>}
+        </select>
+        <div className={styles.moreActions}>
+          <Link className="button button-small" href={playerUrl} target="_blank" rel="noreferrer">
             Player board <ExternalLink size={15} aria-hidden="true" />
           </Link>
-          <button type="button" className="button button-small" onClick={() => {
-            const display = window.open(paddleStackDisplayPath(session), "ascent-venue-display", "popup,width=1200,height=760");
-            if (display) display.focus();
-            else showToast("Allow pop-ups for Ascent to open the monitor display.", "error");
-          }}>
+          <button type="button" className="button button-small" onClick={openMonitor}>
             <Monitor size={17} aria-hidden="true" /> Monitor display
           </button>
           <button type="button" className="button button-small" aria-haspopup="dialog"
@@ -595,15 +622,11 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
             onClick={() => setRankingsView("photo")}>
             <ImagePlus size={16} aria-hidden="true" /> Session photo
           </button>
-          {!isClosed && <button className={`button button-small ${styles.closeSession}`} disabled={busy || liveGame} onClick={() => setConfirmClose(true)}>
+          {!isClosed && <button className={`button button-small ${styles.closeSession}`} disabled={closeDisabled} onClick={() => setConfirmClose(true)}>
             Close session
           </button>}
-          {isClosed && board.reopen_closed_at && (
-            <button type="button" className="button button-dark button-small" disabled={busy || state.connectionLost}
-              onClick={async () => {
-                if (await run("paddle_stack_reopen", { p_closed_at: board.reopen_closed_at }))
-                  showToast("Open-play session reopened.");
-              }}>
+          {closedAt && (
+            <button type="button" className="button button-dark button-small" disabled={reopenDisabled} onClick={reopenSession}>
               {busy ? "Reopening…" : "Reopen session"}
             </button>
           )}

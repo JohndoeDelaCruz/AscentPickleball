@@ -710,7 +710,7 @@ dialog.rankingsPanel :global(.modal-header) h2 {
   gap: 8px;
   flex-wrap: wrap;
 }
-.tools .moreToggle { display: none; }
+.tools .moreSelect { display: none; }
 .moreActions { display: contents; }
 .tools :global(.button), .courtActions :global(.button) {
   min-height: 42px;
@@ -785,16 +785,15 @@ dialog.rankingsPanel :global(.modal-header) h2 {
   .summary dd { font-size: 1.25rem; }
   .tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(26%, 1fr)); gap: 6px; }
   .tools :global(.button) { padding-inline: 3px; gap: 4px; font-size: .8rem; min-height: 44px; }
-  .tools .moreToggle { display: inline-flex; }
-  .moreToggle[aria-expanded="true"] svg { transform: rotate(180deg); }
-  .moreActions {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(2, minmax(0,1fr));
-    gap: 6px;
+  .tools .moreSelect {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    appearance: auto;
+    text-align: center;
+    cursor: pointer;
   }
-  .moreToggle[aria-expanded="false"] + .moreActions, .longLabel { display: none; }
-  .tools .closeSession { margin: 0; }
+  .moreActions, .longLabel { display: none; }
 }
 
 @container stack (max-width: 310px) {
