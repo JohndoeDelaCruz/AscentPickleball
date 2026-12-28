@@ -1,16 +1,16 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, UserRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { authRedirect, safeRedirect } from "@/lib/redirect";
-import { readStaffMembership } from "@/lib/session-access";
 import { authCallbackUrl } from "@/lib/site-url";
 import { captchaOptions, captchaTokenSchema } from "@/lib/captcha";
 import { TurnstileCheck } from "./turnstile-check";
-import styles from "./auth.module.css";
+import { readStaffMembership } from "@/lib/session-access";
+import { Brand } from "./brand";
 
 export function AuthForm({
   next,
@@ -28,8 +28,6 @@ export function AuthForm({
   const [mode, setMode] = useState<"login" | "signup" | "forgot" | "reset">(
     recovery ? "reset" : "login",
   );
-  const heading = useRef<HTMLHeadingElement>(null);
-  const previousMode = useRef(mode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -45,11 +43,6 @@ export function AuthForm({
   const needsCaptcha = mode !== "reset";
   const router = useRouter();
   const safeNext = safeRedirect(next, "");
-
-  useEffect(() => {
-    if (previousMode.current !== mode) heading.current?.focus();
-    previousMode.current = mode;
-  }, [mode]);
 
   useEffect(() => {
     function resume(event: PageTransitionEvent) {
@@ -171,152 +164,163 @@ export function AuthForm({
     setMessage("");
   }
   return (
-    <form className={styles.form} method="post" onSubmit={submit}>
-      <div className={styles.intro}>
-        <h1 ref={heading} tabIndex={-1}>
-          {mode === "signup"
-            ? "Create an account"
-            : mode === "forgot"
-              ? "Reset your password"
-              : mode === "reset"
-                ? "Choose a new password"
-                : "Log in"}
-        </h1>
-        {mode === "forgot" && (
-          <p>Enter your email and we’ll send a link to reset your password.</p>
-        )}
-        {mode === "reset" && <p>Use at least 8 characters for your new password.</p>}
-      </div>
-      {offersGoogle && (
-        <div className={styles.social}>
-          <button type="button" className={styles.google} disabled={busy} aria-busy={pendingMethod === "google" || undefined} onClick={continueWithGoogle}>
-            <Image src="/google-g.png" alt="" width={18} height={18} />
-            <span>{pendingMethod === "google" ? "Opening Google…" : mode === "signup" ? "Sign up with Google" : "Sign in with Google"}</span>
-          </button>
-          <div className={styles.divider}>or use email</div>
+    <div className="auth-form">
+      <header className="auth-panel-header">
+        <div className="auth-brand">
+          <Brand compact />
+          <span aria-hidden="true">Ascent Pickleball</span>
         </div>
-      )}
-      {googleError && <div className="error-message" role="alert">{googleError}</div>}
-      <div className={styles.fields}>
-        {mode === "signup" && (
-          <label className={styles.field}>
-            <span>Full name</span>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              name="name"
-              autoComplete="name"
-              placeholder="Your full name"
-              required
-              minLength={2}
-              maxLength={100}
-            />
-          </label>
-        )}
-        {mode !== "reset" && (
-          <label className={styles.field}>
-            <span>Email address</span>
-            <input
-              type="email"
-              name="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoComplete="email"
-              placeholder="you@example.com"
-              required
-            />
-          </label>
-        )}
-        {mode !== "forgot" && (
-          <div className={styles.field}>
-            <div className={styles.passwordLabel}>
-              <label htmlFor="auth-password">{mode === "reset" ? "New password" : "Password"}</label>
-              {mode === "login" && (
-                <button type="button" disabled={busy} onClick={() => changeMode("forgot")}>
-                  Forgot password?
-                </button>
+      </header>
+      <form className="auth-fields-form" onSubmit={submit}>
+        <div className="auth-intro">
+          <h1>
+            {mode === "signup"
+              ? "Create an account"
+              : mode === "forgot"
+                ? "Reset your password"
+                : mode === "reset"
+                  ? "Choose a new password"
+                  : "Log in"}
+          </h1>
+          {mode === "forgot" && (
+            <p>Enter your email and we’ll send a link to reset your password.</p>
+          )}
+          {mode !== "reset" && (
+            <div className="auth-mode-switch">
+              {mode !== "forgot" && (
+                <span>{mode === "login" ? "New to Ascent?" : "Already have an account?"}</span>
               )}
-            </div>
-            <div className={styles.password}>
-              <input
-                id="auth-password"
-                name="password"
-                type={passwordVisible ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete={mode === "login" ? "current-password" : "new-password"}
-                placeholder={mode === "login" ? "Your password" : "At least 8 characters"}
-                required
-                minLength={mode === "login" ? 1 : 8}
-                maxLength={128}
-              />
               <button
                 type="button"
-                aria-label={passwordVisible ? "Hide password" : "Show password"}
-                onClick={() => setPasswordVisible((visible) => !visible)}
+                disabled={busy}
+                onClick={() => changeMode(mode === "login" ? "signup" : "login")}
               >
-                {passwordVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                <UserRound size={16} aria-hidden="true" />
+                {mode === "login" ? "Create account" : "Log in"}
               </button>
             </div>
+          )}
+        </div>
+        {offersGoogle && (
+          <div className="auth-social">
+            {googleError && <div className="error-message" role="alert">{googleError}</div>}
+            <button
+              type="button"
+              className="auth-google"
+              disabled={busy}
+              aria-busy={pendingMethod === "google" || undefined}
+              onClick={continueWithGoogle}
+            >
+              <Image src="/google-g.png" alt="" width={18} height={18} />
+              <span>
+                {pendingMethod === "google" ? "Opening Google…" : mode === "signup" ? "Sign up with Google" : "Sign in with Google"}
+              </span>
+            </button>
+            <div className="auth-email-divider">or use email</div>
           </div>
         )}
-      </div>
-      {needsCaptcha && (
-        <TurnstileCheck
-          key={mode}
-          action={mode === "forgot" ? "password_reset" : mode}
-          revision={captchaRevision}
-          onToken={setCaptchaToken}
-        />
-      )}
-      {error && (
-        <div className="error-message" role="alert">
-          {error}
-        </div>
-      )}
-      {message && (
-        <div className="success-message" role="status">
-          {message}
-        </div>
-      )}
-      <button
-        type="submit"
-        className={styles.submit}
-        aria-busy={pendingMethod === "email" || undefined}
-        disabled={busy || (needsCaptcha && !captchaToken)}
-      >
-        {pendingMethod === "email"
-          ? "One moment…"
-          : mode === "signup"
-            ? "Create account"
-            : mode === "forgot"
-              ? "Send reset link"
-              : mode === "reset"
-                ? "Update password"
-                : "Log in"}
-        <ArrowRight size={18} aria-hidden="true" />
-      </button>
-      {mode === "signup" && (
-        <p className={styles.privacy}>
-          By creating an account, you agree to our <Link href="/terms">terms</Link> and <Link href="/privacy">privacy policy</Link>.
-          We use your details to manage your reservations.
-        </p>
-      )}
-      {mode !== "reset" && (
-        <div className={styles.switchMode}>
-          {mode !== "forgot" && (
-            <span>{mode === "login" ? "New here?" : "Already have an account?"}</span>
+        <div className="auth-fields">
+          {mode === "signup" && (
+            <label className="field">
+              <span>Full name</span>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                autoComplete="name"
+                placeholder="Your full name"
+                required
+                minLength={2}
+                maxLength={100}
+              />
+            </label>
           )}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => changeMode(mode === "login" ? "signup" : "login")}
-          >
-            {mode === "forgot" && <ArrowLeft size={16} aria-hidden="true" />}
-            {mode === "login" ? "Create account" : mode === "forgot" ? "Back to login" : "Log in"}
-          </button>
+          {mode !== "reset" && (
+            <label className="field">
+              <span>Email address</span>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                placeholder="you@example.com"
+                required
+              />
+            </label>
+          )}
+          {mode !== "forgot" && (
+            <div className="field">
+              <label htmlFor="auth-password">{mode === "reset" ? "New password" : "Password"}</label>
+              <div className="password-input">
+                <input
+                  id="auth-password"
+                  type={passwordVisible ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete={
+                    mode === "login" ? "current-password" : "new-password"
+                  }
+                  placeholder={
+                    mode === "signup" ? "At least 8 characters" : "Your password"
+                  }
+                  required
+                  minLength={mode === "login" ? 1 : 8}
+                  maxLength={128}
+                />
+                <button
+                  type="button"
+                  aria-label={passwordVisible ? "Hide password" : "Show password"}
+                  onClick={() => setPasswordVisible((visible) => !visible)}
+                >
+                  {passwordVisible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
-      )}
-    </form>
+        {mode === "login" && (
+          <button type="button" className="auth-forgot" disabled={busy} onClick={() => changeMode("forgot")}>
+            Forgot password?
+          </button>
+        )}
+        {needsCaptcha && (
+          <TurnstileCheck
+            key={mode}
+            action={mode === "forgot" ? "password_reset" : mode}
+            revision={captchaRevision}
+            onToken={setCaptchaToken}
+          />
+        )}
+        {error && (
+          <div className="error-message" role="alert">
+            {error}
+          </div>
+        )}
+        {message && (
+          <div className="success-message" role="status">
+            {message}
+          </div>
+        )}
+        <button
+          className="button button-dark"
+          disabled={busy || (needsCaptcha && !captchaToken)}
+        >
+          {pendingMethod === "email"
+            ? "One moment…"
+            : mode === "signup"
+              ? "Create account"
+              : mode === "forgot"
+                ? "Send reset link"
+                : mode === "reset"
+                  ? "Update password"
+                  : "Log in"}
+        </button>
+        {mode === "signup" && (
+          <p className="small-print auth-privacy">
+            By creating an account, you agree to our{" "}
+            <Link href="/privacy">privacy policy</Link>. We use your details to manage your reservations.
+          </p>
+        )}
+      </form>
+    </div>
   );
 }

@@ -3,16 +3,18 @@ import localFont from "next/font/local";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowUpRight } from "lucide-react";
 import { AuthForm } from "@/components/auth-form";
 import { Brand } from "@/components/brand";
-import layout from "@/components/player-page.module.css";
-import styles from "@/components/auth.module.css";
 import { getSession } from "@/lib/data";
 import { authRedirect } from "@/lib/redirect";
-
 export const metadata: Metadata = { title: "Your account" };
-const googleSans = localFont({ src: "./google-sans-medium.woff2", weight: "500", display: "swap", adjustFontFallback: false, variable: "--font-google-button" });
+const googleSans = localFont({
+  src: "./google-sans-medium.woff2",
+  weight: "500",
+  display: "swap",
+  adjustFontFallback: false,
+  variable: "--font-google-button",
+});
 
 export default async function LoginPage({
   searchParams,
@@ -28,52 +30,56 @@ export default async function LoginPage({
   const recovery = params.recovery === "true";
   const googleError = params.error === "google-cancelled"
     ? "Google sign-in was canceled. Try again when you’re ready."
-    : params.error === "google" ? "We couldn’t finish signing in with Google. Try again or use your email." : undefined;
+    : params.error === "google"
+      ? "We couldn’t finish signing in with Google. Try again or use your email."
+      : undefined;
   const { user, staff } = await getSession();
   if (user && !recovery && !params.error)
     redirect(authRedirect(params.next, staff));
   return (
-    <main id="main" className={`${layout.page} ${styles.entry} ${googleSans.variable}`}>
-      <header className={styles.header}>
-        <Brand />
-        <Link className={styles.browse} href="/book">
-          Browse courts <ArrowUpRight size={16} aria-hidden="true" />
-        </Link>
-      </header>
-      <div className={styles.content}>
-        <div className={styles.visual}>
-          <Image
-            src="/ascent-courts-hero.png"
-            alt=""
-            fill
-            sizes="(min-width: 1240px) 590px, (min-width: 850px) 48vw, (min-width: 580px) 550px, 100vw"
-            loading="eager"
+    <main id="main" className={`auth-section ${googleSans.variable}`}>
+      <div className="auth-layout">
+        <div className="auth-visual">
+          <div className="auth-visual-photo">
+            <Image
+              src="/pickleball-equipment.jpg"
+              alt=""
+              fill
+              sizes="(min-width: 850px) 50vw, 100vw"
+              loading="eager"
+            />
+          </div>
+          <div className="auth-visual-brand auth-brand">
+            <Brand compact />
+            <span aria-hidden="true">Ascent Pickleball</span>
+          </div>
+          <p>Book your<br />next match.</p>
+        </div>
+        <div className="auth-card">
+          <AuthForm
+            next={typeof params.next === "string" ? params.next : undefined}
+            recovery={recovery}
+            initialGoogleError={googleError}
+            initialMessage={params.deleted === "1" && !recovery && !params.error ? "Your account has been deleted." : undefined}
+            initialError={
+              params.error === "access"
+                ? "You’re signed in, but we couldn’t load your account access. Please try again."
+                : params.error === "confirmation"
+                  ? "This email confirmation link couldn’t be verified. If you already confirmed your email, log in below."
+                  : params.error && !googleError
+                    ? "That sign-in link couldn’t restore your session. If you just confirmed your email, try logging in below with your email and password."
+                    : undefined
+            }
           />
-          <p>In good <em>company.</em></p>
+          <footer className="auth-panel-footer">
+            <span>© {new Date().getFullYear()} Ascent Pickleball</span>
+            <div>
+              <Link href="/book">Browse courts</Link>
+              <Link href="/privacy">Privacy policy</Link>
+            </div>
+          </footer>
         </div>
-        <AuthForm
-          next={typeof params.next === "string" ? params.next : undefined}
-          recovery={recovery}
-          initialGoogleError={googleError}
-          initialMessage={params.deleted === "1" && !recovery && !params.error ? "Your account has been deleted." : undefined}
-          initialError={
-            params.error === "access"
-              ? "You’re signed in, but we couldn’t load your account access. Please try again."
-              : params.error === "confirmation"
-                ? "This confirmation link is invalid or has expired. If your email is already confirmed, log in below."
-                : params.error && !googleError
-                  ? "That sign-in link couldn’t restore your session. If you confirmed your email, try logging in with your email and password."
-                  : undefined
-          }
-        />
       </div>
-      <footer className={styles.footer}>
-        <span>© {new Date().getFullYear()} Ascent Pickleball</span>
-        <div>
-          <Link href="/privacy">Privacy policy</Link>
-          <Link href="/terms">Terms</Link>
-        </div>
-      </footer>
     </main>
   );
 }
