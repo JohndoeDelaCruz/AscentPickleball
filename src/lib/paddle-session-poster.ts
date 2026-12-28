@@ -1,7 +1,29 @@
 import { formatDate, formatHour } from "./booking";
-import type { StackBoard } from "./paddle-stack";
+import type { MonthlyLeaderboard, StackBoard, StackRankings } from "./paddle-stack";
 
-export type PosterData = Pick<StackBoard, "play_date" | "start_hour" | "end_hour" | "status" | "rankings">;
+type SessionData = Pick<StackBoard, "play_date" | "start_hour" | "end_hour" | "status" | "rankings">;
+type PosterPlayer = Pick<StackRankings["players"][number], "id" | "rank" | "name" | "wins" | "losses" | "draws" | "played">;
+type MonthlyData = Pick<MonthlyLeaderboard, "month" | "current_month" | "minimum_sessions"> & {
+  rankings: { minimum_games: number; players: PosterPlayer[] };
+};
+export type PosterData = SessionData | MonthlyData;
+
+// Use the unique position as the photo key. Multiple players can share the same place.
+export function monthlyPoster(data: MonthlyLeaderboard) {
+  const avatars: Record<string, string> = {};
+  const players = data.players.map(({ position, place, name, wins, losses, draws, played, avatar_data, leader_photo }) => {
+    const id = String(position);
+    const photo = avatar_data ?? leader_photo;
+    if (photo) avatars[id] = photo;
+    return { id, rank: place, name, wins, losses, draws, played };
+  });
+  const board: MonthlyData = {
+    month: data.month, current_month: data.current_month, minimum_sessions: data.minimum_sessions,
+    rankings: { minimum_games: data.minimum_matches, players },
+  };
+  return { board, avatars };
+}
+
 export type PosterFormat = "feed" | "story";
 export const posterHeight = { feed: 1350, story: 1920 };
 const posterPageSize = 6;
@@ -11,7 +33,7 @@ export function posterPages(board: PosterData) {
 }
 
 // Distribute the list evenly so the last image never has a lone player after a full page.
-export function posterRows(board: PosterData, page: number) {
+export function posterRows(board: PosterData, page: number): PosterPlayer[] {
   const players = board.rankings?.players ?? [];
   const pages = posterPages(board);
   if (!pages || page < 0 || page >= pages) return [];
@@ -21,6 +43,7 @@ export function posterRows(board: PosterData, page: number) {
 
 export function posterFilename(board: PosterData, format: PosterFormat, page: number | null) {
   const suffix = page === null ? "photo" : "standings-" + (page + 1);
+  if ("month" in board) return `ascent-monthly-${board.month.slice(0, 7)}-${suffix}-${format}.png`;
   return `ascent-open-play-${board.play_date}-${board.start_hour}h-${suffix}-${format}.png`;
 }
 
@@ -36,7 +59,7 @@ const dark = "#092e24";
 const paper = "#f8fff3";
 const rate = new Intl.NumberFormat("en-PH", { style: "percent" });
 
-export async function createSessionPoster(
+export async function createPaddlePoster(
   board: PosterData, format: PosterFormat, page: number | null, photo?: File,
   avatars: Record<string, string> = {},
 ) {
@@ -104,9 +127,11 @@ export async function createSessionPoster(
     const top = story ? 190 : 44;
     const bottom = h - (story ? 215 : 62);
     const strip = top + (story ? 366 : 300);
-    const date = formatDate(board.play_date, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
-    const hours = formatHour(board.start_hour) + " – " + formatHour(board.end_hour);
-    const final = board.status === "closed";
+    const monthly = "month" in board;
+    const date = monthly ? formatDate(board.month, { month: "long", year: "numeric" })
+      : formatDate(board.play_date, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+    const period = monthly ? "MONTHLY RANKINGS" : formatHour(board.start_hour) + " – " + formatHour(board.end_hour);
+    const final = monthly ? board.month < board.current_month : board.status === "closed";
     ctx.fillStyle = dark;
     ctx.fillRect(0, 0, w, h);
     framed(court, 0, strip + 120, false);
@@ -147,7 +172,7 @@ export async function createSessionPoster(
     ctx.translate(0, strip + 99);
     ctx.rotate(-.04);
     text(date.toUpperCase(), 62, 0, 33, dark, 524, 800);
-    text(hours, 1018, 0, 33, dark, 407, 800, "right");
+    text(period, 1018, 0, 33, dark, 407, 800, "right");
     ctx.restore();
 
     const start = strip + 174;
@@ -164,7 +189,7 @@ export async function createSessionPoster(
       framed(asset, start, height, Boolean(group), 992);
       ctx.restore();
     } else {
-      const heading = final ? "FINAL STANDINGS" : "SESSION STANDINGS";
+      const heading = final ? "FINAL STANDINGS" : monthly ? "CURRENT STANDINGS" : "SESSION STANDINGS";
       text(heading, 56, start + 39, 42, paper, 567, 800, "left", display);
       text("RECORD", 756, start + 36, 24, "#c2dbcd", 206, 700, "center");
       text("WIN RATE", 1006, start + 36, 24, "#c2dbcd", 167, 700, "right");
@@ -206,7 +231,9 @@ export async function createSessionPoster(
         text(rate.format(player.wins / player.played), 1006, base + 14, 43, ink, 135, 800, "right");
       });
       const minimum = board.rankings?.minimum_games;
-      text(minimum ? minimum + " games to qualify" : "", 59, bottom - 39, 26, "#bed8c9", 735, 500);
+      const qualification = monthly ? `${minimum} games across ${board.minimum_sessions} sessions to qualify`
+        : minimum ? minimum + " games to qualify" : "";
+      text(qualification, 59, bottom - 39, 26, "#bed8c9", 735, 500);
       if (posterPages(board) > 1) text((page + 1) + " / " + posterPages(board), 1019, bottom - 39, 27, paper, 202, 700, "right");
     }
     text("GOOD GAMES. HIGHER TOGETHER.", 57, bottom + 14, 31, lime, 805, 800, "left", display);

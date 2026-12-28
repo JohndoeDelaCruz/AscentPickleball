@@ -2,16 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, Download, ImagePlus, Share2, X } from "lucide-react";
-import type { StackBoard } from "@/lib/paddle-stack";
-import { createSessionPoster, posterHeight, posterPages, type PosterData, type PosterFormat } from "@/lib/paddle-session-poster";
+import { formatDate } from "@/lib/booking";
+import { createPaddlePoster, posterHeight, posterPages, type PosterData, type PosterFormat } from "@/lib/paddle-session-poster";
 import styles from "./paddle-rankings-panel.module.css";
 
 type Preview = { file: File; url: string; shareable: boolean };
 
-export function SessionPhoto({ board, reconnecting, avatars, loadingAvatars, onBack }: {
-  board: StackBoard; reconnecting: boolean; onBack?: () => void;
-  avatars: Record<string, string>; loadingAvatars: boolean;
+export function RankingsPhoto({ board, reconnecting, avatars, loadingAvatars, onBack }: {
+  board: PosterData; reconnecting?: boolean; onBack?: () => void;
+  avatars: Record<string, string>; loadingAvatars?: boolean;
 }) {
+  const monthly = "month" in board;
   const input = useRef<HTMLInputElement>(null);
   const [format, setFormat] = useState<PosterFormat>("feed");
   const [photo, setPhoto] = useState<File>();
@@ -27,7 +28,7 @@ export function SessionPhoto({ board, reconnecting, avatars, loadingAvatars, onB
   const portraits = selected === null ? undefined : avatars;
   const waitingForPhotos = selected !== null && loadingAvatars;
   // Polling produces a fresh board object every three seconds. Render only when poster data changes.
-  const snapshot = JSON.stringify({
+  const snapshot = JSON.stringify(monthly ? board : {
     play_date: board.play_date, start_hour: board.start_hour, end_hour: board.end_hour,
     status: board.status, rankings: selected === null ? undefined : board.rankings,
   } satisfies PosterData);
@@ -39,7 +40,7 @@ export function SessionPhoto({ board, reconnecting, avatars, loadingAvatars, onB
     setError("");
     setMessage("");
     if (waitingForPhotos) return;
-    createSessionPoster(JSON.parse(snapshot), format, selected, picture, portraits).then(file => {
+    createPaddlePoster(JSON.parse(snapshot), format, selected, picture, portraits).then(file => {
       if (cancelled) return;
       url = URL.createObjectURL(file);
       const shareable = typeof navigator.share === "function" && navigator.canShare?.({ files: [file] }) === true;
@@ -73,7 +74,7 @@ export function SessionPhoto({ board, reconnecting, avatars, loadingAvatars, onB
         </div>
         <div className={styles.preview} data-story={format === "story"}>
           {error ? <div role="alert">{error} <button className="button button-small" onClick={() => retry(n => n + 1)}>Retry</button></div>
-            : preview ? <img src={preview.url} alt={`Ascent Open Play ${selected === null ? "photo" : "standings"} for ${board.play_date}`}
+            : preview ? <img src={preview.url} alt={`Ascent Open Play ${selected === null ? "photo" : "standings"} for ${monthly ? formatDate(board.month, { month: "long", year: "numeric" }) : board.play_date}`}
               width={1080} height={posterHeight[format]} />
               : <span role="status">{waitingForPhotos ? "Loading profile photos…" : "Creating preview…"}</span>}
         </div>
@@ -84,7 +85,7 @@ export function SessionPhoto({ board, reconnecting, avatars, loadingAvatars, onB
             <button className="icon-button" aria-label="Next image" disabled={selected === pages - 1} onClick={() => setPage(selected + 1)}><ChevronRight size={18} /></button>
           </nav>
         )}
-        <div className={styles.editorActions}>
+        {!monthly && <div className={styles.editorActions}>
           <input hidden type="file" accept="image/jpeg,image/png,image/webp" ref={input} onChange={event => {
             const file = event.currentTarget.files?.[0];
             event.currentTarget.value = "";
@@ -100,12 +101,12 @@ export function SessionPhoto({ board, reconnecting, avatars, loadingAvatars, onB
             <ImagePlus size={17} /> {photo ? "Change photo" : "Add group photo"}
           </button>
           {photo && <button className="icon-button" aria-label="Remove group photo" onClick={() => setPhoto(undefined)}><X size={17} /></button>}
-        </div>
-        {pages > 0 && <label className={styles.include}>
+        </div>}
+        {!monthly && pages > 0 && <label className={styles.include}>
           <input type="checkbox" checked={showNames} onChange={event => setShowNames(event.target.checked)} />
           Show standings with names and profile photos
         </label>}
-        <p>{selected !== null && pages > 1 ? "Save each image for a multi-photo post." : "Ready for Facebook or Instagram."} Photos stay on this device.</p>
+        <p>{selected !== null && pages > 1 ? "Save each image for a multi-photo post." : "Ready for Facebook or Instagram."}{!monthly && " Photos stay on this device."}</p>
         {reconnecting && selected !== null && <p role="status">Reconnecting. Standings may be out of date.</p>}
         {message && <p role="status">{message}</p>}
       </div>

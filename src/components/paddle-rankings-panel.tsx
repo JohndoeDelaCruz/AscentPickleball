@@ -10,7 +10,8 @@ import { Modal } from "./modal";
 import { WorkspaceTabs } from "./workspace-tabs";
 import { PaddleStackRankings, RankingsTable } from "./paddle-stack-rankings";
 import { usePaddleStackAvatarState } from "./use-paddle-stack-avatars";
-import { SessionPhoto } from "./paddle-session-photo";
+import { monthlyPoster } from "@/lib/paddle-session-poster";
+import { RankingsPhoto } from "./paddle-session-photo";
 import styles from "./paddle-stack.module.css";
 import panel from "./paddle-rankings-panel.module.css";
 
@@ -45,6 +46,7 @@ function Podium({ players, title }: { players: Leader[]; title: string }) {
 }
 
 function MonthlyStandings() {
+  const [photo, setPhoto] = useState<ReturnType<typeof monthlyPoster>>();
   const [month, setMonth] = useState<string>();
   const [attempt, retry] = useState(0);
   const [data, setData] = useState<MonthlyLeaderboard | null>(null);
@@ -66,17 +68,37 @@ function MonthlyStandings() {
     return () => controller.abort();
   }, [month, attempt]);
 
+  if (photo) return <RankingsPhoto {...photo} onBack={() => setPhoto(undefined)} />;
   if (failed) return <div className={panel.empty} role="alert">
     Monthly rankings couldn’t load.
     <button className="button button-small" onClick={() => { setFailed(false); retry(n => n + 1); }}>Retry</button>
   </div>;
   if (!data) return <p className={panel.empty} role="status">Loading monthly rankings…</p>;
+  return (
+    <>
+      <div className={styles.rankingsPanelContent} tabIndex={0} role="region" aria-label="Monthly rankings">
+        <MonthlyTable data={data} onMonthChange={date => {
+          setData(null);
+          setMonth(date);
+        }} />
+      </div>
+      {data.players.length > 0 && (
+        <div className={panel.footer}>
+          <button className="button button-dark" onClick={() => setPhoto(monthlyPoster(data))}>
+            <ImagePlus size={19} aria-hidden="true" /> Create monthly photo
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function MonthlyTable({ data, onMonthChange }: { data: MonthlyLeaderboard; onMonthChange: (date: string) => void }) {
   const { month: date, first_month, current_month, minimum_matches, minimum_sessions } = data;
   function move(offset: number) {
     const next = new Date(date + "T12:00:00Z");
     next.setUTCMonth(next.getUTCMonth() + offset);
-    setData(null);
-    setMonth(next.toISOString().slice(0, 10));
+    onMonthChange(next.toISOString().slice(0, 10));
   }
   const players = data.players.map(p => ({
     ...p, rank: p.place, id: String(p.position), avatar: p.avatar_data ?? p.leader_photo ?? undefined,
@@ -117,9 +139,7 @@ export function MonthlyRankingsButton() {
       </button>
       {open && <Modal title="Monthly rankings" placement="right" className={styles.rankingsPanel}
         closing={closing} onClose={() => setOpen(null)}>
-        <div className={styles.rankingsPanelContent} role="region" aria-label="Monthly standings" tabIndex={0}>
-          <MonthlyStandings />
-        </div>
+        <MonthlyStandings />
       </Modal>}
     </>
   );
@@ -156,7 +176,7 @@ export function PaddleRankingsPanel({ board, session, initialView, reconnecting,
     <Modal title={view === "photo" ? "Session photo" : "Rankings"} placement="right"
       className={styles.rankingsPanel} closing={closing} onClose={onClose}>
       {view === "photo" ? (
-        <SessionPhoto board={board} reconnecting={reconnecting} avatars={avatars} loadingAvatars={loading}
+        <RankingsPhoto board={board} reconnecting={reconnecting} avatars={avatars} loadingAvatars={loading}
           onBack={initialView === "session" ? () => setView("session") : undefined} />
       ) : (
         <>
@@ -164,7 +184,8 @@ export function PaddleRankingsPanel({ board, session, initialView, reconnecting,
             <WorkspaceTabs id="staff-ranks" items={tabs} value={view} onChange={setView} label="Rankings period" />
           </div>
           {tabs.map(({ id }) => (
-            <div key={id} id={`staff-ranks-panel-${id}`} className={styles.rankingsPanelContent}
+            <div key={id} id={`staff-ranks-panel-${id}`}
+              className={id === "monthly" ? panel.monthlyView : styles.rankingsPanelContent}
               hidden={id !== view} role="tabpanel" aria-labelledby={`staff-ranks-tab-${id}`} tabIndex={0}>
               {id === view && (id === "monthly" ? <MonthlyStandings /> :
                 <SessionStandings board={board} session={session} reconnecting={reconnecting} avatars={avatars} />)}

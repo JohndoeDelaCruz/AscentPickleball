@@ -32,6 +32,12 @@
 }
 .month { margin-bottom: 2px; }
 .month + .podium { margin-bottom: 0; }
+.monthlyView:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
 .month time { font-size: 1.12rem; font-weight: 720; letter-spacing: -.03em; }
 .empty {
   display: grid;
