@@ -3,7 +3,10 @@ import { ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, CircleHelp,
 import { BookingDate } from "@/components/booking-layout";
 import bookings from "@/components/booking-layout.module.css";
 import { DashboardLink } from "@/components/dashboard-link";
+import { RankingsPhotoButton } from "@/components/paddle-session-photo";
+import app from "@/components/player-app.module.css";
 import { formatDate, formatHour } from "@/lib/booking";
+import { monthlyPoster } from "@/lib/paddle-session-poster";
 import { playerFinalResultsPath, type MonthlyLeaderboard, type SessionHistory, type SessionHistoryItem } from "@/lib/paddle-stack";
 import { playerBookingsPath, playerLeaderboardPath, playerOpenPlayBookingPath, playerOpenPlayPath } from "@/lib/player";
 import { OpenPlayLeaderCard, OpenPlayStandings } from "./open-play-standings";
@@ -147,7 +150,10 @@ export function Leaderboard({ data }: { data: MonthlyLeaderboard }) {
           </details>
         </div>
         <section className={styles.group} aria-labelledby="monthly-standings">
-          <h2 id="monthly-standings">Standings</h2>
+          <header className={app.groupHeading}>
+            <h2 id="monthly-standings">Standings</h2>
+            <RankingsPhotoButton {...monthlyPoster(data)} />
+          </header>
           <OpenPlayStandings monthly caption={`Open Play leaderboard for ${label}`} players={standings} unrankedLabel="Qualifying"
             emptyMessage="No scored matches linked to player accounts this month." />
         </section>

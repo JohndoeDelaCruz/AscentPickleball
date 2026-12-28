@@ -4,14 +4,39 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, Download, ImagePlus, Share2, X } from "lucide-react";
 import { formatDate } from "@/lib/booking";
 import { createPaddlePoster, posterHeight, posterPages, type PosterData, type PosterFormat } from "@/lib/paddle-session-poster";
+import { Modal } from "./modal";
+import { useAnimatedModal } from "./use-animated-modal";
+import app from "./player-app.module.css";
+import stack from "./paddle-stack.module.css";
 import styles from "./paddle-rankings-panel.module.css";
 
 type Preview = { file: File; url: string; shareable: boolean };
 
-export function RankingsPhoto({ board, reconnecting, avatars, loadingAvatars, onBack }: {
-  board: PosterData; reconnecting?: boolean; onBack?: () => void;
-  avatars: Record<string, string>; loadingAvatars?: boolean;
-}) {
+type RankingsPhotoProps = {
+  board: PosterData;
+  reconnecting?: boolean;
+  avatars: Record<string, string>;
+  loadingAvatars?: boolean;
+};
+
+export function RankingsPhotoButton(props: RankingsPhotoProps) {
+  const [open, setOpen, closing] = useAnimatedModal<true>();
+  if (!posterPages(props.board)) return null;
+
+  return (
+    <>
+      <button type="button" className={app.action} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <Download size={16} aria-hidden="true" /> Save photo
+      </button>
+      {open && <Modal title={"month" in props.board ? "Monthly rankings photo" : "Session photo"}
+        placement="right" className={stack.rankingsPanel} closing={closing} onClose={() => setOpen(null)}>
+        <RankingsPhoto {...props} />
+      </Modal>}
+    </>
+  );
+}
+
+export function RankingsPhoto({ board, reconnecting, avatars, loadingAvatars, onBack }: RankingsPhotoProps & { onBack?: () => void }) {
   const monthly = "month" in board;
   const input = useRef<HTMLInputElement>(null);
   const [format, setFormat] = useState<PosterFormat>("feed");

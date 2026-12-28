@@ -69,8 +69,8 @@ export async function createPaddlePoster(
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas unavailable");
   const css = getComputedStyle(document.body);
-  const body = css.getPropertyValue("--font-admin").trim() || "sans-serif";
-  const display = css.getPropertyValue("--font-display").trim() || "sans-serif";
+  // The surrounding dashboard changes --font-display depending on who is signed in.
+  const family = css.getPropertyValue("--font-admin").trim() || "sans-serif";
   const url = photo && page === null ? URL.createObjectURL(photo) : null;
   try {
     const rows = page === null ? [] : posterRows(board, page);
@@ -81,12 +81,12 @@ export async function createPaddlePoster(
         if (!src || !/^data:image\/(webp|png|jpeg);base64,/i.test(src)) return null;
         return image(src).catch(() => null);
       })),
-      document.fonts.load("800 150px " + display), document.fonts.load("700 42px " + body),
-      document.fonts.load("500 30px " + body),
+      document.fonts.load("800 150px " + family), document.fonts.load("700 42px " + family),
+      document.fonts.load("500 30px " + family),
     ]);
 
     const text = (value: string, x: number, y: number, size: number, color: string,
-      maxWidth: number, weight = 700, align: CanvasTextAlign = "left", family = body) => {
+      maxWidth: number, weight = 700, align: CanvasTextAlign = "left") => {
       ctx.fillStyle = color;
       ctx.textAlign = align;
       ctx.font = weight + " " + size + "px " + family;
@@ -158,7 +158,7 @@ export async function createPaddlePoster(
     ctx.translate(50, strip - 9);
     ctx.transform(1, -.04, -.16, 1, 0, 0);
     const titleSize = story ? 218 : 198;
-    ctx.font = "800 " + titleSize + "px " + display;
+    ctx.font = "800 " + titleSize + "px " + family;
     const firstWord = ctx.measureText("OPEN").width;
     const spacing = 39;
     ctx.scale(944 / (firstWord + spacing + ctx.measureText("PLAY").width), 1);
@@ -190,7 +190,7 @@ export async function createPaddlePoster(
       ctx.restore();
     } else {
       const heading = final ? "FINAL STANDINGS" : monthly ? "CURRENT STANDINGS" : "SESSION STANDINGS";
-      text(heading, 56, start + 39, 42, paper, 567, 800, "left", display);
+      text(heading, 56, start + 39, 42, paper, 567, 800);
       text("RECORD", 756, start + 36, 24, "#c2dbcd", 206, 700, "center");
       text("WIN RATE", 1006, start + 36, 24, "#c2dbcd", 167, 700, "right");
       const rowHeight = Math.floor((bottom - start - 148) / Math.max(rows.length, 3));
@@ -203,7 +203,7 @@ export async function createPaddlePoster(
         ctx.roundRect(44, y, 992, rowHeight - 9, 17);
         ctx.fill();
         const base = y + (rowHeight - 9) / 2;
-        text(String(player.rank ?? "–"), 92, base + 16, 48, first ? dark : lime, 74, 800, "center", display);
+        text(String(player.rank ?? "–"), 92, base + 16, 48, first ? dark : lime, 74, 800, "center");
         const portrait = portraits[i];
         const radius = story ? 42 : 36;
         const center = 178;
@@ -236,7 +236,7 @@ export async function createPaddlePoster(
       text(qualification, 59, bottom - 39, 26, "#bed8c9", 735, 500);
       if (posterPages(board) > 1) text((page + 1) + " / " + posterPages(board), 1019, bottom - 39, 27, paper, 202, 700, "right");
     }
-    text("GOOD GAMES. HIGHER TOGETHER.", 57, bottom + 14, 31, lime, 805, 800, "left", display);
+    text("GOOD GAMES. HIGHER TOGETHER.", 57, bottom + 14, 31, lime, 805, 800);
     ctx.fillStyle = lime;
     ctx.fillRect(877, bottom + 1, 146, 6);
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"));

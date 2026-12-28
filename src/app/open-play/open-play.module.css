@@ -1,11 +1,11 @@
 .page { gap: 16px; }
 
 .page :is(h1, h2),
-.group > h2 { font-family: inherit; }
+.group > header > h2 { font-family: inherit; }
 
 .content { display: grid; gap: 18px; }
 .group { display: grid; gap: 9px; min-width: 0; }
-.group > h2 { margin: 0; padding-inline: 3px; font-size: 1.18rem; letter-spacing: -.025em; }
+.group > header > h2 { margin: 0; padding-inline: 3px; font-size: 1.18rem; letter-spacing: -.025em; }
 
 .monthHero {
   isolation: isolate;
@@ -330,7 +330,7 @@ main.openPlay {
 .spotlight .rules summary::after { margin-left: auto; font-size: 1.18rem; }
 .spotlight .rules p { margin-bottom: 12px; }
 .league .group { gap: 14px; }
-.league .group > h2 { font: 700 1.36rem/1.2 var(--font-body), sans-serif; letter-spacing: -.03em; }
+.league .group > header > h2 { font: 700 1.36rem/1.2 var(--font-body), sans-serif; letter-spacing: -.03em; }
 .league .list, .league .empty { box-shadow: var(--home-shadow); border-radius: var(--dashboard-panel-radius); }
 .league .empty { padding-block: 42px; }
 .league .standings { font-size: .95rem; font-variant-numeric: tabular-nums; }
@@ -384,7 +384,7 @@ main.openPlay {
   .counts b { display: inline; font-size: inherit; }
   .results, .sessionRow[data-latest] .results { justify-self: start; background: none; color: var(--dashboard-accent); padding: 3px 0 14px; }
   .league .group { gap: 10px; }
-  .league .group > h2 { font-size: 1.15rem; }
+  .league .group > header > h2 { font-size: 1.15rem; }
   .league .standings { font-size: .87rem; }
   .league .standings :is(th,td) { padding: 12px 4px; }
   .league .standings :is(th,td):first-child { padding-left: 10px; }

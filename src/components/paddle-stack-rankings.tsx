@@ -1,7 +1,9 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Crown, Trophy } from "lucide-react";
 import { playerResultProfilePath, type MonthlyLeaderboard, type StackFinalResults, type StackRankings } from "@/lib/paddle-stack";
 import panel from "./paddle-rankings-panel.module.css";
+import app from "./player-app.module.css";
 import styles from "./paddle-stack.module.css";
 
 const winRate = new Intl.NumberFormat("en-PH", { style: "percent" });
@@ -132,7 +134,8 @@ export function RankingsTable({ rankings, playerAvatars, profilePlayerIds, sessi
   );
 }
 
-export function PaddleStackRankings({ rankings, final, inPanel = false, playerView = false, session, playerAvatars, profilePlayerIds }: {
+export function PaddleStackRankings({ rankings, final, inPanel = false, playerView = false, session, playerAvatars, profilePlayerIds, action }: {
+  action?: ReactNode;
   rankings?: StackRankings;
   playerAvatars?: StackFinalResults["player_avatars"];
   profilePlayerIds?: string[];
@@ -145,7 +148,10 @@ export function PaddleStackRankings({ rankings, final, inPanel = false, playerVi
   return (
     <section className={`${styles.rankings}${playerView ? ` ${styles.playerRankings}` : ""}`} aria-label={inPanel ? undefined : "Session rankings"}>
       {!inPanel && <header>
-        <Heading>{final ? playerView ? "Final standings" : "Final rankings" : "Session rankings"}</Heading>
+        <div className={app.groupHeading}>
+          <Heading>{final ? playerView ? "Final standings" : "Final rankings" : "Session rankings"}</Heading>
+          {action}
+        </div>
         {rankings && <p className={styles.muted}>
           {playerView && final ? `${rankings.minimum_games} games to qualify`
             : `${final ? "Session complete" : "Updates after each match"} · ${rankings.minimum_games} games to qualify`}

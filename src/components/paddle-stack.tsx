@@ -28,9 +28,10 @@ import { WorkspacePageHeading } from "./workspace-page-heading";
 import { PaddleStackCheckIn, type StackCheckIn } from "./paddle-stack-check-in";
 import { PaddleStackCustomMatch } from "./paddle-stack-custom-match";
 import { MonthlyRankingsButton, PaddleRankingsPanel } from "./paddle-rankings-panel";
+import { RankingsPhotoButton } from "./paddle-session-photo";
 import { PaddleStackRankings } from "./paddle-stack-rankings";
 import { useAnimatedModal } from "./use-animated-modal";
-import { usePaddleStackAvatars } from "./use-paddle-stack-avatars";
+import { usePaddleStackAvatarState } from "./use-paddle-stack-avatars";
 import { useStackBoard } from "./use-paddle-stack-board";
 import { useQueueLongPress } from "./use-queue-long-press";
 import { PlayerSessionHeader } from "./player-session-header";
@@ -795,7 +796,7 @@ function LiveBoard({ session, scorer, scorerRequested, initialView }: {
   const state = useStackBoard(session, false, scorer);
   const { board, busy, score } = state;
   const [rankingsOpened, setRankingsOpened] = useState(initialView === "rankings");
-  const avatars = usePaddleStackAvatars(session, rankingsOpened ? board?.rankings : undefined);
+  const { avatars, loading: loadingAvatars } = usePaddleStackAvatarState(session, rankingsOpened ? board?.rankings : undefined);
   return (
     <div className={sessionStyles.layout}>
       <PlayerSessionHeader title="Open Play live board" session={board ?? undefined}
@@ -824,7 +825,8 @@ function LiveBoard({ session, scorer, scorerRequested, initialView }: {
             </div> },
             { id: "rankings", label: "Rankings", content:
               <PaddleStackRankings rankings={board.rankings} playerAvatars={avatars} final={board.status === "closed"}
-                session={session} playerView /> },
+                session={session} playerView action={<RankingsPhotoButton board={board} avatars={avatars}
+                  loadingAvatars={loadingAvatars} reconnecting={state.connectionLost} />} /> },
             { id: "queue", label: "Up next", content: <LiveQueue board={board} /> },
           ]} />
         </>

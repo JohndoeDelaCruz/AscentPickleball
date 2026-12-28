@@ -6,6 +6,7 @@ import { z } from "zod";
 import { OpenPlayLeaderCard, OpenPlayStandings } from "@/app/open-play/open-play-standings";
 import leaderboard from "@/app/open-play/open-play.module.css";
 import { MatchScoreLines } from "@/components/match-teams";
+import { RankingsPhotoButton } from "@/components/paddle-session-photo";
 import { SessionChampionKudos } from "@/components/paddle-stack-champions";
 import { PlayerSessionViews } from "@/components/player-session-views";
 import app from "@/components/player-app.module.css";
@@ -64,7 +65,13 @@ export default async function OpenPlayResults({ params }: { params: Promise<{ se
         </OpenPlayLeaderCard>;
       })}
       <section className={leaderboard.group} aria-labelledby="final-standings">
-        <h2 id="final-standings">Standings</h2>
+        <header className={app.groupHeading}>
+          <h2 id="final-standings">Standings</h2>
+          <RankingsPhotoButton avatars={player_avatars ?? {}} board={{
+            play_date: results.play_date, start_hour: results.start_hour, end_hour: results.end_hour,
+            status: "closed", rankings: results.rankings,
+          }} />
+        </header>
         <OpenPlayStandings caption={`Open Play results for ${date}`} players={rows} unrankedLabel="Unranked"
           emptyMessage="No scored matches in this session." />
         {players.length > 0 && <details className={leaderboard.rules}>

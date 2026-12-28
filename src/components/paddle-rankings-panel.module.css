@@ -157,6 +157,7 @@ section.podium h3 {
   border-top: 1px solid var(--line);
 }
 .footer :global(.button) { flex: 1; min-height: 46px; gap: 9px; }
+.editor + .footer :global(.button) { padding: 12px 10px; }
 @media (prefers-reduced-motion: no-preference) {
   .place b { transform-origin: bottom; animation: rise .35s cubic-bezier(.2,.75,.25,1); }
 }
