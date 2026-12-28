@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { ArrowUpToLine, Copy, ExternalLink, GripVertical, ListOrdered, Monitor, QrCode, Trash2, Trophy } from "lucide-react";
 import { z } from "zod";
 import { formatDate, formatHour, isPastSlot } from "@/lib/booking";
+import { normalizeSkillLevel } from "@/lib/skill-level";
 import { createClient } from "@/lib/supabase/client";
 import {
   paddleStackDisplayPath,
@@ -19,11 +20,10 @@ import {
   type StackPlayer,
   type StackPlayerStats,
   type StackSession,
-  type StackSkill,
 } from "@/lib/paddle-stack";
 import { Modal } from "./modal";
 import { MatchScoreLines, MatchTeams } from "./match-teams";
-import { PaddleStackCheckIn, SkillOptions, type StackCheckIn } from "./paddle-stack-check-in";
+import { PaddleStackCheckIn, type StackCheckIn } from "./paddle-stack-check-in";
 import { PaddleStackCustomMatch } from "./paddle-stack-custom-match";
 import { PaddleStackRankings } from "./paddle-stack-rankings";
 import { useAnimatedModal } from "./use-animated-modal";
@@ -32,6 +32,7 @@ import { useStackBoard } from "./use-paddle-stack-board";
 import { useQueueLongPress } from "./use-queue-long-press";
 import { PlayerSessionHeader } from "./player-session-header";
 import { PlayerSessionViews } from "./player-session-views";
+import { SkillOptions } from "./skill-options";
 import { useToast } from "./toast";
 import styles from "./paddle-stack.module.css";
 import app from "./player-app.module.css";
@@ -505,7 +506,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
     <div className={styles.playerActions}>
       {canCheckIn && board.next_players && (
         <select className={styles.skillSelect} aria-label={`Skill level for ${player.name}`}
-          value={player.skill_level ?? ""} disabled={busy || state.connectionLost}
+          value={player.skill_level ? normalizeSkillLevel(player.skill_level) : ""} disabled={busy || state.connectionLost}
           onChange={(event) => void manage("set_skill", { p_player: player.id, p_skill: event.target.value || null }, "Skill level saved.")}>
           <SkillOptions />
         </select>

@@ -4,8 +4,9 @@ import { randomUUID } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
-import type { CurrentMatch, MonthlyLeaderboard, PlayerOpenPlay, PlayerRecognition, SessionHistory, StackBoard, StackFinalResults, StackSession, StackSkill } from "../src/lib/paddle-stack";
+import type { CurrentMatch, MonthlyLeaderboard, PlayerOpenPlay, PlayerRecognition, SessionHistory, StackBoard, StackFinalResults, StackSession } from "../src/lib/paddle-stack";
 import type { PlayerResultProfile } from "../src/lib/player";
+import { savedSkillLevelSchema, type SavedSkillLevel } from "../src/lib/skill-level";
 
 test("Paddle Stack keeps the queue, court permissions, and final scores consistent", async (t) => {
   const db = new PGlite({ extensions: { btree_gist } });
@@ -269,13 +270,13 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       const manage = (action: string, args: unknown[]) =>
         call(staff, "paddle_stack_manage", [session, action, ...args]);
       const board = (user: string = staff) => call<StackBoard>(user, "get_paddle_stack", [session, null, true]);
-      const levels: (StackSkill | null)[] = [
-        "beginner", "advanced", "beginner", "intermediate", "beginner", "beginner", null, null,
+      const levels: (SavedSkillLevel | null)[] = [
+        "beginner", "advanced", "beginner", "low_intermediate", "novice", "high_intermediate", null, null,
       ];
       const queued = levels.map((skill, index) => ({ id: randomUUID(), name: `Skill player ${index + 1}`, skill }));
       const checkIn = ({ id, name, skill }: typeof queued[number]) =>
         manage("check_in", [null, id, name, null, skill]);
-      const setSkill = (index: number, skill: StackSkill | null) =>
+      const setSkill = (index: number, skill: SavedSkillLevel | null) =>
         manage("set_skill", [null, queued[index].id, null, null, skill]);
 
       await assert.rejects(
@@ -286,7 +287,9 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       for (const player of queued.slice(0, 7)) await checkIn(player);
       await checkIn(queued[0]);
       assert.equal((await board()).checked_in, 7);
-      assert.equal((await board()).waiting[0].skill_level, "beginner");
+      assert.deepEqual((await board()).waiting.map(({ skill_level }) => skill_level ?? null), levels.slice(0, 7));
+      await setSkill(3, "intermediate");
+      assert.equal(savedSkillLevelSchema.parse((await board()).waiting[3].skill_level), "low_intermediate");
       assert.ok((await board(customer)).waiting.every((player) => !("skill_level" in player)));
       assert.ok((await board("")).waiting.every((player) => !("skill_level" in player)));
       await assert.rejects(
@@ -298,11 +301,11 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
         /permission denied/,
       );
 
-      const beginnerIds = [0, 2, 4, 5].map((i) => queued[i].id);
+      const outOfOrderIds = [0, 2, 4, 5].map((i) => queued[i].id);
       const fifoIds = queued.slice(0, 4).map((player) => player.id);
       assert.deepEqual((await board()).next_players, fifoIds);
       assert.deepEqual((await board("")).next_players, fifoIds);
-      await assert.rejects(() => manage("call", [1, null, null, beginnerIds]), /queue changed/);
+      await assert.rejects(() => manage("call", [1, null, null, outOfOrderIds]), /queue changed/);
 
       // Start with four available to play and check the skill split after the draw.
       for (const player of queued.slice(4, 7)) await manage("pause", [null, player.id]);
@@ -320,12 +323,11 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       for (const player of queued) await manage("pause", [null, player.id]);
       for (const player of queued.slice(0, 4)) await manage("rejoin", [null, player.id]);
       assert.deepEqual((await board()).next_players, fifoIds);
-      await assert.rejects(() => manage("call", [1, null, null, beginnerIds]), /queue changed/);
-      // A modest skill gap lets the matchup rotate recent partners.
-      await setSkill(2, "intermediate");
+      await assert.rejects(() => manage("call", [1, null, null, outOfOrderIds]), /queue changed/);
+      await setSkill(2, "high_intermediate");
       await manage("call", [1, null, null, fifoIds]);
       game = (await board()).courts[0].game!;
-      const skills = new Map(queued.slice(0, 4).map(({ name }, index) => [name, [1, 3, 2, 2][index]]));
+      const skills = new Map(queued.slice(0, 4).map(({ name }, index) => [name, [1, 5, 4, 3][index]]));
       const teamSkill = (names: string[]) => names.reduce((total, name) => total + skills.get(name)!, 0);
       assert.ok(Math.abs(teamSkill(game.players.slice(0, 2)) - teamSkill(game.players.slice(2))) <= 2);
       const next = await board();
@@ -797,7 +799,7 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
         values ($1, 'mika.one@example.test', now(), '{"full_name":"Mika One"}'),
           ($2, 'mika.two@example.test', now(), '{"full_name":"Mika Two"}'),
           ($3, 'mika.pending@example.test', null, '{"full_name":"Mika Pending"}')`, [first, second, unconfirmed]);
-      await db.query("insert into public.player_profiles(user_id, nickname, skill_level) values ($1, 'Mika One', 'advanced')", [first]);
+      await db.query("insert into public.player_profiles(user_id, nickname, skill_level) values ($1, 'Mika One', 'high_intermediate')", [first]);
       await db.query("update private.paddle_stack_sessions set play_date = play_date - 14, closed_at = now() where play_date = (now() at time zone 'Asia/Manila')::date");
       const session = await call<string>(staff, "paddle_stack_open", [0, 24]);
       const search = (query: string) => as(staff, async () =>
@@ -828,7 +830,7 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       assert.equal((await search("Mika One"))[0].checked_in, true);
       assert.equal(await add(second), true);
       const { id: playerId, skill_level } = (await read(true)).waiting[0];
-      assert.equal(skill_level, "advanced");
+      assert.equal(skill_level, "high_intermediate");
       assert.deepEqual((await read()).waiting[0], { id: playerId, name: "Mika One" });
       assert.equal((await read()).checked_in, 2);
       assert.deepEqual(await record(first), zero);

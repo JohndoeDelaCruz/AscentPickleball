@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, useTransition, type ChangeEvent, type ComponentProps, type FormEvent } from "react";
 import { Camera, Pencil, Plus, Trash2 } from "lucide-react";
 import { savePlayerProfile } from "@/app/profile/actions";
-import { playerHands, playerNameMaxLength, playerPhotoSettings, playerSkills, type PlayerProfile } from "@/lib/player";
+import { playerHands, playerNameMaxLength, playerPhotoSettings, type PlayerProfile } from "@/lib/player";
+import { SkillOptions } from "./skill-options";
 import { encodePhotoDraft, type PhotoDraft } from "@/lib/player-photo";
 import { PlayerCoverCrop } from "./player-cover-crop";
 import { PlayerIdentity } from "./player-identity";
@@ -203,8 +204,7 @@ export function PlayerProfileForm({ name, email, joined, membership, profile, av
                 <label className="field">
                   <span>Skill level</span>
                   <select name="skill_level" defaultValue={profile.skill_level ?? ""}>
-                    <option value="">Select a level</option>
-                    {Object.entries(playerSkills).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+                    <SkillOptions showRatings />
                   </select>
                 </label>
                 <label className="field">

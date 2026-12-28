@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isPlayerBoardPath } from "./paddle-stack";
+import { savedSkillLevelSchema } from "./skill-level";
 
 export const playerHomePath = "/my-bookings";
 export const playerBookingsPath = "/my-bookings/all";
@@ -15,12 +16,6 @@ export function isPlayerPath(path: string) {
     || path.startsWith("/booking/") || isPlayerBoardPath(path);
 }
 
-export const playerSkills = {
-  beginner: "Beginner",
-  intermediate: "Intermediate",
-  advanced: "Advanced",
-} as const;
-
 export const playerHands = { left: "Left-handed", right: "Right-handed" } as const;
 
 export const playerPhotoSettings = {
@@ -33,7 +28,7 @@ const webpPhoto = /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/;
 export const playerProfileSchema = z.object({
   nickname: z.string().trim().max(playerNameMaxLength),
   bio: z.string().trim().max(120),
-  skill_level: z.enum(["beginner", "intermediate", "advanced"]).nullable(),
+  skill_level: savedSkillLevelSchema.nullable(),
   playing_hand: z.enum(["left", "right"]).nullable(),
   avatar_data: z.string().max(playerPhotoSettings.avatar.maxDataLength).regex(webpPhoto).nullable(),
   cover_data: z.string().max(playerPhotoSettings.cover.maxDataLength).regex(webpPhoto).nullable().default(null),

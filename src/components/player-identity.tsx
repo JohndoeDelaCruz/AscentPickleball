@@ -3,7 +3,8 @@ import Link from "next/link";
 import { BadgeCheck, CalendarDays, Trophy } from "lucide-react";
 import { TIME_ZONE } from "@/lib/booking";
 import { membershipApplyPath, type membershipStatus } from "@/lib/membership-applications";
-import { playerAccountPath, playerHands, playerPhotoSettings, playerSkills, type PlayerProfile } from "@/lib/player";
+import { playerAccountPath, playerHands, playerPhotoSettings, type PlayerProfile } from "@/lib/player";
+import { skillLevels } from "@/lib/skill-level";
 import styles from "./player.module.css";
 
 const joinedDate = new Intl.DateTimeFormat("en-PH", { month: "long", year: "numeric", timeZone: TIME_ZONE });
@@ -89,7 +90,7 @@ export function PlayerIdentity({ name, email, joined, profile, membership, showM
           </div>
         )}
         <div className={styles.identityMeta}>
-          {profile.skill_level && <span className={styles.identityBadge}>{playerSkills[profile.skill_level]}</span>}
+          {profile.skill_level && <span className={styles.identityBadge}>{skillLevels[profile.skill_level].label}</span>}
           {profile.playing_hand && <span className={styles.identityBadge}>{playerHands[profile.playing_hand]}</span>}
           {hasChampionships && <a href="#player-achievements" className={styles.championshipBadge}>
             <Trophy size={14} aria-hidden="true" /> Session champion

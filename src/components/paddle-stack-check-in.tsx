@@ -3,15 +3,17 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { ChevronRight, LoaderCircle, Search, UserPlus, X } from "lucide-react";
 import { z } from "zod";
-import { stackError, stackSkillLabels, type StackBoard, type StackSkill } from "@/lib/paddle-stack";
+import { stackError, type StackBoard } from "@/lib/paddle-stack";
+import { savedSkillLevelSchema, skillLevels, type SkillLevel } from "@/lib/skill-level";
 import { createClient } from "@/lib/supabase/client";
+import { SkillOptions } from "./skill-options";
 import styles from "./paddle-stack.module.css";
 
 const accountSchema = z.object({
   id: z.uuid(),
   full_name: z.string().nullable(),
   email: z.string(),
-  skill_level: z.enum(Object.keys(stackSkillLabels) as StackSkill[]).nullable(),
+  skill_level: savedSkillLevelSchema.nullable(),
   checked_in: z.boolean(),
   return_queue_number: z.string().nullable(),
 });
@@ -22,14 +24,7 @@ type AccountLookup = { query: string; session: string } &
 
 export type StackCheckIn =
   | { account: Account }
-  | { name: string; id: string; skill: StackSkill | "" };
-
-export function SkillOptions() {
-  return <>
-    <option value="">Unrated</option>
-    {Object.entries(stackSkillLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-  </>;
-}
+  | { name: string; id: string; skill: SkillLevel | "" };
 
 export function PaddleStackCheckIn({ board, disabled, onCheckIn }: {
   board: StackBoard;
@@ -43,7 +38,7 @@ export function PaddleStackCheckIn({ board, disabled, onCheckIn }: {
   const [composing, setComposing] = useState(false);
   const [searchAttempt, setSearchAttempt] = useState(0);
   const [name, setName] = useState("");
-  const [skill, setSkill] = useState<StackSkill | "">("");
+  const [skill, setSkill] = useState<SkillLevel | "">("");
   const searchInput = useRef<HTMLInputElement>(null);
   const addToQueue = useRef<HTMLButtonElement>(null);
   const searchId = useId();
@@ -136,7 +131,7 @@ export function PaddleStackCheckIn({ board, disabled, onCheckIn }: {
             <div className={styles.checkInAccount}>
               <div>
                 <strong>{account.full_name || "Player"}</strong>
-                <span>{account.email} · {account.skill_level ? stackSkillLabels[account.skill_level] : "Unrated"}</span>
+                <span>{account.email} · {account.skill_level ? skillLevels[account.skill_level].label : "Unrated"}</span>
               </div>
               <button type="button" className="button button-small" disabled={locked} onClick={() => {
                 setAccount(null);
@@ -208,10 +203,10 @@ export function PaddleStackCheckIn({ board, disabled, onCheckIn }: {
           {board.next_players && <label className="field">
             <span>Skill level</span>
             <select value={skill} disabled={locked} onChange={(event) => {
-              setSkill(event.target.value as StackSkill | "");
+              setSkill(event.target.value as SkillLevel | "");
               guestId.current = null;
             }}>
-              <SkillOptions />
+              <SkillOptions showRatings />
             </select>
           </label>}
         </div>

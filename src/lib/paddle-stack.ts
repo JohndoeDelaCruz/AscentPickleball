@@ -1,3 +1,5 @@
+import type { SavedSkillLevel } from "./skill-level";
+
 export const paddleStackPath = "/staff/paddle-stack";
 const playerBoardPrefix = "/paddle-stack/";
 export const playerBoardPath = (session: string) => `${playerBoardPrefix}${session}`;
@@ -17,14 +19,7 @@ export type StackSession = {
   closed_at: string | null;
 };
 
-export const stackSkillLabels = {
-  beginner: "Beginner",
-  intermediate: "Intermediate",
-  advanced: "Advanced",
-} as const;
-
-export type StackSkill = keyof typeof stackSkillLabels;
-export type StackPlayer = { id: string; name: string; skill_level?: StackSkill };
+export type StackPlayer = { id: string; name: string; skill_level?: SavedSkillLevel };
 
 export type StackPlayerStats = {
   series_points: number;
