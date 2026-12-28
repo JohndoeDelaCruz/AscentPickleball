@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Ace } from "@/components/ace";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { History, Trophy } from "lucide-react";
@@ -47,7 +48,7 @@ export default async function OpenPlay({ searchParams }: { searchParams: Promise
       <Suspense key={leaderboard ? month ?? "current" : page} fallback={
         <div role="status" className={bookings.placeholders}>
           <span className="sr-only">Loading {leaderboard ? "leaderboard" : "session history"}…</span>
-          <span aria-hidden="true" /><span aria-hidden="true" />
+          <span aria-hidden="true"><Ace scene="practice" /></span><span aria-hidden="true" />
         </div>
       }>
         <OpenPlayContent leaderboard={leaderboard} month={month} page={page} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { Ace } from "@/components/ace";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, CalendarDays, ChevronRight, Clock3 } from "lucide-react";
@@ -161,6 +162,7 @@ export function BookingOverview({
             </ul>
           ) : playerHome ? (
             <div className={styles.emptyCourt}>
+              <Ace scene="sleep" size={114} />
               <h3>No upcoming bookings</h3>
               <p>Pick a time for your next game.</p>
               <Link href="/book" className={styles.textLink}>
@@ -169,7 +171,7 @@ export function BookingOverview({
             </div>
           ) : (
             <div className={`panel ${styles.empty}`}>
-              <span className={styles.iconTile}><CalendarDays size={20} aria-hidden="true" /></span>
+              <Ace scene="sleep" size={90} />
               <h3>No upcoming bookings</h3>
               <div className={styles.emptyActions}>
                 <Link href="/book" className={`button ${payment || expired || paymentUnavailable ? "button-outline" : "button-lime"} button-small`}>

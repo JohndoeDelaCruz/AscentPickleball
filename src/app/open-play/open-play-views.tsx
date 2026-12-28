@@ -134,7 +134,7 @@ export function Leaderboard({ data }: { data: MonthlyLeaderboard }) {
       </nav>
       <div className={styles.league}>
         <div className={styles.spotlight}>
-          <OpenPlayLeaderCard id="player-of-month" label="Player of the Month"
+          <OpenPlayLeaderCard id="player-of-month" monthlyLeaders={leaders.length > 0} label="Player of the Month"
             title={leader ? leader.name : leaders.length ? `${leaders.length} tied for first`
               : month === currentMonth ? "The race is open" : "No month leader"}
             subtitle={leader

@@ -1,0 +1,223 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="112" viewBox="0 0 144 112">
+  <defs>
+    <radialGradient id="felt" cx=".34" cy=".25" r=".78">
+      <stop stop-color="#f1ff92"/><stop offset=".74" stop-color="#d5f952"/><stop offset="1" stop-color="#acdc36"/>
+    </radialGradient>
+    <!-- Ace is drawn around the centre of the ball. The shoes land at y=52. -->
+    <g id="shell">
+      <path d="M-27-13Q-48-30-48-16Q-43-10-31-10Q-46-9-42 0Q-32-2-27-13" fill="#ff9461"/>
+      <circle r="32" fill="url(#felt)"/>
+      <path d="M-28 8Q-12 36 19 23Q-10 44-28 8" fill="#95c733" stroke="none"/>
+      <g fill="#487133" stroke="none">
+        <ellipse cx="-25" cy="-4" rx="2.5" ry="4"/><ellipse cx="25" cy="-4" rx="2.5" ry="4"/>
+        <ellipse cx="-24" cy="12" rx="2.5" ry="4" transform="rotate(-24 -24 12)"/>
+        <ellipse cx="24" cy="12" rx="2.5" ry="4" transform="rotate(24 24 12)"/>
+        <ellipse cx="-11" cy="24" rx="4" ry="2.3" transform="rotate(24 -11 24)"/>
+        <ellipse cx="11" cy="24" rx="4" ry="2.3" transform="rotate(-24 11 24)"/>
+        <ellipse cx="4" cy="-27" rx="4" ry="2"/>
+      </g>
+      <path d="M-31-14Q-5-24 29-17Q33-14 32-7Q0-13-33-4Q-34-9-31-14" fill="#fffef1"/>
+      <path d="M-31-9Q-4-18 30-12" stroke="#ff905d"/>
+      <path d="M-18 9h4M14 9h4" stroke="#ff965b" stroke-width="4"/>
+    </g>
+    <g id="face">
+      <use href="#shell"/>
+      <path d="M-10 0v5M10 0v5" stroke-width="5.5"/>
+      <path d="M-10 0h.1M10 0h.1" stroke="#fff" stroke-width="1.8"/>
+      <path d="M-4 10q4 6 8 0" fill="none"/>
+    </g>
+    <g id="happy">
+      <use href="#shell"/>
+      <path d="M-14 4q4-8 8 0M6 4q4-8 8 0" fill="none"/>
+      <path d="M-5 9h10q-5 13-10 0" fill="#ff905d"/>
+    </g>
+    <g id="doze">
+      <use href="#shell"/><path d="M-14 2q4 6 8 0M6 2q4 6 8 0M-2 13h4" fill="none"/>
+    </g>
+    <g id="shoe">
+      <path d="M-5-14H5V-5Q18-5 16 6Q7 9-9 6Q-10 0-5-5Z" fill="#fffef1"/>
+      <path d="M-7 2H14M5-4L3-1M-4-9H4" stroke-width="2"/>
+    </g>
+    <g id="glove">
+      <path d="M-7 1Q-9-3-6-4Q-6-8-2-7Q1-9 3-7Q8-7 7 0Q6 7 0 7Q-6 7-7 1" fill="#fffef1"/>
+      <path d="M-6-3Q-2-5 0-2M2-6V-4" stroke-width="1.6" fill="none"/>
+    </g>
+    <g id="legs">
+      <path d="M-11 26l-4 18M11 26l4 18" stroke-width="6"/>
+      <use href="#shoe" transform="translate(-15 45) scale(-1 1)"/><use href="#shoe" x="15" y="45"/>
+    </g>
+    <g id="stand"><use href="#legs"/><use href="#face"/></g>
+    <g id="akimbo">
+      <path d="M-29 7q-22 12-3 17" stroke-width="5" fill="none"/>
+      <use href="#glove" x="-30" y="23"/>
+    </g>
+    <g id="both"><use href="#akimbo"/><use href="#akimbo" transform="scale(-1 1)"/></g>
+    <g id="bat">
+      <path d="M0 5V-21" stroke="#102f29" stroke-width="9"/><path d="M0 4V-20" stroke="#ffa274" stroke-width="4"/>
+      <path d="M-4-12Q-15-16-15-23V-42Q-15-51-6-51H6Q15-51 15-42V-23Q15-16 4-12Z" fill="#174339" stroke="#ffae68"/>
+      <path d="M-8-26L0-41L8-26H4L0-33L-4-26" fill="#d6fb61" stroke="none"/>
+    </g>
+    <g id="pickle">
+      <circle r="9" fill="#dbff57" stroke-width="2"/>
+      <path d="M-4 1h.1M1-4h.1M3 3h.1" stroke-width="3.5"/>
+    </g>
+    <g id="spark"><path d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10" stroke="#a56421" stroke-width="1" fill="#ffdc59"/></g>
+    <g id="cup">
+      <path d="M-12-16H-22Q-22 1-8 1M12-16H22Q22 1 8 1M0 5V14" fill="#ffb239"/>
+      <path d="M-14-20H14Q14 6 0 6Q-14 6-14-20" fill="#ffd656"/>
+      <path d="M-9-15L-7-6" stroke="#fff8cb"/>
+      <path d="M-9 18L-7 12H7L9 18Z" fill="#ffac41"/>
+    </g>
+    <g id="sitter">
+      <path d="M-12 0v19" stroke-width="6"/><use href="#shoe" transform="translate(-12 20) scale(-.84 .84)"/>
+    </g>
+    <g id="racket">
+      <path d="M28 13L40 18" stroke-width="6"/>
+      <use href="#bat" transform="translate(39 18) rotate(22)"/><use href="#glove" x="39" y="18"/>
+    </g>
+    <g id="player"><use href="#stand"/><use href="#akimbo"/><use href="#racket"/></g>
+    <g id="mate"><use href="#legs"/><use href="#happy"/><use href="#akimbo"/></g>
+    <g id="rest"><use href="#face"/><use href="#both"/></g>
+  </defs>
+  <!-- Each named layer is positioned on the same 144 by 112 stage. -->
+  <g id="jump" transform="translate(72 52) scale(.9)">
+    <path d="M-29 9l-22-21M29 9l22-21" stroke-width="6"/>
+    <use href="#glove" x="-52" y="-14"/><use href="#glove" x="52" y="-14"/>
+    <use href="#legs"/><use href="#happy"/>
+  </g>
+  <g id="bench">
+    <path d="M23 72v29M113 72v29" stroke-width="7"/><path d="M23 72v29M113 72v29" stroke="#659e81"/>
+    <rect x="10" y="65" width="116" height="12" rx="4" fill="#ec9959"/>
+    <path d="M15 69h105" stroke="#ffd49b"/>
+    <use href="#bat" transform="translate(114 96) rotate(21) scale(.84)"/>
+    <use href="#rest" x="65" y="36"/>
+  </g>
+  <use id="kick" href="#sitter" x="65" y="68"/>
+  <use id="swing" href="#sitter" transform="translate(65 68) scale(-1 1)"/>
+  <g id="dots" transform="translate(117 21)">
+    <path d="M-11 8l-5 7 11-4H9A11 11 0 0 0 9-11H-9A11 11 0 0 0-11 8" fill="#fffef1"/>
+    <path d="M-8 0h.1M0 0h.1M8 0h.1" stroke-width="4"/>
+  </g>
+  <use id="ready" href="#player" x="60" y="52"/>
+  <path id="alert" d="M109 13l5-9M118 21l11-4M121 31l9 3" stroke="#ff955a" stroke-width="5"/>
+  <g id="playerLeft" transform="translate(29 70) scale(.58)"><use href="#player"/></g>
+  <g id="playerRight" transform="translate(115 70) scale(-.58 .58)"><use href="#player"/></g>
+  <g id="net">
+    <path d="M72 60V99" stroke-width="7"/><path d="M72 61V98" stroke="#c4daca"/><path d="M65 99H79" stroke-width="5"/>
+  </g>
+  <use id="rallyBall" href="#pickle" transform="translate(58 49) scale(.72)"/>
+  <g id="thirst" transform="translate(65 52)"><use href="#stand"/><use href="#akimbo"/></g>
+  <g id="bottle" transform="translate(72 63) rotate(-32)">
+    <path d="M22 10l-9 4" stroke-width="7"/>
+    <path d="M-4-2H6V-7L12-12H35Q40-12 40-7V7Q40 12 35 12H12L6 7V3H-4Z" fill="#76d4ff"/>
+    <path d="M8-7V7" stroke="#fff"/><use href="#glove" x="25" y="8"/>
+  </g>
+  <g id="waveBase" transform="translate(67 52)"><use href="#mate"/></g>
+  <g id="waveArm" transform="translate(95 64)">
+    <path d="M0 0q23 6 22-20" stroke-width="6" fill="none"/><use href="#glove" transform="translate(22 -23) scale(1.28)"/>
+  </g>
+  <g id="stars"><use href="#spark" x="22" y="25"/><use href="#spark" x="124" y="17"/><use href="#spark" x="106" y="80"/></g>
+  <g id="champ" transform="translate(60 50)">
+    <use href="#mate"/><path d="M28 10l19-26" stroke-width="6"/>
+    <use href="#cup" x="46" y="-26"/><use href="#glove" x="44" y="-12"/>
+  </g>
+  <path id="confetti" d="M16 34l5 7M128 32l-5 6M37 10l4 5M108 44l5 1" stroke="#ff9257" stroke-width="6"/>
+  <g id="nap" transform="translate(62 66) rotate(-12)">
+    <use href="#doze"/><use href="#glove" x="-18" y="29"/><use href="#glove" x="19" y="29"/>
+  </g>
+  <path id="snore" d="M94 41h10l-10 11h10M111 16h16l-16 17h16" stroke="#54aa93" stroke-width="5" fill="none"/>
+  <g id="bounce" transform="translate(53 57) scale(.88)">
+    <use href="#stand"/><use href="#akimbo"/><path d="M26 10L43 0" stroke-width="6"/><use href="#glove" x="42"/>
+  </g>
+  <g id="juggle"><use href="#bat" transform="translate(90 57) rotate(90) scale(.38 .91)"/></g>
+  <use id="ball" href="#pickle" x="118" y="40"/>
+  <g id="dance" transform="translate(72 53) scale(.84)">
+    <use href="#legs"/><use href="#happy"/>
+    <path d="M-28 10l-21-29M28 10l21-29" stroke-width="6"/><use href="#glove" x="-48" y="-20"/><use href="#glove" x="48" y="-20"/>
+  </g>
+  <use id="clock" href="#stand" x="70" y="50"/>
+  <g id="watch" transform="translate(70 50)">
+    <path d="M-28 10q-12 17 21 17M28 10q10 13-25 13" stroke-width="7" fill="none"/>
+    <use href="#glove" x="-6" y="25"/><use href="#glove" x="4" y="20"/>
+    <circle cx="18" cy="23" r="11" fill="#ff995b"/><circle cx="18" cy="23" r="8" fill="#fff"/>
+  </g>
+  <path id="tick" d="M88 67v6l4 2" fill="none" stroke-width="2.4"/>
+  <g id="ref" transform="translate(64 54)">
+    <use href="#stand"/><use href="#both"/><path d="M0 12H16A10 10 0 1 1 14 20H0Z" fill="#ff8952"/>
+  </g>
+  <path id="sound" d="M96 53l9-9M101 64l15-3M100 76l11 5" stroke="#f99049" stroke-width="5"/>
+  <g id="pair">
+    <use href="#mate" transform="translate(37 63) scale(.74)"/>
+    <use href="#mate" transform="translate(107 63) scale(-.74 .74)"/>
+  </g>
+  <g id="leftHand">
+    <path d="M56 72L68 44" stroke-width="4.8"/><use href="#glove" x="68" y="44"/>
+  </g>
+  <g id="rightHand">
+    <path d="M88 72L76 44" stroke-width="4.8"/><use href="#glove" x="76" y="44"/>
+  </g>
+  <path id="flash" d="M62 31l-6-7M72 27V16M82 31l6-7" stroke="#ffbc56" stroke-width="4"/>
+  <g id="packed" transform="translate(74 51)">
+    <use href="#stand"/><path d="M-27 10l4 10M27 10l-4 10M-15 26q3-20 30 0" fill="none" stroke-width="5"/>
+  </g>
+  <g id="bag" transform="translate(74 51)">
+    <rect x="-42" y="20" width="68" height="26" rx="10" fill="#f58b58"/>
+    <path d="M-26 22v22M9 22v22" stroke="#ffecaf"/>
+    <use href="#glove" x="-24" y="19"/><use href="#glove" x="19" y="19"/>
+  </g>
+  <use id="packBat" href="#bat" transform="translate(28 42) rotate(145) scale(.65)"/>
+  <g id="polish" transform="translate(62 52)">
+    <use href="#stand"/><use href="#akimbo"/><use href="#cup" transform="translate(34 17) scale(1.25)"/>
+    <use href="#glove" x="26" y="34"/>
+  </g>
+  <g id="cloth"><path d="M88 51l25 6-3 21-28-5Z" fill="#83d5de"/><use href="#glove" x="94" y="63"/></g>
+  <use id="shine" href="#spark" x="117" y="35"/>
+  <g id="lounge">
+    <use href="#doze" transform="translate(56 45) rotate(-23)"/>
+    <use href="#shoe" transform="translate(103 62) rotate(-50)"/>
+    <path d="M10 34Q77 113 134 34Q82 155 10 34" fill="#ff9c63"/>
+    <path d="M28 55Q72 109 117 55" fill="none" stroke="#ffe7a0"/>
+  </g>
+  <path id="poles" d="M9 28v73M135 28v73" stroke="#a4693d" stroke-width="8"/>
+  <g id="shopper" transform="translate(43 52) scale(.9)">
+    <use href="#stand"/><use href="#akimbo"/><path d="M29 12h21" stroke-width="6"/>
+  </g>
+  <g id="cart">
+    <path d="M76 60H86L94 89H124" fill="none" stroke-width="5"/>
+    <path d="M87 63H134L127 82H93Z" fill="#ffa66b"/>
+    <path d="M100 65l2 15M111 65v15M122 65l-2 15M91 73h39" stroke="#fff5d9" stroke-width="2"/>
+    <use href="#glove" x="79" y="59"/><circle cx="96" cy="97" r="5" fill="#95bcb0"/><circle cx="122" cy="97" r="5" fill="#95bcb0"/>
+  </g>
+  <g id="catch" transform="translate(55 52)">
+    <use href="#mate"/><path d="M26 10q10 12 27 6" stroke-width="6" fill="none"/><use href="#glove" x="54" y="15"/>
+  </g>
+  <g id="coin" transform="translate(110 46)">
+    <circle r="13" fill="#ffc23f"/><circle r="9" stroke="#ffef98" fill="none" stroke-width="2"/>
+    <path d="M-2 5V-5h4a3 3 0 0 1 0 6h-4M-5-2h10" fill="none" stroke-width="2"/>
+  </g>
+  <g id="inspect" transform="translate(59 47) rotate(12)">
+    <use href="#face"/><use href="#both"/>
+    <path d="M31 0l14 17" stroke-width="6"/><circle cx="23" cy="-8" r="13" fill="#b2efff" fill-opacity=".7"/>
+    <path d="M18-12l5-4" stroke="white"/>
+  </g>
+  <g id="box">
+    <path d="M44 72l37-11 38 11v23l-38 12-37-12Z" fill="#dfa465"/>
+    <path d="M44 72l37-11 38 11-38 10Z" fill="#75452f"/>
+    <path d="M44 72L30 82l37 10 14-10 13 10 38-10-13-10-38 10Z" fill="#ffce87"/>
+    <path d="M81 82v22"/>
+  </g>
+  <g id="math" transform="translate(53 52)">
+    <use href="#stand"/><use href="#akimbo"/>
+    <rect x="22" y="-9" width="47" height="57" rx="6" fill="#43977d"/>
+    <rect x="28" y="-3" width="35" height="13" rx="2" fill="#edf6cd"/>
+    <path d="M32 19h3m9 0h3m9 0h3M32 29h3m9 0h3m9 0h3M32 39h3m9 0h3" stroke="#fff" stroke-width="5"/>
+    <path d="M56 39h3" stroke="#ffaf68" stroke-width="5"/>
+  </g>
+  <use id="press" href="#glove" transform="translate(91 73) scale(1.3)"/>
+  <g id="stretch" transform="translate(73 51)">
+    <use href="#legs"/><use href="#happy"/>
+    <path d="M-29 10Q-54-28-6-37M29 10Q54-28 6-37" fill="none" stroke-width="5"/>
+    <use href="#glove" x="-6" y="-37"/><use href="#glove" x="6" y="-37"/>
+  </g>
+  <path id="moon" d="M109 9A17 17 0 1 0 127 30Q105 32 109 9" fill="#ffcf60"/>
+</svg>

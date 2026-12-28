@@ -1,3 +1,4 @@
+import { Ace } from "@/components/ace";
 import type { CSSProperties, ReactNode } from "react";
 import type { WorkspaceView } from "@/lib/workspace";
 import styles from "./workspace-skeleton.module.css";
@@ -109,6 +110,7 @@ export function WorkspaceSkeleton({ view, heading = true, courtCount, financeVie
     <section className={styles.content} aria-busy="true" aria-label={`Loading ${labels[view]}`} data-workspace-skeleton={view}>
     <div aria-hidden="true">
       {heading && <Heading />}
+      <Ace scene={view === "reports" || view === "finance" ? "calculate" : "practice"} size={64} />
       {view === "overview" ? <Overview courtCount={courtCount} />
         : view === "pos" ? <PointOfSale />
         : view === "access" ? <><Toolbar /><Table columns={3} /></>

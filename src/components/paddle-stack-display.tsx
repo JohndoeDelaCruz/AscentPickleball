@@ -1,7 +1,8 @@
 "use client";
 
+import { Ace } from "@/components/ace";
 import { useEffect, useRef, useState } from "react";
-import { ListOrdered, Maximize, Monitor, Trophy } from "lucide-react";
+import { Maximize, Monitor, Trophy } from "lucide-react";
 import { formatDate, formatHour } from "@/lib/booking";
 import type { StackBoard, StackRankings } from "@/lib/paddle-stack";
 import { PaddleScoreboard, PickleballMark } from "./paddle-scoreboard";
@@ -38,7 +39,7 @@ function MonitorRankings({ session, rankings, final }: { session: string; rankin
   return (
     <section className={`${styles.panel} ${styles.rankings}`} aria-labelledby="monitor-rankings">
       <div className={styles.panelHeading}>
-        <h2 id="monitor-rankings"><Trophy aria-hidden="true" /> {final ? "Final rankings" : "Rankings"}</h2>
+        <h2 id="monitor-rankings">{players.some(player => player.rank === 1) ? <Ace scene="trophy" size={50} /> : <Trophy aria-hidden="true" />} {final ? "Final rankings" : "Rankings"}</h2>
         {pages > 1 && <span>{start + 1}–{Math.min(start + rankPageSize, players.length)} of {players.length}</span>}
       </div>
       {players.length ? (
@@ -84,7 +85,7 @@ function MonitorQueue({ board }: { board: StackBoard }) {
   return (
     <section className={styles.panel} aria-labelledby="monitor-queue">
       <div className={styles.panelHeading}>
-        <h2 id="monitor-queue"><ListOrdered aria-hidden="true" /> Up next</h2>
+        <h2 id="monitor-queue"><Ace scene={!queueOpen ? "leave" : board.waiting.length < 4 ? "watch" : "waiting"} size={52} /> Up next</h2>
         {queueOpen && <span>{board.waiting.length} waiting</span>}
       </div>
       {!queueOpen ? <p>The queue is closed.</p> : (
@@ -183,6 +184,7 @@ export function PaddleStackDisplay({ session }: { session: string }) {
         </div>
       ) : (
         <p className={styles.feedback} role="status">
+          {loading && !connectionLost && <Ace scene="practice" />}
           {connectionLost ? "Couldn’t connect to the live board. Reconnecting…" : loading ? "Loading open play…" : "This session has expired or is unavailable."}
         </p>
       )}

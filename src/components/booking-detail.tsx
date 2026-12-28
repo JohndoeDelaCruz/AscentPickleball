@@ -1,9 +1,9 @@
 "use client";
+import { Ace } from "@/components/ace";
 import { courtName } from "@/lib/courts";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Check,
   Clock3,
   ExternalLink,
   Mail,
@@ -129,7 +129,7 @@ export function BookingDetail({
           className="success-message"
           style={{ display: "flex", gap: 10 }}
         >
-          <Check size={19} />
+          <Ace scene="victory" size={66} />
           <span>
             {payments.balance > 0
               ? `Your reservation fee is verified and your booking is confirmed. Please settle ${money(payments.balance)} at the venue before you play.`

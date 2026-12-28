@@ -1,8 +1,9 @@
 "use client";
 
+import { Ace } from "@/components/ace";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ListOrdered } from "lucide-react";
+import type { AceScene } from "./ace";
 import { formatDate, formatHour } from "@/lib/booking";
 import { playerBoardPath, playerQueuePath, playerRankingsPath, type CurrentMatch, type PlayerOpenPlay, type PlayerQueueStatus } from "@/lib/paddle-stack";
 import { createClient } from "@/lib/supabase/client";
@@ -94,6 +95,10 @@ const queueLabels: Record<PlayerQueueStatus["status"], string> = {
   ending: "The session is finishing",
 };
 
+const queueScenes: Record<PlayerQueueStatus["status"], AceScene> = {
+  opening: "warmup", waiting: "waiting", next: "next", playing: "rally", resting: "drink", ending: "wave",
+};
+
 function QueueCard({ entry }: { entry: PlayerQueueStatus }) {
   const { status, session_id, court_name, position, play_date, start_hour, end_hour } = entry;
   const heading = status === "playing" && court_name ? `You’re on ${court_name}` : queueLabels[status];
@@ -103,7 +108,7 @@ function QueueCard({ entry }: { entry: PlayerQueueStatus }) {
     : status === "resting" ? "Ask staff when you’re ready to rejoin." : null;
   return (
     <article className={styles.personalQueue} data-status={status}>
-      <span className={styles.personalQueueIcon} aria-hidden="true"><ListOrdered size={20} /></span>
+      <Ace scene={queueScenes[status]} size={60} />
       <div aria-live="polite">
         <p className={styles.personalQueueLabel}>Your open play</p>
         <h3>{heading}</h3>
@@ -131,7 +136,7 @@ function PlayerHomeOpenPlay({ snapshot: { matches, queue }, unavailable }: { sna
       {featured && (
         <article className={styles.playerLiveCourt}>
           <div className={styles.playerLiveCourtHeading}>
-            <h2>Live courts</h2>
+            <h2>Live courts{!playing && <Ace scene="rally" size={54} />}</h2>
             {!unavailable && <span className={styles.playerLiveBadge}>
               {courtCount === 1 ? "1 court live" : `${courtCount} courts live`}
             </span>}

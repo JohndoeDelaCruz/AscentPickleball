@@ -1,5 +1,6 @@
 "use client";
 
+import { Ace } from "@/components/ace";
 import { useEffect, useRef, useState, type DragEvent, type HTMLAttributes, type ReactNode } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
@@ -23,7 +24,7 @@ import {
   type StackSession,
 } from "@/lib/paddle-stack";
 import { Modal } from "./modal";
-import { PaddleScoreboard, PickleballMark } from "./paddle-scoreboard";
+import { PaddleScoreboard } from "./paddle-scoreboard";
 import { WorkspacePageHeading } from "./workspace-page-heading";
 import { PaddleStackCheckIn, type StackCheckIn } from "./paddle-stack-check-in";
 import { PaddleStackCustomMatch } from "./paddle-stack-custom-match";
@@ -55,7 +56,7 @@ function StackFeedback({ loading, connectionLost, error }: Pick<
   ReturnType<typeof useStackBoard>, "loading" | "connectionLost" | "error"
 >) {
   return <>
-    {loading && <p role="status">Loading the live board…</p>}
+    {loading && <p role="status"><Ace scene="practice" size={54} /> Loading the live board…</p>}
     {connectionLost && <p className="notice" role="status">Live updates are paused. Reconnecting…</p>}
     {error && <p className="error-message" role="alert">{error}</p>}
   </>;
@@ -66,6 +67,7 @@ function SessionSummary({ board, reconnecting }: { board: StackBoard; reconnecti
   return (
     <div className={styles.summary}>
       <span className={styles.liveFlag} data-live={(!reconnecting && board.status === "playing") || undefined}>
+        {!reconnecting && board.status === "closed" && <Ace scene="leave" size={54} />}
         {reconnecting ? "Reconnecting" : sessionStatus[board.status]}
       </span>
       <dl>
@@ -123,7 +125,7 @@ function PlayerOrder({
   );
   return (
     <section className={`panel ${styles.panel}`} aria-label="Waiting queue" {...dropProps}>
-      <h2><ListOrdered size={20} aria-hidden="true" /> Up next <span className={styles.count}>{waiting.length} waiting</span></h2>
+      <h2><Ace scene={waiting.length < 4 ? "watch" : "waiting"} size={56} /> Up next <span className={styles.count}>{waiting.length} waiting</span></h2>
       {openingShufflePending && <p className={styles.queueNote}>If you use Call next 4 to start the session, it shuffles everyone waiting.</p>}
       {mixedNextGroup && <p className={styles.queueNote}>
         Highlighted players are up next. Anyone passed over for variety gets priority on the next call.
@@ -321,7 +323,7 @@ export function PaddleStackStaff({
   if (!slot) return <>
     <WorkspacePageHeading title="Paddle Stack" actions={<MonthlyRankingsButton />} />
     <div className={styles.emptySession}>
-      <PickleballMark />
+      <Ace scene="leave" size={104} />
       <h2>No more Open Play sessions today</h2>
       <p>Check the court calendar for upcoming sessions.</p>
       <Link className="button button-dark" href="/admin">Court calendar</Link>
@@ -350,7 +352,7 @@ export function PaddleStackStaff({
         {error && <p role="alert" className="error-message">{error}</p>}
         {slot.id ? <StaffBoard session={slot.id} key={slot.id} canReorderQueue={canReorderQueue} /> : (
           <div className={styles.emptySession}>
-            <PickleballMark />
+            <Ace scene="warmup" size={100} />
             <h2>{sessionHours(slot)}</h2>
             <p>Open check-in to start the queue for this session.</p>
             <button className="button button-dark" disabled={opening} onClick={() => void openSession()}>
@@ -381,7 +383,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
   const [drop, setDrop] = useState<QueueDrop | null>(null);
   async function manage(action: string, args: Record<string, unknown> = {}, confirmation?: string) {
     const result = await run("paddle_stack_manage", { p_action: action, ...args });
-    if (result && confirmation) showToast(confirmation);
+    if (result && confirmation) showToast(confirmation, "success", action === "call" || action === "call_custom" ? "whistle" : undefined);
     return result;
   }
 
@@ -694,7 +696,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
               ? "Touch and hold a row to move it."
               : "Touch and hold a row to move it between cards.") : undefined} />
           <section className={`panel ${styles.panel}`} aria-label="Sitting out" {...queueDropProps("resting")}>
-            <h2><CirclePause size={20} aria-hidden="true" /> Sitting out <span className={styles.count}>{board.resting.length}</span></h2>
+            <h2>{board.resting.length ? <Ace scene="drink" size={56} /> : <CirclePause size={20} aria-hidden="true" />} Sitting out <span className={styles.count}>{board.resting.length}</span></h2>
             {board.resting.length ? (
               <div className={styles.queueScroll} role="region" aria-label="Players sitting out" data-queue-scroll tabIndex={0}>
                 <ul className={styles.players}>
@@ -842,7 +844,7 @@ function LiveQueue({ board }: { board: StackBoard }) {
   return (
     <section className={app.group} aria-labelledby="live-queue-heading">
       <header className={app.groupHeading}>
-        <h2 id="live-queue-heading">Waiting queue</h2>
+        <h2 id="live-queue-heading">{open && board.waiting.length > 0 && <Ace scene={board.waiting.length < 4 ? "watch" : "waiting"} size={56} />} Waiting queue</h2>
         {open && <p className={sessionStyles.groupMeta}>{board.waiting.length} waiting</p>}
       </header>
       {open && board.opening_shuffle_pending && (
@@ -863,7 +865,7 @@ function LiveQueue({ board }: { board: StackBoard }) {
         </ol>
       ) : (
         <div className={`${app.card} ${sessionStyles.empty}`}>
-          <span className={app.iconTile}><ListOrdered size={20} aria-hidden="true" /></span>
+          <Ace scene={open ? "watch" : "wave"} size={84} />
           <strong>{open ? "No players are waiting" : "The queue is closed"}</strong>
         </div>
       )}

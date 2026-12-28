@@ -1,3 +1,4 @@
+import { Ace } from "@/components/ace";
 import { CalendarDays, History, Plus } from "lucide-react";
 import { DashboardLink } from "@/components/dashboard-link";
 import { formatDate } from "@/lib/booking";
@@ -46,7 +47,7 @@ export function BookingPlaceholders() {
   return (
     <div className={styles.placeholders} role="status">
       <span className="sr-only">Loading bookings…</span>
-      {Array.from({ length: 3 }, (_, index) => <span key={index} aria-hidden="true" />)}
+      {Array.from({ length: 3 }, (_, index) => <span key={index} aria-hidden="true">{index === 0 && <Ace scene="practice" />}</span>)}
     </div>
   );
 }

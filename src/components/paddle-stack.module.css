@@ -574,13 +574,15 @@ dialog.rankingsPanel :global(.modal-header) h2 {
   border-color: #d9e3d1;
 }
 
-.personalQueueIcon {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 11px;
-  background: #f1f5ea;
+@media (max-width: 440px) {
+  .personalQueue { gap: 6px; padding-inline: 8px; }
+  .personalQueue .queueBoardLink { padding-inline: 5px; }
+  .personalQueue > [data-ace] { max-width: 52px; }
+}
+
+@media (max-width: 360px) {
+  .personalQueue { grid-template-columns: auto minmax(0, 1fr); }
+  .personalQueue .queueBoardLink { grid-column: 1 / -1; }
 }
 
 .personalQueue p {

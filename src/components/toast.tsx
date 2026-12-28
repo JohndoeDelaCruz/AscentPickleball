@@ -1,12 +1,13 @@
 "use client";
 
+import { Ace } from "@/components/ace";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { CheckCircle2, CircleAlert, Info, X } from "lucide-react";
 import styles from "./toast.module.css";
 
 type ToastTone = "success" | "error" | "info";
-type Toast = { message: string; tone: ToastTone; closing?: boolean };
-type ShowToast = (message: string, tone?: ToastTone) => void;
+type Toast = { scene?: "whistle" | "payment" | "victory"; message: string; tone: ToastTone; closing?: boolean };
+type ShowToast = (message: string, tone?: ToastTone, scene?: Toast["scene"]) => void;
 
 const ToastContext = createContext<ShowToast>(() => {});
 
@@ -16,8 +17,8 @@ export function useToast() {
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast | null>(null);
-  const showToast = useCallback<ShowToast>((message, tone = "success") => {
-    setToast({ message, tone });
+  const showToast = useCallback<ShowToast>((message, tone = "success", scene) => {
+    setToast({ message, tone, scene });
   }, []);
   const dismiss = useCallback(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -60,7 +61,7 @@ function ToastViewport({ toast, dismiss }: { toast: Toast | null; dismiss: () =>
       onPointerLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
       <div className={styles.announcement} role="status" aria-atomic="true">
-        {toast && toast.tone !== "error" && <><Icon size={19} aria-hidden="true" />{toast.message}</>}
+        {toast && toast.tone !== "error" && <>{toast.scene ? <Ace scene={toast.scene} size={56} /> : <Icon size={19} aria-hidden="true" />}{toast.message}</>}
       </div>
       <div className={styles.announcement} role="alert" aria-atomic="true">
         {toast?.tone === "error" && <><Icon size={19} aria-hidden="true" />{toast.message}</>}

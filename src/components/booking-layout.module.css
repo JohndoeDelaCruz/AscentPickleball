@@ -9,6 +9,9 @@
 .placeholders { display: grid; gap: 12px; }
 .placeholders::before { content: ""; width: 138px; height: 24px; border-radius: 8px; background: #e7ebe4; }
 .placeholders > span[aria-hidden] {
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
   height: 116px;
   border: 1px solid var(--line);
   border-radius: var(--dashboard-panel-radius);
@@ -253,10 +256,18 @@ header.banner h1 {
   padding: 28px 44% 28px clamp(24px, 4vw, 62px);
   border-radius: var(--dashboard-panel-radius);
   border: 1px solid var(--line);
-  background: white url("/pickleball-equipment.jpg") right 10% center / min(40%, 350px) auto no-repeat;
+  position: relative;
+  background: white;
   box-shadow: var(--home-shadow);
 }
 
+.noBookings > span[data-ace] {
+  position: absolute;
+  top: 50%;
+  right: 20%;
+  translate: 50% -50%;
+  max-width: 36%;
+}
 .noBookings h2 {
   margin: 0;
   font: 700 clamp(1.3rem, 2vw, 1.8rem)/1.2 var(--font-body), sans-serif;
@@ -310,8 +321,12 @@ header.banner h1 {
     justify-items: center;
     text-align: center;
     padding: 178px 18px 22px;
-    background-position: center top 18px;
-    background-size: 216px auto;
+  }
+  .noBookings > span[data-ace] {
+    top: 18px;
+    right: 50%;
+    translate: 50% 0;
+    max-width: 70%;
   }
   .noBookings p { font-size: .9rem; }
 }

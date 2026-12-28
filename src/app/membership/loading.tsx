@@ -1,3 +1,4 @@
+import { Ace } from "@/components/ace";
 import layout from "@/components/player-page.module.css";
 import booking from "@/components/booking-layout.module.css";
 import styles from "./membership.module.css";
@@ -10,7 +11,7 @@ export default function LoadingMembership() {
       </header>
       <div role="status" className={booking.placeholders}>
         <span className="sr-only">Loading membership…</span>
-        <span aria-hidden="true" /><span aria-hidden="true" />
+        <span aria-hidden="true"><Ace scene="practice" /></span><span aria-hidden="true" />
       </div>
     </main>
   );

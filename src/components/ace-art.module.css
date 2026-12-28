@@ -1,0 +1,114 @@
+.layer[data-part],
+.layer[data-part] > svg {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: visible;
+}
+
+/* No animation timeline until the scene gets a turn in the viewport. */
+@media (prefers-reduced-motion: no-preference) {
+  :global([data-ace][data-running]) .layer {
+    &[data-part="jump"] { animation: jump 1.2s infinite; }
+    &[data-part="kick"], &[data-part="swing"] {
+      transform-origin: 37% 61%;
+      animation: kick 1.8s ease-in-out infinite;
+    }
+    &[data-part="swing"] { transform-origin: 54% 61%; animation-delay: -.9s; }
+    &[data-part="dots"], &[data-part="moon"] { animation: float 2.4s ease-in-out infinite; }
+    &[data-part="ready"], &[data-part="champ"] { animation: hop 2.4s ease-in-out infinite; }
+    &[data-part="alert"], &[data-part="sound"], &[data-part="flash"] {
+      animation: call 2.4s ease-out infinite;
+    }
+    &[data-part="playerLeft"], &[data-part="playerRight"] {
+      transform-origin: 20% 90%;
+      animation: hit 1.6s infinite;
+    }
+    &[data-part="playerRight"] { transform-origin: 80% 90%; animation-delay: -.8s; animation-name: returnHit; }
+    &[data-part="rallyBall"] { animation: volley 1.6s linear infinite; }
+    &[data-part="bottle"] { transform-origin: 50% 56%; animation: sip 3.6s ease-in-out infinite; }
+    &[data-part="waveArm"] { transform-origin: 66% 57%; animation: wave 4.8s ease-in-out infinite; }
+    &[data-part="stars"], &[data-part="shine"] { animation: sparkle 2.4s infinite; }
+    &[data-part="confetti"] { animation: drop 2.4s ease-out infinite; }
+    &[data-part="nap"] { transform-origin: 50% 82%; animation: breathe 3.6s ease-in-out infinite; }
+    &[data-part="snore"] { animation: dream 3.6s ease-in-out infinite; }
+    &[data-part="ball"] { animation: bounce 1.2s infinite; }
+    &[data-part="juggle"] { transform-origin: 63% 51%; animation: tap 1.2s infinite; }
+    &[data-part="dance"] { animation: dance 1.2s ease-in-out infinite; }
+    &[data-part="clock"] { transform-origin: 50% 90%; animation: glance 3.6s ease-in-out infinite; }
+    &[data-part="tick"] { transform-origin: 61% 65%; animation: tick 3.6s steps(12) infinite; }
+    &[data-part="ref"] { animation: hop 2.4s infinite; }
+    &[data-part="leftHand"] { transform-origin: 39% 64%; animation: slap 2.4s infinite; }
+    &[data-part="rightHand"] { --angle: 70deg; transform-origin: 61% 64%; animation: slap 2.4s infinite; }
+    &[data-part="packed"], &[data-part="bag"] { animation: walk 4.8s infinite; }
+    &[data-part="packBat"] { animation: pack 4.8s infinite; }
+    &[data-part="cloth"] { animation: buff 2.4s ease-in-out infinite; }
+    &[data-part="lounge"] { transform-origin: 50% 30%; animation: rock 3.6s ease-in-out infinite; }
+    &[data-part="shopper"] { animation: push 2.4s ease-in-out infinite; }
+    &[data-part="cart"] { animation: roll 2.4s ease-in-out infinite; }
+    &[data-part="coin"] { transform-origin: 76% 41%; animation: catchCoin 2.4s infinite; }
+    &[data-part="inspect"] { transform-origin: 50% 68%; animation: peek 3.6s infinite; }
+    &[data-part="press"] { animation: press 1.2s infinite; }
+    &[data-part="stretch"] { transform-origin: 50% 91%; animation: stretch 4.8s ease-in-out infinite; }
+  }
+}
+@keyframes jump {
+  0%, 65%, 100% { transform: none; }
+  12%, 52% { transform: translateY(4%) scaleY(.94); }
+  32% { transform: translateY(-10%); }
+}
+@keyframes kick { 25% { transform: rotate(21deg); } 75% { transform: rotate(-21deg); } }
+@keyframes float { 50% { transform: translateY(-5%); } }
+@keyframes hop { 12%, 36% { transform: translateY(-6%); } 24%, 48%, 100% { transform: none; } }
+@keyframes call { 0%, 10%, 35% { opacity: 1; } 6%, 25%, 55%, 100% { opacity: 0; } }
+@keyframes hit { 0%, 100% { transform: rotate(7deg); } 20%, 80% { transform: none; } }
+@keyframes returnHit { 0%, 100% { transform: rotate(-7deg); } 20%, 80% { transform: none; } }
+@keyframes volley {
+  0%, 100% { transform: translate(0,0); }
+  12.5%, 87.5% { transform: translate(5%,-13%); }
+  25%, 75% { transform: translate(10%,-18%); }
+  37.5%, 62.5% { transform: translate(15%,-13%); }
+  50% { transform: translate(20%,0); }
+}
+@keyframes sip { 30%, 55% { transform: rotate(-29deg); } 41% { transform: rotate(-22deg); } }
+@keyframes wave { 8%, 24%, 40% { transform: rotate(-31deg); } 16%, 32%, 48%, 100% { transform: none; } }
+@keyframes sparkle { 0%, 55%, 100% { opacity: 0; } 25%, 78% { opacity: 1; } }
+@keyframes drop { 0% { opacity: 0; } 12% { opacity: 1; } 70%, 100% { opacity: 0; transform: translateY(46%); } }
+@keyframes breathe { 50% { transform: scaleY(.94); } }
+@keyframes dream { 0%,100% { opacity: 0; } 0% { transform: translate(-6%,12%); } 55% { opacity: 1; } 100% { transform: translate(5%,-10%); } }
+@keyframes bounce {
+  0%,100% { transform: translateY(6%); animation-timing-function: ease-out; }
+  50% { transform: translateY(-25%); animation-timing-function: ease-in; }
+}
+@keyframes tap { 0%,100% { transform: rotate(4deg); } 22% { transform: rotate(-13deg); } 70% { transform: none; } }
+@keyframes dance { 25% { transform: translate(-4%,-7%) rotate(-11deg); } 75% { transform: translate(4%,-7%) rotate(11deg); } }
+@keyframes tick { to { transform: rotate(1turn); } }
+@keyframes glance { 30%, 55% { transform: translate(2%,2%) rotate(5deg); } }
+@keyframes slap { 0%, 16%, 100% { transform: none; } 55%, 82% { transform: rotate(var(--angle, -70deg)); } }
+@keyframes walk {
+  0%, 30%, 100% { transform: none; opacity: 1; }
+  40% { transform: translate(5%,-5%) rotate(4deg); }
+  50% { transform: translate(10%,0) rotate(-3deg) scale(.95); }
+  60% { transform: translate(16%,-6%) rotate(4deg) scale(.88); opacity: 1; }
+  70% { transform: translate(21%,-2%) rotate(-3deg) scale(.8); }
+  82% { transform: translate(28%,-8%) scale(.7); opacity: 0; }
+  84% { transform: translateX(-10%); opacity: 0; }
+}
+@keyframes pack { 0%, 100% { transform: translateY(-13%); } 28% { opacity: 1; } 35%, 90% { transform: translateY(11%); opacity: 0; } }
+@keyframes buff { 15%,45% { transform: translate(5%,5%); } 30%,60% { transform: translate(-5%,-3%); } }
+@keyframes rock { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+@keyframes push { 20%, 65% { transform: translate(3%,-4%); } 45% { transform: translateX(5%); } }
+@keyframes roll { 45% { transform: translateX(5%); } }
+@keyframes catchCoin {
+  0%, 10% { transform: translateY(-27%) scaleX(.45); opacity: 0; }
+  20% { opacity: 1; }
+  42%, 68% { transform: translateY(1%); }
+  54% { transform: translateY(-8%); }
+  88%, 100% { opacity: 0; }
+}
+@keyframes peek { 28%, 56% { transform: translate(5%,5%) rotate(9deg); } 75% { transform: rotate(-5deg); } }
+@keyframes press { 20% { transform: translate(12%,0); } 50% { transform: translate(6%,10%); } 78% { transform: translate(-4%,10%); } }
+@keyframes stretch { 25% { transform: rotate(11deg); } 75% { transform: rotate(-11deg); } }

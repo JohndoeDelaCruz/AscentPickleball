@@ -1,3 +1,4 @@
+import { Ace } from "@/components/ace";
 import type { ReactNode } from "react";
 import { Trophy } from "lucide-react";
 import type { StackCourt } from "@/lib/paddle-stack";
@@ -38,6 +39,7 @@ export function PaddleScoreboard({ court, scoreAction, monitor = false }: {
           </svg>
           {court.name}
         </Heading>
+        {game && <Ace scene={live ? "rally" : "highFive"} size={84} />}
         <span className={styles.status} data-live={live || undefined}>
           {live ? "Live" : !court.active ? "Inactive" : "Court free"}
         </span>
@@ -66,7 +68,7 @@ export function PaddleScoreboard({ court, scoreAction, monitor = false }: {
         </div>
       ) : (
         <div className={styles.empty}>
-          <PickleballMark />
+          {court.active ? <Ace scene="practice" size={96} /> : <PickleballMark />}
           <strong>{court.active ? "Ready for the next game" : "Court inactive"}</strong>
         </div>
       )}

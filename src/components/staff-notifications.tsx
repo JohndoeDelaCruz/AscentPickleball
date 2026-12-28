@@ -1,5 +1,6 @@
 "use client";
 
+import { Ace } from "@/components/ace";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Bell } from "lucide-react";
@@ -108,7 +109,7 @@ function NotificationBell() {
       {loadError ? <div className="staff-notification-message" role="status">
         <p>{loadError}</p><button type="button" className="console-button small" onClick={() => void refresh()}>Retry</button>
       </div> : !feed ? <p className="staff-notification-message" role="status">Loading notifications…</p>
-        : feed.rows.length === 0 ? <p className="staff-notification-message">No notifications yet.</p>
+        : feed.rows.length === 0 ? <p className="staff-notification-message"><Ace scene="sleep" size={76} /> No notifications yet.</p>
           : <ul className="staff-notification-list">
             {feed.rows.map((row) => {
               const { title, detail, href } = staffNotificationContent(row);

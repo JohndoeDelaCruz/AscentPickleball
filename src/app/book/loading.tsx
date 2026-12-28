@@ -1,3 +1,4 @@
+import { Ace } from "@/components/ace";
 import layout from "@/components/player-page.module.css";
 import booking from "@/components/booking-layout.module.css";
 import styles from "@/components/booking-calendar.module.css";
@@ -11,7 +12,7 @@ export default function LoadingCourt() {
       <div className={booking.loadingViews} aria-hidden="true" />
       <div role="status" className={booking.placeholders}>
         <span className="sr-only">Loading the court schedule…</span>
-        <span aria-hidden="true" /><span aria-hidden="true" />
+        <span aria-hidden="true"><Ace scene="practice" /></span><span aria-hidden="true" />
       </div>
     </main>
   );

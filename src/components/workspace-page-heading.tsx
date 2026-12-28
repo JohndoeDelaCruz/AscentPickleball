@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { StaffNotifications } from "./staff-notifications";
 
 export function WorkspacePageHeading({ title, description, actions }: {
-  title: string;
+  title: ReactNode;
   description?: string;
   actions?: ReactNode;
 }) {

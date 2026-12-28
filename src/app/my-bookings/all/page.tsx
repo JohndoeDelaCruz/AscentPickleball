@@ -1,3 +1,4 @@
+import { Ace } from "@/components/ace";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -136,7 +137,7 @@ async function BookingList({ userId, player, all, page }: { userId: string; play
         </ul>
       ) : (
         <section className={player ? styles.noBookings : styles.empty}>
-          {!player && <span className={app.iconTile}><CalendarDays size={20} aria-hidden="true" /></span>}
+          {ready ? <Ace scene="sleep" size={player ? 172 : 90} /> : <CalendarDays size={20} aria-hidden="true" />}
           <h2>{!ready ? "Reservations are opening soon" : all ? "No bookings yet" : "No upcoming bookings"}</h2>
           {ready && <p>Find a court time or reserve a pass for a scheduled Open Play session.</p>}
           {ready && <Link href={playerOpenPlayBookingPath} className={styles.emptyAction}>

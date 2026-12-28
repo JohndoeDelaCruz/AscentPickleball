@@ -1,5 +1,6 @@
 "use client";
 
+import { Ace } from "@/components/ace";
 import { useWorkspace } from "@/components/workspace-context";
 import { WorkspaceRouteLoading } from "@/components/workspace-route-loading";
 import layout from "@/components/player-page.module.css";
@@ -14,7 +15,7 @@ export default function LoadingSettings() {
       <SettingsBanner />
       <div role="status" className={bookings.placeholders}>
         <span className="sr-only">Loading account settings…</span>
-        <span aria-hidden="true" /><span aria-hidden="true" />
+        <span aria-hidden="true"><Ace scene="practice" /></span><span aria-hidden="true" />
       </div>
     </main>
   );

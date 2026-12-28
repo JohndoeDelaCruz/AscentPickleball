@@ -1,0 +1,13 @@
+.ace[data-ace] {
+  display: inline-block;
+  flex: none;
+  position: relative;
+  aspect-ratio: 9 / 7;
+  vertical-align: middle;
+  pointer-events: none;
+  contain: layout paint;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+@media print { .ace[data-ace] { display: none; } }

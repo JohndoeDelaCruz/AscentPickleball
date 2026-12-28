@@ -1,5 +1,6 @@
 "use client";
 
+import { Ace } from "@/components/ace";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, ImagePlus, Trophy } from "lucide-react";
 import { formatDate, formatHour } from "@/lib/booking";
@@ -45,7 +46,7 @@ function MonthlyStandings() {
     Monthly rankings couldn’t load.
     <button className="button button-small" onClick={() => { setFailed(false); retry(n => n + 1); }}>Retry</button>
   </div>;
-  if (!data) return <p className={panel.empty} role="status">Loading monthly rankings…</p>;
+  if (!data) return <p className={panel.empty} role="status"><Ace scene="practice" /> Loading monthly rankings…</p>;
   return (
     <>
       <div className={styles.rankingsPanelContent} tabIndex={0} role="region" aria-label="Monthly rankings">

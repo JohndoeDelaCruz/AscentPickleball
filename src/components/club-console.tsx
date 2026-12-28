@@ -1,4 +1,5 @@
 "use client";
+import { Ace, AceGreeting } from "@/components/ace";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -294,7 +295,8 @@ export function ClubConsole({
         setReceipt(result.receipt);
         setModal("receipt");
       } else setModal(null);
-      showToast(message);
+      showToast(message, "success", command.op === "checkout" || command.op === "balance" ? "payment"
+        : command.op === "verify" ? "victory" : undefined);
     } catch (e) {
       setError(
         e instanceof Error ? e.message : "The request could not be completed.",
@@ -544,7 +546,7 @@ export function ClubConsole({
               </div>
             </div>
           )}
-          <WorkspacePageHeading title={tab === "overview" ? overviewTitle : workspaceTabs.find((item) => item.id === tab)!.label}
+          <WorkspacePageHeading title={tab === "overview" ? <>{overviewTitle} <AceGreeting /></> : workspaceTabs.find((item) => item.id === tab)!.label}
             description={tab === "overview" ? formatDate(date, { weekday: "long", month: "long", day: "numeric", year: "numeric" }) : undefined}
             actions={<>
               {tab === "reports" && <div className="money-period" role="group" aria-label="Reporting period">
@@ -620,7 +622,7 @@ export function ClubConsole({
                 </div>
                 {data.ready && !needsAttention && data.paymentReviews !== undefined &&
                   <span className={overview.clear} title="No payments to review or low-stock items">
-                    <CheckCircle2 size={16} aria-hidden="true" />All clear
+                    <Ace scene="hammock" size={48} />All clear
                   </span>}
                 <button type="button" className={overview.link} onClick={() => go("reports")}>
                   Financial overview <ArrowUpRight size={15} aria-hidden="true" />
@@ -641,7 +643,7 @@ export function ClubConsole({
                     <ChevronRight size={15} aria-hidden="true" />
                   </button>}
                   {lowStock.length > 0 && <button type="button" className={overview.attentionItem} onClick={() => go("inventory", false, true)}>
-                    <Package size={17} aria-hidden="true" />
+                    <Ace scene="stock" size={46} />
                     <span><strong>Restock items</strong></span>
                     <b>{lowStock.length}</b>
                     <ChevronRight size={15} aria-hidden="true" />
@@ -815,7 +817,7 @@ export function ClubConsole({
                   ))}
                   {!cartItems.length && (
                     <div className="empty-cart">
-                      <ShoppingBasket size={38} strokeWidth={1.2} />
+                      <Ace scene="cart" size={112} />
                       <h3>Cart is empty</h3>
                       <p>Select a product to start a sale.</p>
                     </div>
@@ -978,6 +980,7 @@ export function ClubConsole({
                 </table>
                 {!reservationRows.length && (
                   <Empty
+                    relax={!search && data.ready && (!reviewOnly || data.paymentReviews !== undefined)}
                     title={search ? "No matching reservations" : reviewOnly ? "No GCash payments to review" : "No reservations"}
                     text={search ? "Try a different name or booking reference." : reviewOnly ? "Submitted GCash references will appear here." : "Customer bookings and staff walk-ins appear here."}
                   />
@@ -995,7 +998,7 @@ export function ClubConsole({
                   <strong>{data.products.length}</strong> products
                 </span>
                 <span>
-                  <AlertTriangle size={17} />
+                  {lowStock.length ? <Ace scene="stock" size={58} /> : <AlertTriangle size={17} />}
                   <strong>{lowStock.length}</strong> running low
                 </span>
                 <span>
@@ -1640,10 +1643,10 @@ export function ClubConsole({
     </>
   );
 }
-function Empty({ title, text }: { title: string; text: string }) {
+function Empty({ title, text, relax }: { title: string; text: string; relax?: boolean }) {
   return (
     <div className="console-empty">
-      <Package size={28} strokeWidth={1.2} />
+      {relax ? <Ace scene="hammock" size={116} /> : <Package size={28} strokeWidth={1.2} />}
       <h3>{title}</h3>
       <p>{text}</p>
     </div>

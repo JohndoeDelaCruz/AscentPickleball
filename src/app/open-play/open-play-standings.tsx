@@ -1,3 +1,4 @@
+import { Ace } from "@/components/ace";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Trophy } from "lucide-react";
@@ -26,7 +27,8 @@ function PlayerAvatar({ name, photo, lazy = false }: { name: string; photo?: str
   </span>;
 }
 
-export function OpenPlayLeaderCard({ id, label, title, subtitle, player, children }: {
+export function OpenPlayLeaderCard({ id, label, title, subtitle, player, children, monthlyLeaders }: {
+  monthlyLeaders?: boolean;
   id: string;
   label: string;
   title: string;
@@ -38,7 +40,9 @@ export function OpenPlayLeaderCard({ id, label, title, subtitle, player, childre
     <section className={styles.monthHero} aria-labelledby={id}>
       <div className={styles.courtLines} aria-hidden="true" />
       <div>
-        <p className={styles.featuredLabel}><Trophy size={16} aria-hidden="true" /> {label}</p>
+        <p className={styles.featuredLabel}>{player || monthlyLeaders ? (
+          <Ace scene={monthlyLeaders ? "trophy" : "champion"} size={56} />
+        ) : <Trophy size={16} aria-hidden="true" />} {label}</p>
         <h2 id={id}>{title}</h2>
         <p className={styles.heroSubtitle}>{subtitle}</p>
       </div>

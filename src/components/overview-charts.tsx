@@ -1,5 +1,6 @@
 "use client";
 
+import { Ace } from "@/components/ace";
 import { useEffect, useId, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { addDays, formatDate } from "@/lib/booking";
@@ -128,7 +129,7 @@ function TrendPlots({ data, date, period, metric, setMetric }: ChartProps & {
   const [pinned, setPinned] = useState<number | null>(null);
   const active = hover ?? pinned;
   const series = local === undefined ? remote : local;
-  if (series === undefined) return <div className={styles.message} role="status">Loading {period} trends…</div>;
+  if (series === undefined) return <div className={styles.message} role="status"><Ace scene="calculate" size={62} /> Loading {period} trends…</div>;
   if (series === null) return <div className={styles.message} role="status">
     {periods[period]} trends are unavailable.
     {period !== "weekly" && <button type="button" className="text-link" onClick={() => {

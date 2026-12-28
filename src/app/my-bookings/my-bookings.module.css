@@ -370,7 +370,15 @@
   align-content: center;
   min-height: 186px;
   padding: 22px 41% 16px clamp(18px, 2.2vw, 32px);
-  background: linear-gradient(90deg, #fff 56%, #fff0 100%), #fff url("/court-2.jpg") right center / 45% auto no-repeat;
+  position: relative;
+  background: white;
+}
+.emptyCourt > span[data-ace] {
+  position: absolute;
+  right: 4%;
+  top: 50%;
+  translate: 0 -50%;
+  max-width: 32%;
 }
 
 .emptyCourt h3 {
@@ -461,7 +469,7 @@
   }
 
   .playerHome .sectionHeader { margin-bottom: 4px; }
-.emptyCourt { min-height: 152px; padding: 20px 37% 10px 16px; background-position: right center; background-size: 37% auto; }
+.emptyCourt { min-height: 152px; padding: 20px 37% 10px 16px; }
   .tickets .booking { grid-template-columns: 58px minmax(0, 1fr) auto; gap: 12px; padding-right: 10px; }
   .tickets .bookingInfo { padding-block: 14px; }
   .tickets .bookingInfo h3 { font-size: 1rem; }
