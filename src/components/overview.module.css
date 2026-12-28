@@ -19,8 +19,6 @@
   --forest: #154d3d;
   --gold: #e9bf68;
 }
-:global(.club-app):has(.page) :global(.management-sidebar) { background: #eef2ec; }
-:global(.club-app):has(.page) :global(.management-sidebar nav .selected) { background: #dce9df; color: var(--dashboard-selected-ink); }
 :global(.club-app) .page :global(.workspace-page-heading) { border: 0; margin-bottom: 20px; padding: 0; }
 :global(.club-app) .page :global(.workspace-heading-title) h1 {
   font-size: clamp(1.65rem, 2.5vw, 2.15rem);
