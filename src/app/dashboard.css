@@ -78,52 +78,44 @@ html:has(.player-dashboard-header) { scroll-padding-top: 84px; }
 .club-app :is(.panel-heading, .settings-card-heading) h2 { font-size: 1.0625rem; font-weight: 650; letter-spacing: -.015em; }
 .club-app .panel-heading { border-color: var(--line); }
 .club-app .brand { font: 750 19px/1.15 var(--font-body), sans-serif; letter-spacing: -.04em; }
+.club-app .management-sidebar .brand { width: auto; }
 .club-app .brand-wordmark { min-width: 0; }
-.club-app .management-sidebar .brand-name { display: block; font: 700 15px/1.2 var(--font-body); color: var(--ink); overflow-wrap: anywhere; }
+.club-app .management-sidebar .brand-name { display: block; font: 700 15px/1.2 var(--font-body); overflow-wrap: anywhere; }
 .club-app .management-sidebar .brand-subtitle { display: none; }
 
 .club-app .management-sidebar {
-  color: var(--ink);
-  background: #f0f2f3;
-  border-right: 1px solid var(--line);
+  --dashboard-selected: #d1f596;
+  --dashboard-selected-ink: #14382c;
+  --dashboard-focus: #e1ffb0;
 }
-.club-app .management-sidebar-scroll { scrollbar-color: #d1d1d6 transparent; }
-.club-app .management-sidebar .management-nav-heading { color: var(--muted); letter-spacing: 0; font-weight: 600; }
+.club-app .management-sidebar .management-nav-heading { letter-spacing: 0; font-weight: 600; margin-bottom: 3px; }
 .club-app .management-sidebar nav :is(a, button) {
   min-height: 32px;
   padding-block: 5px;
   border-radius: 8px;
-  color: var(--muted);
   font-size: 14px;
   font-weight: 500;
 }
 .club-app .management-sidebar nav :is(a, button):hover,
-.club-app .management-sidebar .sidebar-utility:hover { color: var(--ink); background: var(--dashboard-hover); }
+.club-app .management-sidebar .sidebar-utility:hover,
+.club-app .management-sidebar .sidebar-profile:hover { color: #fff; background: #ffffff14; }
 .club-app .management-sidebar nav .selected,
 .club-app .management-sidebar nav .selected:hover,
 .club-app .management-sidebar .sidebar-profile[aria-current="page"] {
   color: var(--dashboard-selected-ink);
-  background: var(--dashboard-surface);
+  background: var(--dashboard-selected);
   font-weight: 650;
 }
-.club-app .management-sidebar .nav-count,
-.club-app .management-sidebar .selected .nav-count { background: var(--dashboard-selected); color: var(--dashboard-selected-ink); }
-.club-app .management-sidebar .sidebar-utility,
-.club-app .management-sidebar .sidebar-profile small,
-.club-app .management-sidebar .sidebar-account-icon { color: var(--muted); }
-.club-app .management-sidebar .sidebar-profile { border-color: var(--line); color: var(--ink); border-radius: 12px; }
-.club-app .management-sidebar .sidebar-profile > span:first-child { color: var(--dashboard-selected-ink); background: var(--dashboard-selected); }
+.club-app .management-sidebar .sidebar-profile { border-radius: 12px; padding-block: 8px; }
+.club-app .management-sidebar .sidebar-profile[aria-current="page"] :is(small, .sidebar-account-icon) { color: inherit; }
+.club-app .management-sidebar .sidebar-profile[aria-current="page"] > span:first-child,
+.club-app .management-sidebar .selected .nav-count { color: var(--dashboard-selected); background: var(--dashboard-selected-ink); }
 .club-app .management-sidebar .sidebar-utility { padding-inline: 13px; gap: 12px; }
 .club-app .management-sidebar .sidebar-utility svg { flex: 0 0 19px; width: 19px; height: 19px; }
 .club-app .management-nav-group + .management-nav-group { margin-top: 7px; }
 .club-app .management-sidebar nav { gap: 1px; }
-.club-app .management-sidebar .management-nav-heading { margin-bottom: 3px; }
 .club-app .management-sidebar-heading { padding-bottom: 12px; }
 .club-app .management-sidebar-bottom { padding-top: 6px; }
-.club-app .management-sidebar .sidebar-profile { padding-block: 8px; }
-.club-app :is(.management-collapse-toggle, .management-close-toggle) { color: var(--muted); border-color: var(--line); }
-.club-app :is(.management-collapse-toggle, .management-close-toggle):hover { color: var(--ink); background: var(--dashboard-subtle); }
-.club-app .management-sidebar.is-collapsed .management-nav-group + .management-nav-group { border-color: var(--line); }
 .club-app .metric-card > div > span,
 .club-app .stat-card > span { color: var(--muted); }
 .club-app :is(.metric-card, .stat-card) > strong { font-variant-numeric: tabular-nums; letter-spacing: -.04em; font-weight: 700; }
