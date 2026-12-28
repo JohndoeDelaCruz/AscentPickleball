@@ -1011,7 +1011,7 @@
 .club-app .management-sidebar {
   padding: 24px 14px 0;
   color: #edf4ef;
-  background: #173b30;
+  background: var(--sidebar-background);
   border-right: 0;
 }
 .club-app .management-sidebar-heading { padding: 0 10px 18px; }
@@ -1036,7 +1036,7 @@
   min-height: 40px;
   padding: 10px 13px;
   border-radius: 7px;
-  color: #d5e1d9;
+  color: var(--sidebar-link);
   font-size: 14px;
   font-weight: 400;
 }

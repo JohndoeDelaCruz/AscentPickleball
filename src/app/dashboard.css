@@ -83,7 +83,11 @@ html:has(.player-dashboard-header) { scroll-padding-top: 84px; }
 .club-app .management-sidebar .brand-name { display: block; font: 700 15px/1.2 var(--font-body); overflow-wrap: anywhere; }
 .club-app .management-sidebar .brand-subtitle { display: none; }
 
-.club-app .management-sidebar {
+.club-app .management-sidebar,
+[data-player-nav] {
+  --sidebar-background: #173b30;
+  --sidebar-link: #d5e1d9;
+  --sidebar-hover: #ffffff14;
   --dashboard-selected: #d1f596;
   --dashboard-selected-ink: #14382c;
   --dashboard-focus: #e1ffb0;
@@ -98,7 +102,7 @@ html:has(.player-dashboard-header) { scroll-padding-top: 84px; }
 }
 .club-app .management-sidebar nav :is(a, button):hover,
 .club-app .management-sidebar .sidebar-utility:hover,
-.club-app .management-sidebar .sidebar-profile:hover { color: #fff; background: #ffffff14; }
+.club-app .management-sidebar .sidebar-profile:hover { color: #fff; background: var(--sidebar-hover); }
 .club-app .management-sidebar nav .selected,
 .club-app .management-sidebar nav .selected:hover,
 .club-app .management-sidebar .sidebar-profile[aria-current="page"] {

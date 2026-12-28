@@ -498,18 +498,18 @@ header.welcome h1 {
 .navigation a:not([aria-current]):hover { background: var(--dashboard-subtle); color: var(--ink); }
 .navigation .navigationBrand, .navigation .navigationWebsite { display: none; }
 
-.navigation[data-bookings] { background: #fffefa; border-color: #e5e6df; }
-.navigation[data-bookings] a[aria-current] { background: #174b39; color: #fffdf3; }
-.navigation[data-bookings] a[aria-current] svg { color: #ffe1a2; }
 @media (max-width: 1023px) {
+  .navigation[data-bookings] { background: #fffefa; border-color: #e5e6df; }
+  .navigation[data-bookings] a[aria-current] { background: #174b39; color: #fffdf3; }
+  .navigation[data-bookings] a[aria-current] svg { color: #ffe1a2; }
   .navigation[data-bookings] a { font-size: clamp(10px, 2.85vw, 12px); }
+  .navigation[data-bookings] a:not([aria-current]):hover { background: #eef3ec; }
 }
 @media (max-width: 360px) {
   .navigation { width: calc(100% - 12px); padding-inline: 4px; }
   .navigationInner { gap: 1px; }
   .navigationInner a { padding-inline: 0; white-space: nowrap; }
 }
-.navigation[data-bookings] a:not([aria-current]):hover { background: #eef3ec; }
 @media (prefers-reduced-motion: no-preference) {
   .navigation[data-bookings] a { transition: color .2s, background-color .2s; }
   .navigation[data-bookings] a:active svg { transform: scale(.92); }
@@ -526,12 +526,18 @@ header.welcome h1 {
     margin: 0;
     padding: 26px 14px 18px;
     border: 0;
-    border-right: 1px solid var(--line);
     border-radius: 0;
-    background: #f8faf4;
+    background: var(--sidebar-background);
     box-shadow: none;
     overflow-y: auto;
   }
+  .navigation a { color: var(--sidebar-link); }
+  .navigation a[aria-current] {
+    background: var(--dashboard-selected);
+    color: var(--dashboard-selected-ink);
+  }
+  .navigation a:not([aria-current]):hover { background: var(--sidebar-hover); color: #fff; }
+  .navigation a:focus-visible { outline: 2px solid var(--dashboard-focus); outline-offset: 2px; }
   .navigation .navigationBrand {
     display: flex;
     justify-content: flex-start;
@@ -539,7 +545,7 @@ header.welcome h1 {
     gap: 10px;
     padding: 6px 10px;
     text-align: left;
-    color: var(--ink);
+    color: #edf4ef;
     font-size: 16px;
     letter-spacing: -.025em;
   }
@@ -560,6 +566,7 @@ header.welcome h1 {
   }
   .navigation .navigationWebsite {
     display: flex;
+    color: #b8cbbf;
     align-items: center;
     justify-content: space-between;
     margin-top: auto;
