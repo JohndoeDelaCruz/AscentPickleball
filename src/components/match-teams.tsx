@@ -28,13 +28,12 @@ export function MatchScoreLines({ game, scoreAction }: {
   );
 }
 
-export function MatchTeams({ game, scoreAction, monitor = false }: {
+export function MatchTeams({ game, scoreAction }: {
   game: MatchScore;
   scoreAction?: (side: "a" | "b") => ReactNode;
-  monitor?: boolean;
 }) {
   return (
-    <div className={`${styles.teams}${monitor ? ` ${styles.monitorTeams}` : ""}`}>
+    <div className={styles.teams}>
       {(["a", "b"] as const).map((side, index) => {
         const label = `Team ${side.toUpperCase()}`;
         const score = game[`team_${side}`];

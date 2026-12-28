@@ -23,17 +23,17 @@ export default async function PaddleStackPage({
   const [db, params] = await Promise.all([createClient(), searchParams]);
   const { data, error } = await db.rpc("paddle_stack_sessions");
 
-  return (
+  if (error) return (
     <>
-      <WorkspacePageHeading title="Paddle Stack" description="Check players in, call the next four, and keep score." />
-      {error ? (
-        <p className="error-message" role="alert">
-          Paddle Stack is unavailable. Refresh to try again.
-        </p>
-      ) : (
-        <PaddleStackStaff sessions={(data ?? []) as StackSession[]} initialId={params.session}
-          canReorderQueue={role === "owner" || role === "manager"} />
-      )}
+      <WorkspacePageHeading title="Paddle Stack" />
+      <p className="error-message" role="alert">
+        Paddle Stack is unavailable. Refresh to try again.
+      </p>
     </>
+  );
+
+  return (
+    <PaddleStackStaff sessions={(data ?? []) as StackSession[]} initialId={params.session}
+      canReorderQueue={role === "owner" || role === "manager"} />
   );
 }

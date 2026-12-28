@@ -24,8 +24,8 @@
   font-size: .73rem;
   font-weight: 750;
 }
-.heroStatus[data-live] { background: #d9ed9a; border-color: transparent; color: #20392a; }
-.heroStatus[data-live]::before, .courtCard [data-live]::before {
+.heroStatus[data-live] { background: #cefc70; border-color: transparent; color: #20392a; }
+.heroStatus[data-live]::before {
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -75,16 +75,6 @@
 .views button:not([aria-selected="true"]):hover { background: #ffffff60; }
 .viewPanel { min-width: 0; border-radius: 12px; }
 
-.courts { display: grid; gap: 12px; }
-.courtCard {
-  border: 1px solid #dfe5d7;
-  border-radius: 22px;
-  background: var(--player-paper, #fffefa);
-}
-.courtCard h2 { font-family: var(--font-body), Arial, sans-serif; letter-spacing: -.025em; }
-.courtCard [data-live] { display: inline-flex; align-items: center; gap: 6px; background: #e4eed6; }
-.courtCard button { border-radius: 999px; }
-
 .scoreLines { display: grid; overflow: hidden; border: 1px solid #e3e9da; border-radius: 16px; }
 .scoreLine {
   display: grid;
@@ -116,7 +106,8 @@
   font-size: .9rem;
 }
 .queue li + li { border-top: 1px solid #e5e9dc; }
-.queue li[data-next] { background: #eef4e6; }
+.queue li[data-next] { background: #f2f9e7; }
+.queue li[data-next] .position { background: #194a37; color: #cefc70; }
 .queue li strong { overflow-wrap: anywhere; }
 .position {
   display: grid;
@@ -130,7 +121,7 @@
   font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
-.nextBadge { color: #31583e; font-size: .74rem; font-weight: 750; }
+.nextBadge { background: #dcf5a8; color: #194a37; padding: 4px 9px; border-radius: 999px; font-size: .74rem; font-weight: 750; }
 .groupMeta { margin: 0; color: #506453; font-size: .83rem; }
 .empty { display: grid; justify-items: center; gap: 7px; padding: 23px 16px; color: #465d4d; text-align: center; }
 .empty p { margin: 0; font-size: .88rem; }

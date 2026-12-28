@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ListOrdered, Maximize, Monitor, Trophy } from "lucide-react";
 import { formatDate, formatHour } from "@/lib/booking";
 import type { StackBoard, StackRankings } from "@/lib/paddle-stack";
-import { MatchTeams } from "./match-teams";
+import { PaddleScoreboard, PickleballMark } from "./paddle-scoreboard";
 import { usePaddleStackAvatars } from "./use-paddle-stack-avatars";
 import { useStackBoard } from "./use-paddle-stack-board";
 import styles from "./paddle-stack-display.module.css";
@@ -152,7 +152,7 @@ export function PaddleStackDisplay({ session }: { session: string }) {
     <main id="main" className={styles.display} ref={screen}>
       <header className={styles.header}>
         <div>
-          <p className={styles.venue}>Ascent Pickleball</p>
+          <p className={styles.venue}><PickleballMark /> Ascent Pickleball</p>
           <h1>Open play</h1>
         </div>
         {board && (
@@ -177,18 +177,7 @@ export function PaddleStackDisplay({ session }: { session: string }) {
           <MonitorQueue board={board} />
           <section className={`${styles.panel} ${styles.courts}`} aria-labelledby="monitor-courts">
             <div className={styles.panelHeading}><h2 id="monitor-courts">Courts</h2></div>
-            {board.courts.map((court) => {
-              const game = court.game;
-              return (
-                <article key={court.id} className={styles.court}>
-                  <div className={styles.panelHeading}>
-                    <h3>{court.name}</h3>
-                    <span>{game && !game.finished_at ? "On court" : !court.active ? "Inactive" : game ? "Last final score" : "Court free"}</span>
-                  </div>
-                  {game ? <MatchTeams game={game} monitor /> : <p>Waiting for a game.</p>}
-                </article>
-              );
-            })}
+            {board.courts.map((court) => <PaddleScoreboard key={court.id} court={court} monitor />)}
           </section>
           <MonitorRankings session={session} rankings={board.rankings} final={board.status === "closed"} />
         </div>

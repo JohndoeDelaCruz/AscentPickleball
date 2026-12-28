@@ -24,7 +24,7 @@ export function PaddleStackCustomMatch({ court, waiting, busy, closing, unavaila
     : waiting.length < 4 ? "Four players must be waiting to start a match." : undefined);
 
   return (
-    <Modal title={`Custom match on ${court}`} onClose={onClose} closing={closing}>
+    <Modal className={styles.matchDialog} title={`Custom match on ${court}`} onClose={onClose} closing={closing}>
       <form className={styles.customMatch} onSubmit={(event) => {
         event.preventDefault();
         if (canStart) void onStart(lineup);

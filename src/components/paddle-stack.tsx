@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type DragEvent, type HTMLAttributes, type ReactNode } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { ArrowUpToLine, Copy, ExternalLink, GripVertical, ListOrdered, Monitor, QrCode, Trash2, Trophy } from "lucide-react";
+import { ArrowUpToLine, CalendarDays, Check, ChevronDown, CirclePause, CircleX, Copy, ExternalLink, GripVertical, History,
+  ListOrdered, Monitor, Plus, QrCode, Shuffle, Trash2, Trophy, Undo2, UserPlus, UsersRound, UserRoundCog, Zap } from "lucide-react";
 import { z } from "zod";
 import { formatDate, formatHour, isPastSlot } from "@/lib/booking";
 import { normalizeSkillLevel } from "@/lib/skill-level";
@@ -22,7 +23,8 @@ import {
   type StackSession,
 } from "@/lib/paddle-stack";
 import { Modal } from "./modal";
-import { MatchScoreLines, MatchTeams } from "./match-teams";
+import { PaddleScoreboard, PickleballMark } from "./paddle-scoreboard";
+import { WorkspacePageHeading } from "./workspace-page-heading";
 import { PaddleStackCheckIn, type StackCheckIn } from "./paddle-stack-check-in";
 import { PaddleStackCustomMatch } from "./paddle-stack-custom-match";
 import { PaddleStackRankings } from "./paddle-stack-rankings";
@@ -57,14 +59,19 @@ function StackFeedback({ loading, connectionLost, error }: Pick<
   </>;
 }
 
-function BoardHeading({ board }: { board: StackBoard }) {
+function SessionSummary({ board, reconnecting }: { board: StackBoard; reconnecting: boolean }) {
+  const playing = board.courts.filter(({ game }) => game && !game.finished_at).length;
   return (
-    <div className={styles.boardHeading}>
-      <div>
-        <h2>{sessionHours(board)}</h2>
-        <p>{formatDate(board.play_date)} · Philippine time</p>
-      </div>
-      <span className={styles.status}>{sessionStatus[board.status]}</span>
+    <div className={styles.summary}>
+      <span className={styles.liveFlag} data-live={(!reconnecting && board.status === "playing") || undefined}>
+        {reconnecting ? "Reconnecting" : sessionStatus[board.status]}
+      </span>
+      <dl>
+        <div><dt><UsersRound size={17} />Checked in</dt><dd>{board.checked_in}{board.capacity !== null && <small> / {board.capacity}</small>}</dd></div>
+        <div><dt><Zap size={17} />On court</dt><dd>{playing * 4}</dd></div>
+        <div><dt><ListOrdered size={17} />Waiting</dt><dd>{board.waiting.length}</dd></div>
+        <div><dt><CirclePause size={17} />Sitting out</dt><dd>{board.resting.length}</dd></div>
+      </dl>
     </div>
   );
 }
@@ -94,7 +101,8 @@ function PlayerOrder({
   queueHint?: string;
   touchHint?: string;
 }) {
-  const next = new Set(openingShufflePending ? [] : nextPlayers ?? waiting.slice(0, 4).map((player) => player.id));
+  const lineup = nextPlayers ?? waiting.slice(0, 4).map((player) => player.id);
+  const next = new Set(openingShufflePending || lineup.length !== 4 ? [] : lineup);
   const mixedNextGroup = next.size === 4 && waiting.slice(0, 4).some((player) => !next.has(player.id));
   const queue = (
     <ol className={styles.players}>
@@ -105,7 +113,7 @@ function PlayerOrder({
           {dragHandle?.(player)}
           <span className={styles.position}>{index + 1}</span>
           {playerStats ? <PlayerQueueDetails player={player} stats={playerStats[player.id]} /> : <strong>{player.name}</strong>}
-          {next.has(player.id) && <span className="sr-only">Next match</span>}
+          {next.has(player.id) && <span className={styles.nextLabel}>Next<span className="sr-only"> match</span></span>}
           {actions?.(player)}
         </li>
       ))}
@@ -113,14 +121,18 @@ function PlayerOrder({
   );
   return (
     <section className={`panel ${styles.panel}`} aria-label="Waiting queue" {...dropProps}>
-      <h2><ListOrdered size={20} aria-hidden="true" /> Up next</h2>
-      {actions && <p className={styles.queueNote}>{waiting.length} waiting{playerStats && " · 1 series point per win"}</p>}
+      <h2><ListOrdered size={20} aria-hidden="true" /> Up next <span className={styles.count}>{waiting.length} waiting</span></h2>
       {openingShufflePending && <p className={styles.queueNote}>If you use Call next 4 to start the session, it shuffles everyone waiting.</p>}
       {mixedNextGroup && <p className={styles.queueNote}>
         Highlighted players are up next. Anyone passed over for variety gets priority on the next call.
       </p>}
-      {queueHint && <p className={`${styles.queueNote} ${styles.dragHint}`}>{queueHint}</p>}
-      {touchHint && <p className={`${styles.queueNote} ${styles.touchHint}`}>{touchHint}</p>}
+      {(playerStats || queueHint || touchHint) && (
+        <p className={styles.queueNote}>
+          {playerStats && "1 series point per win. "}
+          {queueHint && <span className={styles.dragHint}>{queueHint}</span>}
+          {touchHint && <span className={styles.touchHint}>{touchHint}</span>}
+        </p>
+      )}
       {waiting.length ? (
         actions
           ? <div className={styles.queueScroll} role="region" aria-label="Waiting players" data-queue-scroll tabIndex={0}>{queue}</div>
@@ -138,10 +150,13 @@ function PlayerQueueDetails({ player, stats }: { player: StackPlayer; stats?: St
     <div className={styles.playerProfile}>
       <div className={styles.playerIdentity}>
         <strong>{player.name}</strong>
-        <span className={styles.seriesPoints}>{points} series {points === 1 ? "point" : "points"}</span>
+        <span className={styles.seriesPoints}>
+          <span aria-hidden="true">{points} {points === 1 ? "pt" : "pts"}</span>
+          <span className="sr-only">{points} series {points === 1 ? "point" : "points"}</span>
+        </span>
       </div>
       <p className={styles.lastMatch}>
-        {last ? <>Last match <span className={styles.matchResult} data-result={result}>{result} {last.points_for}–{last.points_against}</span>
+        {last ? <><span className="sr-only">Last match </span><span className={styles.matchResult} data-result={result}>{result} {last.points_for}–{last.points_against}</span>
           <span>vs {last.opponents.join(" & ")}</span></> : "No finished matches"}
       </p>
     </div>
@@ -153,14 +168,12 @@ function CourtScore({
   onScore,
   busy = false,
   canCancel = false,
-  playerView = false,
   children,
 }: {
   court: StackCourt;
   onScore?: (game: StackGame, action: ScoreAction) => Promise<unknown>;
   busy?: boolean;
   canCancel?: boolean;
-  playerView?: boolean;
   children?: React.ReactNode;
 }) {
   const [confirmation, setConfirmation] = useState<{
@@ -173,27 +186,18 @@ function CourtScore({
   const scoring = Boolean(live && onScore);
   const pendingAction = confirmation && game?.id === confirmation.gameId && game.revision === confirmation.revision
     ? confirmation.action : null;
-  const Scores = playerView ? MatchScoreLines : MatchTeams;
   return (
-    <section className={`panel ${styles.panel} ${styles.court}${playerView ? ` ${sessionStyles.courtCard}` : ""}`}>
-      <div className={styles.courtHeading}>
-        <h2>{court.name}</h2>
-        <span className={styles.status} data-live={(playerView && live) || undefined}>
-          {live ? playerView ? "Live" : "On court" : court.active ? "Court free" : "Inactive"}
-        </span>
-      </div>
-      {game ? (
-        <>
-          {(!playerView || !live) && <p className={styles.muted}>{live ? "Current game" : "Last final score"}</p>}
-          <Scores game={game} scoreAction={scoring ? (side) => (
-            <button type="button" className="button button-dark"
-              aria-label={`Add a point for Team ${side.toUpperCase()} on ${court.name}`}
-              disabled={busy || Boolean(pendingAction)}
-              onClick={() => void onScore?.(game, `point_${side}`)}>
-              +1 point
-            </button>
-          ) : undefined} />
-          {scoring && (
+    <section className={styles.court} aria-label={court.name}>
+      <PaddleScoreboard court={court} scoreAction={game && scoring ? (side) => (
+        <button type="button" aria-label={`Add a point for Team ${side.toUpperCase()} on ${court.name}`}
+          disabled={busy || Boolean(pendingAction)}
+          onClick={() => void onScore?.(game, `point_${side}`)}>
+          <Plus size={18} strokeWidth={2.6} aria-hidden="true" /> 1 point
+        </button>
+      ) : undefined} />
+      {(scoring || children) && (
+        <div className={styles.courtActions}>
+          {game && scoring && (
             <div className={styles.controls}>
               {pendingAction ? (
                 <>
@@ -209,18 +213,18 @@ function CourtScore({
               ) : (
                 <>
                   <button className="button button-small" disabled={busy || !game.can_undo}
-                    onClick={() => void onScore?.(game, "undo")}>Undo last point</button>
-                  <button className="button button-small" disabled={busy || (game.team_a === 0 && game.team_b === 0)}
-                    onClick={() => setConfirmation({ gameId: game.id, revision: game.revision, action: "finish" })}>Finish game</button>
-                  {canCancel && <button className="button button-small" disabled={busy}
-                    onClick={() => setConfirmation({ gameId: game.id, revision: game.revision, action: "cancel" })}>Cancel game</button>}
+                    aria-label="Undo last point" onClick={() => void onScore?.(game, "undo")}><Undo2 size={16} aria-hidden="true" /> Undo</button>
+                  <button className={`button button-small ${styles.finish}`} disabled={busy || (game.team_a === 0 && game.team_b === 0)}
+                    onClick={() => setConfirmation({ gameId: game.id, revision: game.revision, action: "finish" })}><Check size={16} aria-hidden="true" /> Finish game</button>
+                  {canCancel && <button className={`button button-small ${styles.cancel}`} disabled={busy}
+                    onClick={() => setConfirmation({ gameId: game.id, revision: game.revision, action: "cancel" })} aria-label="Cancel game" title="Cancel game"><CircleX size={16} aria-hidden="true" /> Cancel</button>}
                 </>
               )}
             </div>
           )}
-        </>
-      ) : <p className={styles.muted}>Waiting for a game.</p>}
-      {children}
+          {!pendingAction && children}
+        </div>
+      )}
     </section>
   );
 }
@@ -312,12 +316,21 @@ export function PaddleStackStaff({
     }
   }
 
-  if (!slot) return <p className="notice">There are no open-play sessions left on today’s schedule.</p>;
+  if (!slot) return <>
+    <WorkspacePageHeading title="Paddle Stack" />
+    <div className={styles.emptySession}>
+      <PickleballMark />
+      <h2>No more Open Play sessions today</h2>
+      <p>Check the court calendar for upcoming sessions.</p>
+      <Link className="button button-dark" href="/admin">Court calendar</Link>
+    </div>
+  </>;
   return (
-    <div className={styles.stack}>
-      <div className={styles.toolbar}>
-        <label className="field">
-          <span>Open-play session</span>
+    <>
+      <WorkspacePageHeading title="Paddle Stack" actions={
+        <label className={styles.sessionPicker}>
+          <CalendarDays size={17} aria-hidden="true" />
+          <span className="sr-only">Open-play session</span>
           <select value={selection} disabled={opening} onChange={(event) => {
             const index = Number(event.target.value);
             select(index, sessions[index].id);
@@ -329,17 +342,21 @@ export function PaddleStackStaff({
             ))}
           </select>
         </label>
-        {!slot.id && (
-          <button className="button button-dark" disabled={opening} onClick={() => void openSession()}>
-            {opening ? "Opening…" : "Open check-in"}
-          </button>
+      } />
+      <div className={styles.stack}>
+        {error && <p role="alert" className="error-message">{error}</p>}
+        {slot.id ? <StaffBoard session={slot.id} key={slot.id} canReorderQueue={canReorderQueue} /> : (
+          <div className={styles.emptySession}>
+            <PickleballMark />
+            <h2>{sessionHours(slot)}</h2>
+            <p>Open check-in to start the queue for this session.</p>
+            <button className="button button-dark" disabled={opening} onClick={() => void openSession()}>
+              <UserPlus size={18} aria-hidden="true" /> {opening ? "Opening…" : "Open check-in"}
+            </button>
+          </div>
         )}
       </div>
-      {error && <p role="alert" className="error-message">{error}</p>}
-      {slot.id ? <StaffBoard session={slot.id} key={slot.id} canReorderQueue={canReorderQueue} /> : (
-        <p className="notice">Open check-in to start the queue for this session.</p>
-      )}
-    </div>
+    </>
   );
 }
 
@@ -355,6 +372,8 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
   const [share, setShare, shareClosing] = useAnimatedModal<{ path: string; scorekeeper: boolean }>();
   const [checkoutPlayer, setCheckoutPlayer, checkoutClosing] = useAnimatedModal<StackPlayer>();
   const [customMatch, setCustomMatch, customMatchClosing] = useAnimatedModal<Pick<StackCourt, "id" | "name">>();
+  const [showTools, setShowTools] = useState(false);
+  const [checkInOpen, setCheckInOpen] = useState<boolean | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
   const drag = useRef<QueueDrag | null>(null);
   const [drop, setDrop] = useState<QueueDrop | null>(null);
@@ -365,6 +384,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
   }
 
   async function checkIn(player: StackCheckIn) {
+    setCheckInOpen(true);
     if ("account" in player) {
       const { account } = player;
       const result = await run("paddle_stack_check_in_account", {
@@ -497,6 +517,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
     {!state.loading && !state.connectionLost && <p className="notice">This session is unavailable.</p>}
   </>;
 
+  const showCheckIn = checkInOpen ?? (board.status === "check_in" || board.checked_in === 0);
   const isClosed = board.status === "closed";
   const nextFour = board.next_players ?? waitingIds.slice(0, 4);
   const liveGame = board.courts.some((court) => court.game && !court.game.finished_at);
@@ -539,38 +560,48 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
 
   return (
     <>
-      <BoardHeading board={board} />
+      <SessionSummary board={board} reconnecting={state.connectionLost} />
       <StackFeedback {...state} error={checkoutPlayer || customMatch ? "" : state.error} />
-      <div className={styles.controls}>
-        <button className="button button-dark button-small" onClick={() => setShare({ path: playerBoardPath(session), scorekeeper: false })}>
-          <QrCode size={17} aria-hidden="true" /> Player board QR
-        </button>
-        <Link className="button button-small" href={playerBoardPath(session)} target="_blank" rel="noreferrer">
-          Open player board <ExternalLink size={15} aria-hidden="true" />
-        </Link>
-        <button type="button" className="button button-small" onClick={() => {
-          const display = window.open(paddleStackDisplayPath(session), "ascent-venue-display", "popup,width=1200,height=760");
-          if (display) display.focus();
-          else showToast("Allow pop-ups for Ascent to open the monitor display.", "error");
-        }}>
-          <Monitor size={17} aria-hidden="true" /> Open monitor display
-        </button>
-        <button type="button" className="button button-small" aria-haspopup="dialog"
-          aria-expanded={Boolean(showRankings && !rankingsClosing)} onClick={() => setShowRankings(true)}>
-          <Trophy size={16} aria-hidden="true" /> Rankings
-        </button>
-        {!isClosed && <button className="button button-small" disabled={busy || liveGame} onClick={() => setConfirmClose(true)}>
-          Close session
+      <div className={styles.tools}>
+        {canCheckIn && <button type="button" className="button button-dark button-small" aria-label="Check in a player" aria-expanded={showCheckIn}
+          aria-controls="player-check-in" onClick={() => setCheckInOpen(!showCheckIn)}>
+          <UserPlus size={17} aria-hidden="true" /> <span>Check in<span className={styles.longLabel}> a player</span></span>
         </button>}
-        {isClosed && board.reopen_closed_at && (
-          <button type="button" className="button button-dark button-small" disabled={busy || state.connectionLost}
-            onClick={async () => {
-              if (await run("paddle_stack_reopen", { p_closed_at: board.reopen_closed_at }))
-                showToast("Open-play session reopened.");
-            }}>
-            {busy ? "Reopening…" : "Reopen session"}
+        <button className="button button-small" onClick={() => setShare({ path: playerBoardPath(session), scorekeeper: false })}>
+          <QrCode size={17} aria-hidden="true" /> Player QR
+        </button>
+        <button type="button" className={`button button-small ${styles.moreToggle}`}
+          aria-controls="session-actions" aria-expanded={showTools} onClick={() => setShowTools(!showTools)}>
+          More <ChevronDown size={16} aria-hidden="true" />
+        </button>
+        <div className={styles.moreActions} id="session-actions">
+          <Link className="button button-small" href={playerBoardPath(session)} target="_blank" rel="noreferrer">
+            Player board <ExternalLink size={15} aria-hidden="true" />
+          </Link>
+          <button type="button" className="button button-small" onClick={() => {
+            const display = window.open(paddleStackDisplayPath(session), "ascent-venue-display", "popup,width=1200,height=760");
+            if (display) display.focus();
+            else showToast("Allow pop-ups for Ascent to open the monitor display.", "error");
+          }}>
+            <Monitor size={17} aria-hidden="true" /> Monitor display
           </button>
-        )}
+          <button type="button" className="button button-small" aria-haspopup="dialog"
+            aria-expanded={Boolean(showRankings && !rankingsClosing)} onClick={() => setShowRankings(true)}>
+            <Trophy size={16} aria-hidden="true" /> Rankings
+          </button>
+          {!isClosed && <button className={`button button-small ${styles.closeSession}`} disabled={busy || liveGame} onClick={() => setConfirmClose(true)}>
+            Close session
+          </button>}
+          {isClosed && board.reopen_closed_at && (
+            <button type="button" className="button button-dark button-small" disabled={busy || state.connectionLost}
+              onClick={async () => {
+                if (await run("paddle_stack_reopen", { p_closed_at: board.reopen_closed_at }))
+                  showToast("Open-play session reopened.");
+              }}>
+              {busy ? "Reopening…" : "Reopen session"}
+            </button>
+          )}
+        </div>
       </div>
       {confirmClose && !isClosed && (
         <div className={styles.controls}>
@@ -583,29 +614,34 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
         </div>
       )}
       {canCheckIn && (
-        <PaddleStackCheckIn board={board} disabled={busy || state.connectionLost} onCheckIn={checkIn} />
+        <div id="player-check-in" hidden={!showCheckIn}>
+          <PaddleStackCheckIn board={board} disabled={busy || state.connectionLost} onCheckIn={checkIn} />
+        </div>
       )}
       <div className={styles.courts}>
         {board.courts.map((court) => (
           <CourtScore key={court.id} court={court} busy={busy || state.connectionLost} canCancel onScore={isClosed ? undefined : score}>
             {!isClosed && (
               <div className={styles.controls}>
-                <button className="button button-dark button-small"
-                  disabled={busy || !canCall(court) || nextFour.length < 4}
-                  onClick={() => void manage("call", { p_court: court.id, p_expected: nextFour }, `Next four called to ${court.name}.`)}>
-                  Call next 4
-                </button>
-                {canReorderQueue && <button type="button" className="button button-small" aria-haspopup="dialog"
-                  aria-label={`Custom match on ${court.name}`}
-                  disabled={busy || !canCall(court) || board.waiting.length < 4}
-                  onClick={() => { clearError(); setCustomMatch({ id: court.id, name: court.name }); }}>
-                  Custom match
-                </button>}
-                <button className="button button-small" disabled={busy || !court.active} onClick={async () => {
+                {(!court.game || court.game.finished_at) && <>
+                  <button className="button button-dark button-small"
+                    disabled={busy || !canCall(court) || nextFour.length < 4}
+                    onClick={() => void manage("call", { p_court: court.id, p_expected: nextFour }, `Next four called to ${court.name}.`)}>
+                    <Zap size={16} aria-hidden="true" /> Call next 4
+                  </button>
+                  {canReorderQueue && <button type="button" className="button button-small" aria-haspopup="dialog"
+                    aria-label={`Custom match on ${court.name}`}
+                    disabled={busy || !canCall(court) || board.waiting.length < 4}
+                    onClick={() => { clearError(); setCustomMatch({ id: court.id, name: court.name }); }}>
+                    <Shuffle size={16} aria-hidden="true" /> Custom match
+                  </button>}
+                </>}
+                <button className="button button-small" disabled={busy || !court.active}
+                  aria-label={court.has_scorekeeper ? "Replace scorer link" : "Assign scorekeeper"} onClick={async () => {
                   const result = await manage("assign", { p_court: court.id });
                   if (typeof result?.data === "string")
                     setShare({ path: `${playerBoardPath(session)}#score=${result.data}`, scorekeeper: true });
-                }}>{court.has_scorekeeper ? "Replace scorer link" : "Assign scorekeeper"}</button>
+                }}><UserRoundCog size={16} aria-hidden="true" /> {court.has_scorekeeper ? "Replace scorer link" : "Assign scorer"}</button>
                 {court.has_scorekeeper && <button className="button button-small" disabled={busy}
                   onClick={() => void manage("revoke", { p_court: court.id }, "Scorekeeper link revoked.")}>Revoke scorer link</button>}
               </div>
@@ -628,7 +664,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
               ? "Touch and hold a row to move it."
               : "Touch and hold a row to move it between cards.") : undefined} />
           <section className={`panel ${styles.panel}`} aria-label="Sitting out" {...queueDropProps("resting")}>
-            <h2>Sitting out</h2>
+            <h2><CirclePause size={20} aria-hidden="true" /> Sitting out <span className={styles.count}>{board.resting.length}</span></h2>
             {board.resting.length ? (
               <div className={styles.queueScroll} role="region" aria-label="Players sitting out" data-queue-scroll tabIndex={0}>
                 <ul className={styles.players}>
@@ -650,7 +686,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
       )}
       {board.results.length > 0 && (
         <section className={`panel ${styles.panel}`}>
-          <h2>Recent results</h2>
+          <h2><History size={20} aria-hidden="true" /> Recent results</h2>
           <ul className={styles.results}>
             {board.results.map((game) => (
               <li key={game.id}>
@@ -768,9 +804,9 @@ function LiveBoard({ session, scorer, scorerRequested, initialView }: {
           )}
           <PlayerSessionViews<LiveView> id="live-board" label="Session views" initialView={initialView}
             onViewChange={(view) => { if (view === "rankings") setRankingsOpened(true); }} views={[
-            { id: "matches", label: "Matches", content: <div className={sessionStyles.courts}>
+            { id: "matches", label: "Matches", content: <div className={styles.courts}>
               {board.courts.map((court) => (
-                <CourtScore key={court.id} court={court} playerView busy={busy || state.connectionLost}
+                <CourtScore key={court.id} court={court} busy={busy || state.connectionLost}
                   onScore={court.id === board.score_court ? score : undefined} />
               ))}
             </div> },
