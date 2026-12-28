@@ -24,12 +24,12 @@ import { useToast } from "./toast";
 
 const sections = [
   { id: "details", label: "Venue details" },
-  { id: "membership", label: "Membership" },
   { id: "courts", label: "Courts" },
-  { id: "schedule", label: "Hours & rates" },
-  { id: "payments", label: "Payments" },
-  { id: "equipment", label: "Rentals & limits" },
+  { id: "schedule", label: "Court hours & prices" },
+  { id: "payments", label: "Payment details" },
+  { id: "equipment", label: "Equipment rental" },
   { id: "policy", label: "Booking rules" },
+  { id: "membership", label: "Membership plans" },
 ] as const;
 type SettingsSection = (typeof sections)[number]["id"];
 
@@ -286,20 +286,19 @@ export function SettingsForm({ initial, courtsReady = false, membership }: {
           <a className="console-button" href={section === "membership" ? "/membership" : "/"} target="_blank" rel="noreferrer">
             {section === "membership" ? "View membership page" : "View website"} <ArrowUpRight size={15} />
           </a>
-          {section !== "membership" && section !== "courts" && section !== "schedule" &&
-          <button type="submit" form="venue-settings-form" className="console-button primary" disabled={pending || fieldPending || uploading}>
-            <Save size={16} />{pending ? "Saving…" : "Save changes"}
-          </button>}
       </>} />
-      {section !== "membership" && <div className="settings-status-bar">
-        <span><CalendarDays size={16} />{activeCourts(venue.courts).length} active courts</span>
-        <span className={dirty ? "settings-unsaved" : ""}>{dirty ? "Unsaved venue changes" : "Saved venue settings"}</span>
+      {dirty && (section === "membership" || section === "courts" || section === "schedule") && <div className="settings-status-bar">
+        <span className="settings-unsaved">Unsaved venue changes</span>
+        <button type="submit" form="venue-settings-form" className="console-button primary" disabled={pending || fieldPending || uploading}>
+          <Save size={16} />{pending ? "Saving…" : "Save changes"}
+        </button>
       </div>}
+      <div className="venue-settings-workspace">
       <select className="settings-section-picker" aria-label="Venue settings section" value={section}
         onChange={event => selectSection(event.target.value as SettingsSection)}>
         {availableSections.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
       </select>
-      <WorkspaceTabs id="settings" label="Venue settings sections" items={availableSections} value={section} onChange={selectSection} />
+      <WorkspaceTabs id="settings" label="Venue settings sections" items={availableSections} value={section} onChange={selectSection} adaptive />
       <div className="venue-settings-layout">
         <div className="venue-settings-main">
         <div id="settings-panel-courts" role="tabpanel" aria-labelledby="settings-tab-courts" hidden={section !== "courts"} tabIndex={0}>
@@ -486,16 +485,14 @@ export function SettingsForm({ initial, courtsReady = false, membership }: {
             </div>
           )}
           <div className="settings-save workspace-save-bar">
+            <span className="settings-save-state" role="status">{dirty ? "Unsaved venue changes" : "Venue settings saved"}</span>
             <button
               className="console-button primary"
-              disabled={pending || fieldPending || uploading}
+              disabled={pending || fieldPending || uploading || !dirty}
             >
               <Save size={16} />
-              {pending ? "Saving…" : "Save venue settings"}
+              {pending ? "Saving…" : "Save changes"}
             </button>
-            <span className="small-print">
-              Courts and hours are saved in their own sections.
-            </span>
           </div>
         </form>
         <section id="settings-panel-schedule" role="tabpanel" aria-labelledby="settings-tab-schedule" hidden={section !== "schedule"} tabIndex={0} className="venue-schedule-section">
@@ -546,8 +543,9 @@ export function SettingsForm({ initial, courtsReady = false, membership }: {
                 : "Complete the required details and enable online reservations in Booking rules."}
             </span>
           </div>
-          <button type="button" onClick={() => selectSection("schedule")} className="console-button settings-schedule-link">Edit hours & rates <CalendarDays size={16} /></button>
+          <button type="button" onClick={() => selectSection("schedule")} className="console-button settings-schedule-link">Edit court hours &amp; prices <CalendarDays size={16} /></button>
         </details>
+      </div>
       </div>
     </>
   );

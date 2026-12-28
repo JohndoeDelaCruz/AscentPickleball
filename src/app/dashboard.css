@@ -9,10 +9,10 @@ body:has(.club-app) {
 }
 
 :is(.club-app, .player-dashboard, .player-dashboard-header, .player-dashboard-footer, body:has([data-player-nav])) {
-  --dashboard-canvas: #f5f6f0;
+  --dashboard-canvas: #f5f5f7;
   --dashboard-surface: #fff;
-  --dashboard-subtle: #edf1e7;
-  --dashboard-hover: #f4f6ef;
+  --dashboard-subtle: #eeeef1;
+  --dashboard-hover: #f6f6f8;
   --dashboard-accent: #24573f;
   --dashboard-accent-hover: #183e2e;
   --dashboard-accent-ink: #fff;
@@ -22,9 +22,9 @@ body:has(.club-app) {
   --dashboard-warning: #fff3df;
   --dashboard-warning-line: #e7d3ae;
   --dashboard-warning-ink: #6d451b;
-  --line: #dfe6da;
-  --ink: #20372a;
-  --muted: #56675d;
+  --line: #dedee3;
+  --ink: #202124;
+  --muted: #65656e;
   --cream: var(--dashboard-canvas);
   color: var(--ink);
 }
@@ -33,13 +33,13 @@ body:has(.club-app) {
   --console-ink: var(--ink);
   --console-muted: var(--muted);
   --workspace-sidebar-width: 244px;
-  --ink: #20372a;
-  --muted: #53645a;
-  --line: #dfe6da;
-  --dashboard-canvas: #f7f8f2;
+  --ink: #222a32;
+  --muted: #5e6871;
+  --line: #e0e3e5;
+  --dashboard-canvas: #f7f8f9;
   --dashboard-surface: #fff;
-  --dashboard-subtle: #edf1e7;
-  --dashboard-hover: #f6f8f1;
+  --dashboard-subtle: #eff2f4;
+  --dashboard-hover: #f6f8f9;
   --dashboard-accent: #2b5f47;
   --dashboard-accent-hover: #183e2e;
   --dashboard-focus: #2b5f47;
@@ -51,7 +51,7 @@ body:has(.club-app) {
   background: var(--dashboard-canvas);
 }
 
-body:has(.player-dashboard) { background: #f5f6f0; }
+body:has(.player-dashboard) { background: #f5f5f7; }
 html:has(.player-dashboard-header) { scroll-padding-top: 84px; }
 
 .player-dashboard h1 {
@@ -60,6 +60,7 @@ html:has(.player-dashboard-header) { scroll-padding-top: 84px; }
   overflow-wrap: anywhere;
   text-transform: none;
 }
+.player-dashboard .button { font-weight: 700; }
 .club-app .workspace-page-heading h1 {
   font: 650 2rem/1.2 var(--font-body);
   letter-spacing: -.025em;
@@ -76,39 +77,41 @@ html:has(.player-dashboard-header) { scroll-padding-top: 84px; }
 .club-app :is(.panel, .console-panel, .metric-card, .stat-card) { box-shadow: none; }
 .club-app :is(.panel-heading, .settings-card-heading) h2 { font-size: 1.0625rem; font-weight: 650; letter-spacing: -.015em; }
 .club-app .panel-heading { border-color: var(--line); }
-.club-app .management-sidebar .brand-name { font: 700 15px/1.2 var(--font-body); color: #edf4ef; overflow-wrap: anywhere; }
+.club-app .brand { font: 750 19px/1.15 var(--font-body), sans-serif; letter-spacing: -.04em; }
+.club-app .brand-wordmark { min-width: 0; }
+.club-app .management-sidebar .brand-name { display: block; font: 700 15px/1.2 var(--font-body); color: var(--ink); overflow-wrap: anywhere; }
 .club-app .management-sidebar .brand-subtitle { display: none; }
 
 .club-app .management-sidebar {
-  color: #edf4ef;
-  background: #173b30;
-  border-right: 0;
+  color: var(--ink);
+  background: #f0f2f3;
+  border-right: 1px solid var(--line);
 }
-.club-app .management-sidebar-scroll { scrollbar-color: #4c6e5e transparent; }
-.club-app .management-sidebar .management-nav-heading { color: #a1b9ac; letter-spacing: 0; font-weight: 600; }
+.club-app .management-sidebar-scroll { scrollbar-color: #d1d1d6 transparent; }
+.club-app .management-sidebar .management-nav-heading { color: var(--muted); letter-spacing: 0; font-weight: 600; }
 .club-app .management-sidebar nav :is(a, button) {
   min-height: 32px;
   padding-block: 5px;
   border-radius: 8px;
-  color: #d5e1d9;
+  color: var(--muted);
   font-size: 14px;
   font-weight: 500;
 }
 .club-app .management-sidebar nav :is(a, button):hover,
-.club-app .management-sidebar .sidebar-utility:hover { color: #fff; background: #ffffff12; }
+.club-app .management-sidebar .sidebar-utility:hover { color: var(--ink); background: var(--dashboard-hover); }
 .club-app .management-sidebar nav .selected,
 .club-app .management-sidebar nav .selected:hover,
 .club-app .management-sidebar .sidebar-profile[aria-current="page"] {
   color: var(--dashboard-selected-ink);
-  background: #dbe8cb;
+  background: var(--dashboard-surface);
   font-weight: 650;
 }
 .club-app .management-sidebar .nav-count,
 .club-app .management-sidebar .selected .nav-count { background: var(--dashboard-selected); color: var(--dashboard-selected-ink); }
 .club-app .management-sidebar .sidebar-utility,
 .club-app .management-sidebar .sidebar-profile small,
-.club-app .management-sidebar .sidebar-account-icon { color: #b8cbbf; }
-.club-app .management-sidebar .sidebar-profile { border-color: #ffffff20; color: #edf4ef; border-radius: 12px; }
+.club-app .management-sidebar .sidebar-account-icon { color: var(--muted); }
+.club-app .management-sidebar .sidebar-profile { border-color: var(--line); color: var(--ink); border-radius: 12px; }
 .club-app .management-sidebar .sidebar-profile > span:first-child { color: var(--dashboard-selected-ink); background: var(--dashboard-selected); }
 .club-app .management-sidebar .sidebar-utility { padding-inline: 13px; gap: 12px; }
 .club-app .management-sidebar .sidebar-utility svg { flex: 0 0 19px; width: 19px; height: 19px; }
@@ -130,35 +133,36 @@ html:has(.player-dashboard-header) { scroll-padding-top: 84px; }
 }
 .club-app .finance-day-totals > div { border-radius: var(--dashboard-panel-radius); }
 .club-app .money-period {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  background: var(--dashboard-subtle);
-  border-radius: 10px;
+  display: flex;
+  padding: 4px;
+  background: #eaeaee;
+  border-radius: var(--dashboard-control-radius);
 }
 .club-app .money-period button {
   min-height: 36px;
-  padding-inline: 12px;
-  border-radius: 7px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
   color: var(--muted);
-  font-size: .875rem;
-  font-weight: 600;
+  font-size: 14px;
+  background: transparent;
 }
 .club-app .money-period button:hover { color: var(--ink); }
 .club-app .money-period button[aria-pressed="true"] {
-  color: var(--dashboard-accent-ink);
-  background: var(--dashboard-accent);
+  color: var(--dashboard-selected-ink);
+  background: white;
+  font-weight: 650;
 }
 .club-app .money-period button:focus-visible { outline: 2px solid var(--dashboard-focus); outline-offset: 2px; }
-.club-app :is(.console-table, .admin-table) th { background: #f4f6ef; color: var(--muted); }
+.club-app :is(.console-table, .admin-table) th { background: #f6f6f8; color: var(--muted); }
 .club-app :is(.console-table, .admin-table) :is(th, td) { border-color: #eaeaee; }
-.club-app :is(.console-table, .admin-table) tbody tr:hover { background: #f6f8f1; }
+.club-app :is(.console-table, .admin-table) tbody tr:hover { background: #f8f8fa; }
 .club-app .field :is(input, select, textarea) { color: var(--ink); border-color: var(--line); background: var(--dashboard-surface); }
 .club-app .field :is(input, select, textarea):focus { border-color: var(--dashboard-focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dashboard-focus) 13%, transparent); }
 .club-app .workspace-tabs { gap: 8px; padding: 4px; background: #eaeaee; border: 0; border-radius: 12px; }
 .club-app .workspace-tabs > button { padding: 9px 15px; min-height: 40px; margin: 0; border: 0; border-radius: 9px; color: var(--muted); }
 .club-app .workspace-tabs > button:hover { color: var(--ink); }
-.club-app .workspace-tabs > button[aria-selected="true"] { color: var(--ink); background: white; box-shadow: 0 1px 4px #20372a12; }
+.club-app .workspace-tabs > button[aria-selected="true"] { color: var(--ink); background: white; box-shadow: 0 1px 4px #20212412; }
 
 .dashboard-link-hint { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; }
 a:has(> .dashboard-link-hint) { position: relative; }
@@ -554,10 +558,10 @@ a:has(> .dashboard-link-hint) { position: relative; }
     border-bottom: 1px solid var(--line);
     background: var(--dashboard-surface);
   }
-  .club-app .workspace-mobile-header .brand { min-width: 0; }
+  .club-app .workspace-mobile-header .brand { min-width: 0; width: auto; flex-shrink: 1; gap: 10px; }
   .club-app .workspace-mobile-header .brand-subtitle { display: none; }
-  .club-app .workspace-mobile-header .brand-name { color: var(--ink); font-size: 15px; overflow-wrap: anywhere; }
-  .club-app .workspace-mobile-header .venue-brand-logo { width: 30px; height: 30px; }
+  .club-app .workspace-mobile-header .brand-name { display: block; color: var(--ink); font-size: 15px; overflow-wrap: anywhere; }
+  .club-app .workspace-mobile-header .brand-image { flex: none; width: 30px; height: 30px; }
   .club-app .workspace-mobile-header .workspace-menu-button { position: static; margin: 0; padding-inline: 8px; border: 0; box-shadow: none; color: var(--ink); }
   .club-app .workspace-page-heading h1 { font-size: 1.5rem; }
   .club-app .workspace-page-heading { grid-template-columns: minmax(0, 1fr) auto; padding-bottom: 16px; margin-bottom: 18px; }

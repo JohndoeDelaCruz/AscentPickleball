@@ -3,8 +3,6 @@ import { getCourtInventory, getSession, getWorkspaceRole } from "@/lib/data";
 import { activeCourts } from "@/lib/courts";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { WorkspaceRouteLoading } from "@/components/workspace-route-loading";
-import "../console.css";
-import "../workspace.css";
 
 export default async function ManagementLayout({ children }: { children: ReactNode }) {
   const { staff } = await getSession();

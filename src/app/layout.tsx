@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed, DM_Sans } from "next/font/google";
+import { Barlow_Condensed, DM_Sans, DM_Serif_Display } from "next/font/google";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { PlayerNavigation } from "@/components/player-navigation";
@@ -8,6 +8,8 @@ import { PlayerServiceWorker } from "@/components/player-service-worker";
 import { ToastProvider } from "@/components/toast";
 import { getSession } from "@/lib/data";
 import "./globals.css";
+import "./console.css";
+import "./workspace.css";
 import "./dashboard.css";
 
 const body = DM_Sans({
@@ -20,6 +22,20 @@ const display = Barlow_Condensed({
   weight: ["500", "600", "700", "800"],
   variable: "--font-display",
   display: "swap",
+});
+const admin = DM_Sans({
+  subsets: ["latin"],
+  variable: "--font-admin",
+  display: "swap",
+  preload: false,
+});
+const serif = DM_Serif_Display({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-serif",
+  display: "swap",
+  preload: false,
 });
 export const metadata: Metadata = {
   title: {
@@ -41,7 +57,7 @@ export default async function RootLayout({
   const { user, staff } = await getSession();
   return (
     <html lang="en" data-scroll-behavior="smooth">
-      <body className={`${body.variable} ${display.variable}`}>
+      <body className={`${body.variable} ${display.variable} ${serif.variable} ${admin.variable}`}>
         <a href="#main" className="skip-link">
           Skip to content
         </a>

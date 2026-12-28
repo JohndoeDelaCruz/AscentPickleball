@@ -395,22 +395,9 @@ dialog.coverCropDialog {
 header.welcome h1 {
   max-width: 80%;
   margin: 0;
-  padding: 14px;
-  border-top: 1px solid #e4e9de;
-}
-.securityCard :global(.password-fields) { gap: 12px; }
-.securityCard :global(.password-input) input {
-  min-height: 48px;
-  border-radius: 13px;
-  font-size: 16px;
-}
-
-.settingsMembership > :global(.panel),
-.settingsDelete > :global(.panel) {
-  margin-block: 0;
-  padding: 15px;
-  border-radius: 22px;
-  background: var(--player-paper, var(--white));
+  font: 600 clamp(2rem, 3.4vw, 3.6rem)/1.1 var(--font-body), sans-serif;
+  letter-spacing: -.045em;
+  color: inherit;
 }
 
 .welcome h1 em {

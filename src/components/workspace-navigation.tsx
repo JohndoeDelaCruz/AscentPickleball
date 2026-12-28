@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import { DashboardLink } from "./dashboard-link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, ShoppingBasket, CalendarDays, Package, ReceiptText,
-  ChartNoAxesCombined, Settings2, ListOrdered, Wallet, ShieldCheck, IdCard, ShoppingBag,
+  ChartNoAxesCombined, FileChartColumn, Settings2, ListOrdered, Wallet, ShieldCheck, IdCard, ShoppingBag,
   type LucideIcon,
 } from "lucide-react";
 import { workspaceTabs, type WorkspaceTab } from "@/lib/workspace";
@@ -23,12 +23,12 @@ type NavigationGroup = { label: string; items: (PageItem | { tab: WorkspaceTab }
 
 const groups: NavigationGroup[] = [
   { label: "Overview", standalone: true, items: [{ tab: "overview" }] },
-  { label: "Courts", items: [
+  { label: "Bookings", items: [
     { href: "/admin", label: "Court calendar", icon: CalendarDays },
     { tab: "bookings" },
     { href: paddleStackPath, label: "Paddle Stack", icon: ListOrdered },
   ] },
-  { label: "Front desk", items: [
+  { label: "Sales & stock", items: [
     { tab: "pos" },
     { href: pickupOrdersPath, label: "Pickup orders", icon: ShoppingBag },
     { tab: "inventory" },
@@ -38,11 +38,11 @@ const groups: NavigationGroup[] = [
     { tab: "reports" },
     { tab: "transactions" },
     { href: expensesPath, label: "Expenses", icon: Wallet },
-    { href: "/admin/finance", label: "Reports", icon: ChartNoAxesCombined, requires: "manager" },
+    { href: "/admin/finance", label: "Reports", icon: FileChartColumn, requires: "manager" },
   ] },
-  { label: "Administration", items: [
+  { label: "Settings", items: [
     { href: "/admin/settings", label: "Venue settings", icon: Settings2, requires: "manager" },
-    { href: accountRolesPath, label: "Access", icon: ShieldCheck, requires: "access" },
+    { href: accountRolesPath, label: "Account access", icon: ShieldCheck, requires: "access" },
   ] },
 ];
 
@@ -78,18 +78,21 @@ export function WorkspaceNavigation({
               const props = {
                 className: selected ? "selected" : "",
                 "aria-current": selected ? "page" as const : undefined,
-                "aria-label": label,
+                "aria-label": tab === "bookings" && pendingCount > 0 ? `${label}, ${pendingCount} payments to review` : label,
                 title: label,
               };
               const content = <>
                 <Icon size={19} aria-hidden="true" />
                 <span className="management-label">{label}</span>
-                {tab === "bookings" && pendingCount > 0 && <span className="nav-count">{pendingCount}</span>}
+                {tab === "bookings" && pendingCount > 0 && <span className="nav-count" aria-hidden="true">{pendingCount}</span>}
               </>;
               return tab && onSelect ? (
                 <button key={href} type="button" {...props} onClick={() => onSelect(tab)}>{content}</button>
               ) : (
-                <Link key={href} href={href} {...props} onNavigate={onNavigate}>{content}</Link>
+                <DashboardLink key={href} href={href} {...props} onNavigate={onNavigate}
+                  eager={href === "/admin/settings"}
+                  prefetchOnIntent={href === "/admin/settings" || href === accountRolesPath}
+                >{content}</DashboardLink>
               );
             })}
           </nav>

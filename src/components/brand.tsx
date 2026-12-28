@@ -4,10 +4,12 @@ import Image from "next/image";
 export function Brand({
   light = false,
   compact = false,
+  showName = false,
   sizes,
 }: {
   light?: boolean;
   compact?: boolean;
+  showName?: boolean;
   sizes?: string;
 }) {
   return (
@@ -25,6 +27,7 @@ export function Brand({
         loading={light ? "lazy" : "eager"}
         className="brand-image"
       />
+      {showName && <span className="brand-wordmark"><span className="brand-name">Ascent Pickleball</span></span>}
     </Link>
   );
 }

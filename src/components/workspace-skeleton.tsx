@@ -49,17 +49,14 @@ function Fields({ count = 4 }: { count?: number }) {
 }
 function Overview({ courtCount = 2 }: { courtCount?: number }) {
   return <div className={`overview-content ${styles.overview}`}>
-    <div className="console-panel overview-register">
-      {["register", "staff"].map((key) => <div className={styles.registerRow} key={key}>
-        <Block className={styles.square} /><Block className={styles.label} /><Block className={styles.registerAction} />
-      </div>)}
+    <div className={styles.shortcuts}><Block /><Block /></div>
+    <div className={styles.cards}>
+      {tones.map(tone => <section key={tone} className={`console-panel ${styles.metric}`}>
+        <Block className={styles.label} /><Block className={styles.value} /><Block className={styles.hint} />
+      </section>)}
     </div>
-    <div className="overview-operations">
-      <Panel><Block className={styles.line} /><Block className={styles.line} /></Panel>
-      <Panel>{Array.from({ length: Math.min(4, courtCount) }, (_, index) => <div className={styles.timeline} key={index}><Block className={styles.label} /><Block className={styles.session} /></div>)}</Panel>
-    </div>
-    <Stats />
     <Panel><div className={styles.charts}><Block /><Block /></div></Panel>
+    <Panel>{Array.from({ length: Math.min(4, courtCount) }, (_, index) => <div className={styles.timeline} key={index}><Block className={styles.label} /><Block className={styles.session} /></div>)}</Panel>
     <Table rows={3} />
   </div>;
 }
@@ -101,7 +98,7 @@ function Account() {
     <Panel><Block className={styles.label} /><Block className={styles.line} /><Block className={styles.description} /></Panel></div>;
 }
 function Reports() {
-  return <><Stats /><div className="overview-grid"><Panel><div className={styles.chart}>{Array.from({ length: 7 }, (_, index) => <Block key={index} className={styles.bar} />)}</div></Panel><Panel><Block className={styles.notice} /><Block className={styles.line} /><Block className={styles.line} /></Panel></div><Table rows={3} /></>;
+  return <><Stats /><Panel><Block className={styles.line} /><Block className={styles.line} /></Panel></>;
 }
 
 export function WorkspaceSkeleton({ view, heading = true, courtCount, financeView = "revenue" }: {

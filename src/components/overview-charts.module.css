@@ -13,7 +13,7 @@
 .toolbar strong { font-size: 1.07rem; letter-spacing: -.02em; font-weight: 670; }
 .message { justify-content: center; min-height: 220px; gap: 8px; color: var(--muted); font-size: .875rem; flex-wrap: wrap; }
 .switcher { padding: 3px; gap: 2px; border-radius: 10px; background: var(--dashboard-subtle); }
-.switcher button {
+.charts .switcher button {
   border: 0;
   border-radius: 7px;
   padding: 7px 15px;
@@ -31,7 +31,7 @@
 .heading, .total, .picker { display: flex; align-items: center; gap: 6px 10px; }
 .heading, .total { flex-wrap: wrap; }
 .heading { justify-content: space-between; min-height: 32px; }
-.heading h2, .picker {
+.charts .heading h2, .picker {
   margin: 0;
   color: var(--ink);
   font: 650 1.025rem/1.35 var(--font-body);
@@ -107,7 +107,7 @@
 .plots[data-empty="true"] .area { height: 132px; }
 .bars .empty { bottom: 25px; }
 .days { position: absolute; inset: 0; }
-.days button {
+.charts .days button {
   border: 0;
   background: transparent;
   border-radius: 6px;
@@ -156,12 +156,12 @@
 @container staff-overview (max-width: 450px) {
   .chart { padding: 12px 14px; }
   .area { height: 150px; }
-  .heading h2, .picker { font-size: .925rem; }
-  .days button { font-size: .7rem; }
+  .charts .heading h2, .picker { font-size: .925rem; }
+  .charts .days button { font-size: .7rem; }
   .area[data-currency="true"] { margin-left: 40px; }
   .toolbar { padding: 12px 14px; }
   .switcher { width: 100%; }
-  .switcher button { flex: 1; padding: 9px 3px; }
+  .charts .switcher button { flex: 1; padding: 9px 3px; }
   .charts[data-period="yearly"] .days button:nth-child(even) span { visibility: hidden; }
   .charts[data-period="yearly"] .bar span { font-size: .68rem; }
   .charts[data-period="yearly"] .point { width: 6px; height: 6px; }

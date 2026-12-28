@@ -20,7 +20,8 @@ import styles from "./admin-calendar.module.css";
 
 type CalendarRow = { hour: number; session?: ScheduleBlock };
 
-export function AdminCalendar({ bookings, date, venue, manager, register, operator }: {
+export function AdminCalendar({ bookings, date, venue, manager, register, operator, openBooking = false }: {
+  openBooking?: boolean;
   bookings: CalendarBooking[];
   date: string;
   venue: VenueSettings;
@@ -29,7 +30,7 @@ export function AdminCalendar({ bookings, date, venue, manager, register, operat
   operator: string;
 }) {
   const router = useRouter();
-  const [createOpen, setCreateOpen, createClosing] = useAnimatedModal<true>();
+  const [createOpen, setCreateOpen, createClosing] = useAnimatedModal<true>(openBooking ? true : null);
   const [blockedBooking, setBlockedBooking, releaseClosing] = useAnimatedModal<CalendarBooking>();
   const showToast = useToast();
   const courts = calendarCourts(venue.courts ?? defaultCourts, bookings);

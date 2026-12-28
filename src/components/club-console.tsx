@@ -26,7 +26,7 @@ import { WorkspacePageHeading } from "./workspace-page-heading";
 import { useWorkspace } from "./workspace-context";
 import { workspaceTab, workspaceTabs, type WorkspaceTab as Tab } from "@/lib/workspace";
 import { activeCourts, courtName } from "@/lib/courts";
-import { formatDate } from "@/lib/booking";
+import { addDays, formatDate } from "@/lib/booking";
 import {
   cartTotal,
   centavos,
@@ -89,6 +89,7 @@ export function ClubConsole({
   initialTab = "overview",
   register,
   followToday,
+  firstName,
   operator,
   canAssign,
 }: {
@@ -97,6 +98,7 @@ export function ClubConsole({
   initialTab?: Tab;
   register: RegisterData | null;
   followToday: boolean;
+  firstName?: string;
   operator: string;
   canAssign: boolean;
 }) {
@@ -111,7 +113,9 @@ export function ClubConsole({
   const monthly = tab === "reports" && params.get("period") === "month";
   const period = monthly ? date.slice(0, 7) : date;
   const today = dayKey();
-  const calendarHref = `/admin?date=${date}`;
+  const calendarHref = date >= addDays(today, -365) && date <= addDays(today, 30) ? `/admin?date=${date}` : "/admin";
+  const bookCourtHref = date >= today && date <= addDays(today, 30) ? `${calendarHref}&new=1` : calendarHref;
+  const overviewTitle = date !== today ? "Daily overview" : firstName ? `Welcome back, ${firstName}` : "Welcome back";
   const [search, setSearch] = useState(reservationQuery);
   const [category, setCategory] = useState("All items");
   const [cart, setCart] = useState<Record<string, number>>({});
@@ -540,7 +544,7 @@ export function ClubConsole({
               </div>
             </div>
           )}
-          <WorkspacePageHeading title={tab === "overview" && date !== today ? "Daily overview" : workspaceTabs.find((item) => item.id === tab)!.label}
+          <WorkspacePageHeading title={tab === "overview" ? overviewTitle : workspaceTabs.find((item) => item.id === tab)!.label}
             description={tab === "overview" ? formatDate(date, { weekday: "long", month: "long", day: "numeric", year: "numeric" }) : undefined}
             actions={<>
               {tab === "reports" && <div className="money-period" role="group" aria-label="Reporting period">
@@ -584,8 +588,8 @@ export function ClubConsole({
                 </button>
               )}
               {tab === "bookings" && (
-                <Link className="console-button primary" href={`/admin?date=${date}`}>
-                  Court calendar <ArrowUpRight size={16} />
+                <Link className="console-button primary" href={bookCourtHref}>
+                  {bookCourtHref === calendarHref ? "Court calendar" : "New court booking"} <ArrowUpRight size={16} />
                 </Link>
               )}
               {tab === "inventory" && lowStockOnly && (
@@ -612,7 +616,7 @@ export function ClubConsole({
                   <button className="console-button primary" type="button" onClick={() => go("pos")}>
                     <ShoppingBasket size={18} aria-hidden="true" /> New sale
                   </button>
-                  <Link href={calendarHref} className="console-button"><CalendarDays size={18} aria-hidden="true" /> Court calendar</Link>
+                  <Link href={bookCourtHref} className="console-button"><CalendarDays size={18} aria-hidden="true" /> {bookCourtHref === calendarHref ? "Court calendar" : "Book court"}</Link>
                 </div>
                 {data.ready && !needsAttention && data.paymentReviews !== undefined &&
                   <span className={overview.clear} title="No payments to review or low-stock items">
@@ -644,10 +648,6 @@ export function ClubConsole({
                   </button>}
                 </section>
               )}
-              <div className="console-panel overview-register">
-                <RegisterControl data={register} shift={shift} operator={operator} ready={data.ready} />
-                <OnDutyControl key={initialDate} data={register} date={initialDate} manager={canAssign} followToday={followToday} />
-              </div>
               <DailyCards data={data} date={date} />
               <OverviewCharts data={data} date={date} />
               <OverviewSchedule data={data} date={date} today={today}
@@ -656,7 +656,14 @@ export function ClubConsole({
                 onViewAll={() => go("transactions")} />
             </div>
           )}
-          {tab === "pos" && (
+          {tab === "pos" && <>
+            <details className="workspace-disclosure pos-register">
+              <summary>Cash register</summary>
+              <div className="console-panel">
+                <RegisterControl data={register} shift={shift} operator={operator} ready={data.ready} />
+                <OnDutyControl key={initialDate} data={register} date={initialDate} manager={canAssign} followToday={followToday} />
+              </div>
+            </details>
             <div className="pos-layout">
               <section className="pos-catalog">
                 <div className="catalog-search">
@@ -847,7 +854,7 @@ export function ClubConsole({
                 <ArrowUpRight size={18} aria-hidden="true" />
               </a>}
             </div>
-          )}
+          </>}
           {tab === "bookings" && (
             <section className="console-panel">
               <div className="panel-heading">

@@ -574,6 +574,6 @@ header.banner {
     gap: 5px;
   }
   .durations { display: contents; }
-  .durations button { background: var(--booking-tint); min-height: 44px; font-size: .8rem; }
+  .durations button { background: var(--booking-tint); min-height: 44px; }
   .durationToolbar > button { justify-self: center; }
 }

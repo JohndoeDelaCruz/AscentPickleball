@@ -1,4 +1,4 @@
-:global(.club-app):has(.page) {
+:global(.club-app.workspace-app):has(.page) {
   --ink: #192f29;
   --muted: #617169;
   --line: #e1e7df;
@@ -19,6 +19,8 @@
   --forest: #154d3d;
   --gold: #e9bf68;
 }
+:global(.club-app):has(.page) :global(.management-sidebar) { background: #eef2ec; }
+:global(.club-app):has(.page) :global(.management-sidebar nav .selected) { background: #dce9df; color: var(--dashboard-selected-ink); }
 :global(.club-app) .page :global(.workspace-page-heading) { border: 0; margin-bottom: 20px; padding: 0; }
 :global(.club-app) .page :global(.workspace-heading-title) h1 {
   font-size: clamp(1.65rem, 2.5vw, 2.15rem);
@@ -40,7 +42,7 @@
 }
 .tools { flex-wrap: wrap; gap: 12px 18px; }
 .shortcuts { flex-wrap: wrap; gap: 9px; margin-right: auto; }
-:global(.club-app) .shortcuts :global(.console-button) {
+:global(.club-app) .page .shortcuts :global(.console-button) {
   min-height: 43px;
   padding: 9px 15px;
   border-radius: 11px;
@@ -110,7 +112,7 @@
 }
 .card:nth-child(3) { --accent: #99630e; --tint: #fbefd2; }
 .card:nth-child(4) { --accent: #446987; --tint: #e7eff6; }
-.card h2 { font: 560 .9rem/1.35 var(--font-body); letter-spacing: -.01em; gap: 9px; color: inherit; margin: 0; }
+.page .card h2 { font: 560 .9rem/1.35 var(--font-body); letter-spacing: -.01em; gap: 9px; color: inherit; margin: 0; }
 .card h2 > span { display: grid; place-items: center; flex: none; width: 32px; height: 32px; background: var(--tint); color: var(--accent); border-radius: 10px; }
 .amount { font-size: clamp(1.4rem, 14cqi, 2rem); letter-spacing: -.038em; font-weight: 690; line-height: 1.15; overflow-wrap: anywhere; }
 .amount[data-long="true"] { font-size: clamp(1rem,10cqi,1.55rem); }
@@ -123,7 +125,7 @@
 .srOnly { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
 .panel { overflow: hidden; }
 .panelHead { justify-content: space-between; flex-wrap: wrap; gap: 5px; padding: 15px 21px; border-bottom: 1px solid var(--line); }
-.panelHead h2 { margin: 0; font: 670 1.07rem/1.4 var(--font-body); letter-spacing: -.02em; }
+.page .panelHead h2 { margin: 0; font: 670 1.07rem/1.4 var(--font-body); letter-spacing: -.02em; }
 .note { justify-content: center; gap: 8px; margin: 0; min-height: 88px; padding: 12px; font-size: .875rem; color: var(--muted); }
 .lane { display: grid; grid-template-columns: 140px minmax(0,1fr); gap: 7px 14px; align-items: center; }
 .details { font-size: .82rem; color: var(--muted); overflow-wrap: anywhere; }
@@ -148,7 +150,8 @@
   padding: 0 8px;
   color: var(--text);
   background: var(--wash);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 24%, transparent);
+  border-inline-start: 3px solid var(--text);
+  box-shadow: inset -1px 0 #fff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -212,7 +215,7 @@
 }
 @container staff-overview (max-width: 490px) {
   .card { padding: 12px; gap: 10px; }
-  .card h2 { gap: 6px; font-size: .79rem; min-height: 34px; }
+  .page .card h2 { gap: 6px; font-size: .79rem; min-height: 34px; }
   .card h2 > span { height: 26px; width: 26px; border-radius: 8px; }
   .card h2 svg { width: 15px; }
   .foot { flex-wrap: wrap; }
@@ -220,11 +223,11 @@
   .amount { font-size: clamp(1rem, 15cqi, 1.42rem); }
   .spark { width: 54px; }
   .shortcuts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
-  :global(.club-app) .shortcuts :global(.console-button) {
+  :global(.club-app) .page .shortcuts :global(.console-button) {
     flex-direction: column; gap: 5px; padding: 10px 3px; font-size: .78rem;
     white-space: normal; text-align: center;
   }
-  .panelHead h2 { font-size: 1rem; }
+  .page .panelHead h2 { font-size: 1rem; }
   .link, .clear { font-size: .8rem; }
   .lane strong { font-size: .81rem; }
   .axis span { font-size: .68rem; }

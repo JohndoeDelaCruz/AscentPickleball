@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { ManagementSidebar } from "./management-sidebar";
 import { WorkspaceNavigation } from "./workspace-navigation";
 import { WorkspaceMenuButton } from "./workspace-menu-button";
+import { Brand } from "./brand";
 import { WorkspaceContext } from "./workspace-context";
 import { workspaceTab, type WorkspaceTab } from "@/lib/workspace";
 import { CashierAccessCheck } from "./cashier-access-check";
@@ -38,7 +39,10 @@ export function WorkspaceShell({ children, role, roleLoading = false, courtCount
           activeTab={consolePage ? tab : undefined} onSelect={consolePage ? selectTab : undefined} pendingCount={pendingCount} />
       </ManagementSidebar>
       <div className="club-main">
-        <WorkspaceMenuButton menuOpen={mobile} onMenuOpen={() => setMobile(true)} />
+        <div className="workspace-mobile-header">
+          <Brand compact showName />
+          <WorkspaceMenuButton menuOpen={mobile} onMenuOpen={() => setMobile(true)} />
+        </div>
         <div className={consolePage ? "workspace-console-page" : "console-content workspace-content"}>{children}</div>
       </div>
     </main>
