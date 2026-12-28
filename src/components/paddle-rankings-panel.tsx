@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Crown, ImagePlus, Trophy } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImagePlus, Trophy } from "lucide-react";
 import { formatDate, formatHour } from "@/lib/booking";
 import type { MonthlyLeaderboard, StackBoard } from "@/lib/paddle-stack";
 import { createClient } from "@/lib/supabase/client";
 import { useAnimatedModal } from "./use-animated-modal";
 import { Modal } from "./modal";
 import { WorkspaceTabs } from "./workspace-tabs";
-import { PaddleStackRankings, RankingsTable } from "./paddle-stack-rankings";
+import { PaddleStackRankings, Podium, RankingsTable } from "./paddle-stack-rankings";
 import { usePaddleStackAvatarState } from "./use-paddle-stack-avatars";
 import { monthlyPoster } from "@/lib/paddle-session-poster";
 import { RankingsPhoto } from "./paddle-session-photo";
@@ -16,34 +16,6 @@ import styles from "./paddle-stack.module.css";
 import panel from "./paddle-rankings-panel.module.css";
 
 const tabs = [{ id: "session", label: "Session" }, { id: "monthly", label: "Monthly" }] as const;
-const rate = new Intl.NumberFormat("en-PH", { style: "percent" });
-
-type Leader = { id: string; name: string; rank: number | null; wins: number; played: number; avatar?: string };
-
-function Podium({ players, title }: { players: Leader[]; title: string }) {
-  const leaders = players.filter(({ rank }) => rank !== null && rank <= 3);
-  if (!leaders.length) return null;
-  const classic = leaders.length === 3 && leaders.every((player, i) => player.rank === i + 1);
-  return (
-    <section className={panel.podium} aria-label={title}>
-      <h3><Trophy size={16} aria-hidden="true" />{title}</h3>
-      <div className={panel.places} data-classic={classic || undefined}>
-        {leaders.map(({ id, name, rank, avatar, wins, played }) => (
-          <div className={panel.place} key={id} data-place={rank}>
-            <span className={panel.portrait} aria-hidden="true">
-              {avatar ? <img src={avatar} alt="" width={64} height={64} />
-                : name.split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join("").toLocaleUpperCase()}
-              {rank === 1 && <Crown size={21} fill="currentColor" strokeWidth={1.4} />}
-            </span>
-            <strong>{name}</strong>
-            <span>{rate.format(wins / played)} wins</span>
-            <b><span className="sr-only">Rank </span>{rank}</b>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
 
 function MonthlyStandings() {
   const [photo, setPhoto] = useState<ReturnType<typeof monthlyPoster>>();
@@ -159,8 +131,6 @@ function SessionStandings({ board, session, reconnecting, avatars }: {
             : board.status === "ending" ? "Finishing games" : "Check-in"}
         </span>
       </div>
-      <Podium players={board.rankings?.players.map(p => ({ ...p, avatar: avatars[p.id] })) ?? []}
-        title={final ? "Final podium" : "Session leaders"} />
       <PaddleStackRankings rankings={board.rankings} playerAvatars={avatars} final={final} session={session} inPanel />
     </>
   );

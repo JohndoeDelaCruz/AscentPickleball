@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Trophy } from "lucide-react";
+import { Crown, Trophy } from "lucide-react";
 import { playerResultProfilePath, type MonthlyLeaderboard, type StackFinalResults, type StackRankings } from "@/lib/paddle-stack";
-import { SessionChampions } from "./paddle-stack-champions";
+import panel from "./paddle-rankings-panel.module.css";
 import styles from "./paddle-stack.module.css";
 
 const winRate = new Intl.NumberFormat("en-PH", { style: "percent" });
@@ -9,6 +9,33 @@ type RankedPlayer = StackRankings["players"][number] | (MonthlyLeaderboard["play
   id: string;
   rank: number | null;
 });
+
+type Leader = { id: string; name: string; rank: number | null; wins: number; played: number; avatar?: string };
+
+export function Podium({ players, title }: { players: Leader[]; title: string }) {
+  const leaders = players.filter(({ rank }) => rank !== null && rank <= 3);
+  if (!leaders.length) return null;
+  const classic = leaders.length === 3 && leaders.every((player, i) => player.rank === i + 1);
+  return (
+    <section className={panel.podium} aria-label={title}>
+      <h3><Trophy size={16} aria-hidden="true" />{title}</h3>
+      <div className={panel.places} data-classic={classic || undefined}>
+        {leaders.map(({ id, name, rank, avatar, wins, played }) => (
+          <div className={panel.place} key={id} data-place={rank}>
+            <span className={panel.portrait} aria-hidden="true">
+              {avatar ? <img src={avatar} alt="" width={64} height={64} />
+                : name.split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join("").toLocaleUpperCase()}
+              {rank === 1 && <Crown size={21} fill="currentColor" strokeWidth={1.4} />}
+            </span>
+            <strong>{name}</strong>
+            <span>{winRate.format(wins / played)} wins</span>
+            <b><span className="sr-only">Rank </span>{rank}</b>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 function RankingsRow({ player, avatar, profileHref, minimumGames, final, inPanel }: {
   player: RankedPlayer;
@@ -105,7 +132,7 @@ export function RankingsTable({ rankings, playerAvatars, profilePlayerIds, sessi
   );
 }
 
-export function PaddleStackRankings({ rankings, final, inPanel = false, playerView = false, session, finalResults, playerAvatars, profilePlayerIds }: {
+export function PaddleStackRankings({ rankings, final, inPanel = false, playerView = false, session, playerAvatars, profilePlayerIds }: {
   rankings?: StackRankings;
   playerAvatars?: StackFinalResults["player_avatars"];
   profilePlayerIds?: string[];
@@ -113,7 +140,6 @@ export function PaddleStackRankings({ rankings, final, inPanel = false, playerVi
   inPanel?: boolean;
   playerView?: boolean;
   session?: string;
-  finalResults?: StackFinalResults;
 }) {
   const Heading = playerView ? "h2" : "h3";
   return (
@@ -125,8 +151,9 @@ export function PaddleStackRankings({ rankings, final, inPanel = false, playerVi
             : `${final ? "Session complete" : "Updates after each match"} · ${rankings.minimum_games} games to qualify`}
         </p>}
       </header>}
-      {final && session && rankings?.players.some((player) => player.rank === 1) && (
-        <SessionChampions key={session} session={session} initialResults={finalResults} />
+      {(inPanel || final) && rankings && (
+        <Podium players={rankings.players.map(player => ({ ...player, avatar: playerAvatars?.[player.id] }))}
+          title={final ? "Final podium" : "Session leaders"} />
       )}
       {!rankings?.players.length ? (
         inPanel || playerView ? <div className={styles.rankingsEmpty}>
