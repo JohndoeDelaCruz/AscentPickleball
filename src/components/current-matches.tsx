@@ -3,15 +3,19 @@
 import { Ace } from "@/components/ace";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import type { AceScene } from "./ace";
+import { ArrowRight } from "lucide-react";
+import { CourtsideCard } from "./courtside";
 import { formatDate, formatHour } from "@/lib/booking";
-import { playerBoardPath, playerQueuePath, playerRankingsPath, type CurrentMatch, type PlayerOpenPlay, type PlayerQueueStatus } from "@/lib/paddle-stack";
+import { playerBoardPath, playerQueuePath, playerRankingsPath, type CurrentMatch, type MatchScore, type PlayerOpenPlay, type PlayerQueueStatus } from "@/lib/paddle-stack";
 import { createClient } from "@/lib/supabase/client";
 import { MatchTeams } from "./match-teams";
 import styles from "./paddle-stack.module.css";
 
-export function CurrentMatches({ playerHome = false }: { playerHome?: boolean }) {
-  const [snapshot, setSnapshot] = useState<PlayerOpenPlay | null>(null);
+export function CurrentMatches({ playerHome = false, initial = null }: {
+  playerHome?: boolean;
+  initial?: PlayerOpenPlay | null;
+}) {
+  const [snapshot, setSnapshot] = useState<PlayerOpenPlay | null>(initial);
   const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => {
@@ -47,7 +51,8 @@ export function CurrentMatches({ playerHome = false }: { playerHome?: boolean })
       }
     }
 
-    void refresh();
+    if (initial) setSnapshot(initial);
+    else void refresh();
     const timer = window.setInterval(refresh, 5000);
     document.addEventListener("visibilitychange", refresh);
     return () => {
@@ -55,7 +60,7 @@ export function CurrentMatches({ playerHome = false }: { playerHome?: boolean })
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [playerHome]);
+  }, [playerHome, initial]);
 
   if (playerHome) return snapshot ? <PlayerHomeOpenPlay snapshot={snapshot} unavailable={unavailable} /> : null;
   const matches = snapshot?.matches;
@@ -86,41 +91,35 @@ export function CurrentMatches({ playerHome = false }: { playerHome?: boolean })
   );
 }
 
-const queueLabels: Record<PlayerQueueStatus["status"], string> = {
-  opening: "You’re checked in",
-  waiting: "You’re in the queue",
-  next: "You’re in the next group",
-  playing: "You’re on court",
-  resting: "You’re sitting out",
-  ending: "The session is finishing",
-};
-
-const queueScenes: Record<PlayerQueueStatus["status"], AceScene> = {
-  opening: "warmup", waiting: "waiting", next: "next", playing: "rally", resting: "drink", ending: "wave",
-};
-
-function QueueCard({ entry }: { entry: PlayerQueueStatus }) {
+function QueueCard({ entry, score }: { entry: PlayerQueueStatus; score?: MatchScore }) {
   const { status, session_id, court_name, position, play_date, start_hour, end_hour } = entry;
-  const heading = status === "playing" && court_name ? `You’re on ${court_name}` : queueLabels[status];
-  const detail = status === "opening" ? "Staff will call the opening group."
-    : status === "waiting" && position ? `Position ${position} in the waiting queue`
-    : status === "next" ? "Watch for your court assignment."
-    : status === "resting" ? "Ask staff when you’re ready to rejoin." : null;
-  return (
-    <article className={styles.personalQueue} data-status={status}>
-      <Ace scene={queueScenes[status]} size={60} />
-      <div aria-live="polite">
-        <p className={styles.personalQueueLabel}>Your open play</p>
-        <h3>{heading}</h3>
-        <p>{formatDate(play_date, { month: "short", day: "numeric" })} · {formatHour(start_hour)}–{formatHour(end_hour)}</p>
-        {detail && <p>{detail}</p>}
-      </div>
-      <Link href={status === "playing" || status === "ending" ? playerBoardPath(session_id) : playerQueuePath(session_id)}
-        className={styles.queueBoardLink} prefetch={false} aria-label={`Open player board for ${formatHour(start_hour)} open play`}>
-        Player board
-      </Link>
-    </article>
-  );
+  const time = `${formatDate(play_date, { month: "short", day: "numeric" })} · ${formatHour(start_hour)}–${formatHour(end_hour)}`;
+  const session = start_hour < 12 ? "Morning" : start_hour < 18 ? "Afternoon" : "Evening";
+  const ahead = position ? position - 1 : null;
+  const scene = status === "opening" ? "next" : status === "ending" ? "evening" : status;
+  const title = {
+    opening: "You’re checked in",
+    waiting: position ? <>You’re <b>#{position}</b> in line</> : "You’re in the queue",
+    next: <>You’re <b>up next!</b></>,
+    playing: court_name ? <>Live on <b>{court_name}</b></> : "You’re on court",
+    resting: <>Taking a <b>break</b></>,
+    ending: "Session ending",
+  }[status];
+  const detail = {
+    opening: "Staff will call the opening group.",
+    waiting: ahead === null ? time : `${ahead} ${ahead === 1 ? "player" : "players"} ahead of you · ${session} session`,
+    next: court_name ? `Grab your paddle and head to ${court_name}.` : "Watch for your court assignment.",
+    playing: score ? `Team A  ·  ${score.team_a}–${score.team_b}  ·  Team B` : time,
+    resting: "Ask staff when you’re ready to rejoin.",
+    ending: time,
+  }[status];
+
+  return <CourtsideCard scene={scene} status={status} title={title} detail={detail}
+    phrase={status === "ending" ? "See you soon!" : undefined}
+    actions={<Link href={status === "playing" || status === "ending" ? playerBoardPath(session_id) : playerQueuePath(session_id)}
+      prefetch={false} title={time} aria-label={`View player board for ${time} open play`}>
+      View player board <ArrowRight aria-hidden="true" />
+    </Link>} />;
 }
 
 function PlayerHomeOpenPlay({ snapshot: { matches, queue }, unavailable }: { snapshot: PlayerOpenPlay; unavailable: boolean }) {
@@ -133,6 +132,9 @@ function PlayerHomeOpenPlay({ snapshot: { matches, queue }, unavailable }: { sna
   return (
     <section className={`${styles.currentMatches} ${styles.playerOpenPlay}`} aria-label="Open play">
       {unavailable && <p className="notice" role="status">Live updates are paused. Reconnecting…</p>}
+      {queue.map((entry) => <QueueCard key={entry.session_id} entry={entry}
+        score={entry.status === "playing" ? matches.find(match =>
+          match.session_id === entry.session_id && match.court_name === entry.court_name)?.game : undefined} />)}
       {featured && (
         <article className={styles.playerLiveCourt}>
           <div className={styles.playerLiveCourtHeading}>
@@ -151,7 +153,6 @@ function PlayerHomeOpenPlay({ snapshot: { matches, queue }, unavailable }: { sna
           </div>
         </article>
       )}
-      {queue.map((entry) => <QueueCard key={entry.session_id} entry={entry} />)}
       {!featured && queue[0] && (
         <Link href={playerRankingsPath(queue[0].session_id)} className={styles.queueRankingsLink} prefetch={false}>
           Session rankings

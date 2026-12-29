@@ -1,3 +1,4 @@
+import { CourtsideCard } from "@/components/courtside";
 import { Ace } from "@/components/ace";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -25,6 +26,27 @@ function PlayerAvatar({ name, photo, lazy = false }: { name: string; photo?: str
   return <span className={styles.avatar} aria-hidden="true">
     {photo ? <img src={photo} width={56} height={56} alt="" loading={lazy ? "lazy" : undefined} decoding="async" /> : initials}
   </span>;
+}
+
+export function SessionChampionCard({ player, shared, children }: {
+  player: Pick<Standing, "name" | "wins" | "losses" | "draws" | "played"> & { photo?: string | null };
+  shared: boolean;
+  children?: ReactNode;
+}) {
+  const { wins, losses, draws, played } = player;
+  const record = [
+    `${wins} ${wins === 1 ? "win" : "wins"}`,
+    `${losses} ${losses === 1 ? "loss" : "losses"}`,
+    draws ? `${draws} ${draws === 1 ? "draw" : "draws"}` : null,
+    `${percent.format(wins / played)} win rate`,
+  ].filter(Boolean).join(" · ");
+  return <CourtsideCard scene="winner" title={<>Session <b>{shared ? "co-champion" : "champion"}</b></>} detail={record}>
+    <div className={styles.winner}>
+      <PlayerAvatar name={player.name} photo={player.photo} />
+      <strong>{player.name}</strong>
+    </div>
+    {children}
+  </CourtsideCard>;
 }
 
 export function OpenPlayLeaderCard({ id, label, title, subtitle, player, children, monthlyLeaders }: {

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarDays, CircleHelp } from "lucide-react";
 import { z } from "zod";
-import { OpenPlayLeaderCard, OpenPlayStandings } from "@/app/open-play/open-play-standings";
+import { OpenPlayStandings, SessionChampionCard } from "@/app/open-play/open-play-standings";
 import leaderboard from "@/app/open-play/open-play.module.css";
 import { MatchScoreLines } from "@/components/match-teams";
 import { RankingsPhotoButton } from "@/components/paddle-session-photo";
@@ -20,8 +20,6 @@ export const metadata: Metadata = {
   title: "Open Play Results",
   robots: { index: false, follow: false },
 };
-
-const percent = new Intl.NumberFormat("en-PH", { style: "percent" });
 
 export default async function OpenPlayResults({ params }: { params: Promise<{ session: string }> }) {
   const { session } = await params;
@@ -56,13 +54,11 @@ export default async function OpenPlayResults({ params }: { params: Promise<{ se
     <div className={leaderboard.content}>
       {leaders.map((player) => {
         const champion = champions.get(player.id);
-        return <OpenPlayLeaderCard key={player.id} id={`champion-${player.id}`}
-          label={leaders.length === 1 ? "Session champion" : "Session co-champion"}
-          title={player.name} subtitle={`${percent.format(player.wins / player.played)} win rate`}
-          player={{ name: player.name, photo: player_avatars?.[player.id] }}>
+        return <SessionChampionCard key={player.id} shared={leaders.length > 1}
+          player={{ ...player, photo: player_avatars?.[player.id] }}>
           {champion && <SessionChampionKudos key={finalized_at} champion={champion} name={player.name}
             session={session} finalizedAt={finalized_at} className={leaderboard.heroActions} />}
-        </OpenPlayLeaderCard>;
+        </SessionChampionCard>;
       })}
       <section className={leaderboard.group} aria-labelledby="final-standings">
         <header className={app.groupHeading}>

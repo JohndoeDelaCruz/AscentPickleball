@@ -14,7 +14,7 @@ import { pickupDeadline, pickupOrderPath, pickupOrderSchema } from "@/lib/counte
 import { getCurrentMembership, getSession, getVenue } from "@/lib/data";
 import { membershipApplyPath, membershipStatus } from "@/lib/membership-applications";
 import { bookingSummaryColumns } from "@/lib/player-bookings";
-import { playerFinalResultsPath } from "@/lib/paddle-stack";
+import { playerFinalResultsPath, type PlayerOpenPlay } from "@/lib/paddle-stack";
 import { playerLeaderboardPath, playerMatchRecordSchema, playerOpenPlayPath } from "@/lib/player";
 import { getPlayerProfile, getPlayerRecognition } from "@/lib/player-data";
 import type { Shift } from "@/lib/pos";
@@ -44,6 +44,7 @@ export default async function MyBookings() {
     { data: pickupRows, error: pickupError },
     openShiftResult,
     player,
+    openPlay,
   ] = await Promise.all([
     getVenue(),
     upcoming()
@@ -56,6 +57,8 @@ export default async function MyBookings() {
     db.rpc("list_my_counter_orders"),
     offDuty ? db.rpc("pos_own_open_shift").maybeSingle() : null,
     staff ? null : getPlayerProfile(user.id),
+    // Include the queue on first paint so the card never pushes the match record down on hydration.
+    staff ? null : db.rpc("paddle_stack_player_home"),
   ]);
 
   const openShift = openShiftResult?.data as Shift | null | undefined;
@@ -136,7 +139,7 @@ export default async function MyBookings() {
           </Link>}
         </aside>
       </BookingOverview>
-      <CurrentMatches playerHome={Boolean(player)} />
+      <CurrentMatches playerHome={Boolean(player)} initial={openPlay?.data as PlayerOpenPlay | null} />
     </>
   );
 

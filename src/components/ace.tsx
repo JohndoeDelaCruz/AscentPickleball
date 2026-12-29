@@ -11,18 +11,6 @@ const AceArt = lazy<ComponentType<{ scene: AceScene }>>(() =>
   import("./ace-art").catch(() => ({ default: () => null }))
 );
 
-export function AceGreeting() {
-  const [scene, setScene] = useState<AceScene>("wave");
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const hour = (new Date().getUTCHours() + 8) % 24;
-      setScene(hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening");
-    }, 2400);
-    return () => window.clearTimeout(timer);
-  }, []);
-  return <Ace scene={scene} size={62} />;
-}
-
 const priority = 'dialog[open], [role="dialog"], [role="status"]';
 const watched = new Map<HTMLElement, () => void>();
 const visible = new Set<HTMLElement>();
@@ -86,11 +74,16 @@ function observe(node: HTMLElement, reveal: () => void) {
   };
 }
 
-export const Ace = memo(function Ace({ scene, size = 72 }: { scene: AceScene; size?: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
+export function useAceVisibility<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
   const [seen, setSeen] = useState(false);
   useEffect(() => observe(ref.current!, () => setSeen(true)), []);
 
+  return { ref, seen };
+}
+
+export const Ace = memo(function Ace({ scene, size = 72 }: { scene: AceScene; size?: number }) {
+  const { ref, seen } = useAceVisibility<HTMLSpanElement>();
   return (
     <span className={styles.ace} ref={ref} data-ace={scene} aria-hidden="true" style={{ width: size }}>
       {seen && <Suspense fallback={null}><AceArt scene={scene} /></Suspense>}

@@ -24,9 +24,6 @@ const scenes = {
   payment: ["catch", "coin"],
   stock: ["inspect", "box"],
   calculate: ["math", "press"],
-  morning: ["stretch", "stars"],
-  afternoon: ["bounce", "juggle", "ball"],
-  evening: ["waveBase", "waveArm", "moon"],
 } as const;
 
 export type AceScene = keyof typeof scenes;

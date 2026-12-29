@@ -557,62 +557,6 @@ dialog.rankingsPanel :global(.modal-header) h2 {
   filter: brightness(0.92);
 }
 
-.personalQueue {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  background: var(--player-paper, var(--white));
-}
-
-.personalQueue[data-status="next"],
-.personalQueue[data-status="playing"] {
-  background: #e8efdf;
-  border-color: #d9e3d1;
-}
-
-@media (max-width: 440px) {
-  .personalQueue { gap: 6px; padding-inline: 8px; }
-  .personalQueue .queueBoardLink { padding-inline: 5px; }
-  .personalQueue > [data-ace] { max-width: 52px; }
-}
-
-@media (max-width: 360px) {
-  .personalQueue { grid-template-columns: auto minmax(0, 1fr); }
-  .personalQueue .queueBoardLink { grid-column: 1 / -1; }
-}
-
-.personalQueue p {
-  color: var(--muted);
-  font-size: 0.8rem;
-}
-
-.personalQueue p.personalQueueLabel {
-  font-size: 0.72rem;
-  font-weight: 750;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.queueBoardLink {
-  display: grid;
-  place-items: center;
-  min-height: 44px;
-  padding: 4px 9px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  font-size: .75rem;
-  font-weight: 750;
-  text-align: center;
-}
-
-.queueBoardLink:hover {
-  background: rgb(32 59 46 / 8%);
-}
-
 .queueRankingsLink {
   justify-self: start;
   border-color: var(--line);
