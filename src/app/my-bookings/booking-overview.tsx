@@ -162,7 +162,6 @@ export function BookingOverview({
             </ul>
           ) : playerHome ? (
             <div className={styles.emptyCourt}>
-              <Ace scene="sleep" size={114} />
               <h3>No upcoming bookings</h3>
               <p>Pick a time for your next game.</p>
               <Link href="/book" className={styles.textLink}>

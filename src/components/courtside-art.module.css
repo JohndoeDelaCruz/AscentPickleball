@@ -10,7 +10,8 @@
 }
 .art .actor { inset: auto; }
 /* The horizontal paddle extends beyond the actor. Clip only at the scene edge. */
-:global([data-courtside="afternoon"]) .art .actor svg { overflow: visible; }
+:global([data-courtside="afternoon"]) .art .actor svg,
+:global([data-courtside="playing"]) .art .actor svg { overflow: visible; }
 .art .actor, .art .actor > div { transform-origin: 42.857% 50%; }
 
 @media (prefers-reduced-motion: no-preference) {

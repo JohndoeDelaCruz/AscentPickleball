@@ -132,7 +132,7 @@ function Confetti() {
   ));
 }
 
-function Standing({ scene }: { scene: CourtsideScene }) {
+function Standing({ scene, portrait }: { scene: CourtsideScene; portrait?: boolean }) {
   const won = scene === "winner";
   const practice = scene === "afternoon";
   const left = scene === "next" || practice;
@@ -141,7 +141,7 @@ function Standing({ scene }: { scene: CourtsideScene }) {
       <ellipse cx="214" cy={won ? 240 : 270} rx="93" ry="9" fill="#073b34" opacity=".24" />
       <g stroke="#0a352b" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round">
         {won && part("podium")}
-        {scene === "resting" && part("umbrella")}
+        {scene === "resting" && !portrait && part("umbrella")}
       </g>
     </Layer>
     {won && <Confetti />}
@@ -192,10 +192,12 @@ function Spark({ x, y, scale, slow }: { x: number; y: number; scale: number; slo
 }
 
 export default function CourtsideArt({ scene, portrait }: { scene: CourtsideScene; portrait?: boolean }) {
-  if (portrait) return <div className={styles.art}><Standing scene={scene} /></div>;
+  const actor = scene === "waiting" ? <Bench /> : scene === "playing" && !portrait ? <Rally />
+    : <Standing scene={scene === "playing" ? "afternoon" : scene} portrait={portrait} />;
+  if (portrait) return <div className={styles.art}>{actor}</div>;
   return <div className={styles.art}>
     <Landscape scene={scene} />
-    {scene === "waiting" ? <Bench /> : scene === "playing" ? <Rally /> : <Standing scene={scene} />}
+    {actor}
     <Layer>{part("front")}</Layer>
     <Spark x={110} y={138} scale={.84} />
     <Spark x={92} y={156} scale={.48} slow />

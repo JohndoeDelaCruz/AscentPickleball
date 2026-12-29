@@ -20,123 +20,20 @@
   --gold: #e9bf68;
 }
 .content {
-  container: staff-overview / inline-size;
+  container: staff-overview dashboard-welcome / inline-size;
   display: grid;
   gap: 16px;
   grid-template-columns: minmax(0, 1fr);
 }
-.content:has(.welcome) {
+.content:has(> header) {
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   margin-bottom: 16px;
 }
-.welcome, .when, .picker, .actionHeader, .link, .panelHead,
+.link, .panelHead,
 .card h2, .foot, .foot > span, .foot b, .method, .note, .lane strong {
   display: flex;
   align-items: center;
 }
-.welcome {
-  grid-column: 1 / -1;
-  justify-content: space-between;
-  gap: 8px;
-}
-.welcome > div:first-child { min-width: 0; }
-.page .welcome h1 {
-  margin: 0;
-  font: 510 clamp(1.45rem, 3.4cqi, 2rem)/1.16 var(--font-body);
-  letter-spacing: -.042em;
-  color: #173a2e;
-  overflow-wrap: anywhere;
-}
-.welcome strong { font-weight: 790; }
-.when {
-  color: #62756d;
-  font-size: .735rem;
-  font-weight: 650;
-  letter-spacing: .045em;
-  text-transform: uppercase;
-  gap: 7px;
-  margin-top: -7px;
-}
-.picker {
-  position: relative;
-  gap: 6px;
-  min-height: 33px;
-  border-radius: 6px;
-  color: #3d705e;
-}
-.picker:hover { color: #0e4935; }
-.picker:focus-within { outline: 2px solid var(--dashboard-focus); outline-offset: 2px; }
-.picker input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.picker input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
-.frontDesk {
-  container-type: inline-size;
-  position: relative;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-}
-.briefing {
-  --portrait-width: clamp(94px, 33cqi, 176px);
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: end;
-  gap: 2.5cqi;
-  flex: 1;
-  padding: 0 4.5cqi 0 1cqi;
-}
-.briefing::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: clamp(20px, 7cqi, 34px) 0 0;
-  border-radius: 20px 20px 0 0;
-  background:
-    repeating-radial-gradient(ellipse 64% 148% at 112% -35%, transparent 0 14px, #d4fa9821 14px 15px),
-    linear-gradient(116deg, #468c61, #226448 80%);
-}
-.message {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  align-self: center;
-  margin-block: clamp(29px, 10cqi, 46px) 12px;
-  padding: 12px 15px;
-  background: #fff;
-  color: #204a38;
-  border-radius: 16px;
-  box-shadow: 0 4px 12px #0b352c18;
-  font-size: .875rem;
-}
-.message::before {
-  content: "";
-  position: absolute;
-  width: 13px;
-  height: 15px;
-  background: inherit;
-  left: -11px;
-  top: 50%;
-  transform: translateY(-50%);
-  clip-path: polygon(100% 0, 100% 100%, 0 50%);
-}
-.message strong { color: #22734f; font-weight: 800; }
-.message p { margin: 2px 0 0; line-height: 1.38; color: #465d55; }
-.actionHeader, .shortcuts {
-  background: white;
-  padding-inline: 4.5cqi;
-  border-inline: 1px solid var(--line);
-}
-.actionHeader { justify-content: space-between; gap: 6px; flex-wrap: wrap; padding-top: 12px; }
-.page .actionHeader h2 { font: 720 1rem/1.25 var(--font-body); margin: 0; letter-spacing: -.022em; }
 .link {
   color: var(--dashboard-accent);
   font-size: .86rem;
@@ -150,79 +47,9 @@
   text-decoration: none;
 }
 .link:hover { text-decoration: underline; }
-.actionHeader .link { font-size: .79rem; gap: 3px; }
-.shortcuts {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 2px;
-  padding: 12px 2cqi 18px;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0 0 20px 20px;
-  box-shadow: var(--lift);
-}
-.page .shortcuts :is(a, button) {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  color: #254539;
-  background: none;
-  cursor: pointer;
-  text-align: center;
-  border: 0;
-  padding: 0;
-  font: 620 clamp(.67rem, 2.96cqi, .8rem)/1.2 var(--font-body);
-  letter-spacing: -.018em;
-  text-decoration: none;
-}
-.shortcuts span {
-  display: grid;
-  place-items: center;
-  width: clamp(44px, 13cqi, 56px);
-  aspect-ratio: 1;
-  position: relative;
-  color: #236f50;
-  border: 1px solid #dce7dd;
-  background: #f8fbf6;
-  border-radius: 14px;
-}
-.shortcuts svg { width: 22px; height: 22px; stroke-width: 1.8; }
-.shortcuts :is(a, button):hover span { background: #e8f5dd; border-color: #bbd6b9; }
-.shortcuts b {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  min-width: 19px;
-  border-radius: 12px;
-  background: #d5f58a;
-  font-size: .7rem;
-  line-height: 19px;
-  padding: 0 4px;
-  color: #174132;
-  box-shadow: 0 0 0 2px #fff;
-}
-.shortcuts b[data-urgent="true"] { color: white; background: #ac422d; }
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
 @container staff-overview (max-width: 865px) {
-  .frontDesk, .cards { grid-column: 1 / -1; }
-  .frontDesk { margin-top: -14px; }
-  .briefing::before { top: clamp(28px, 10cqi, 46px); }
-  .message { margin-block: clamp(23px, 7.3cqi, 38px) 10px; }
-}
-@container staff-overview (max-width: 490px) {
-  .when { font-size: .66rem; gap: 5px; letter-spacing: .025em; }
-  .picker { gap: 4px; }
-  .message { padding: 8px 12px; font-size: .8rem; }
-  .actionHeader { padding-top: 8px; }
-  .page .actionHeader h2 { font-size: .93rem; }
-  .actionHeader .link { font-size: .74rem; }
-  .shortcuts { padding-block: 8px 13px; }
-}
-@container staff-overview (max-width: 330px) {
-  .when span { display: none; }
-  .page .shortcuts :is(a, button) { font-size: .63rem; }
-  .page .welcome h1 { font-size: 1.27rem; }
-  .message { font-size: .755rem; padding: 8px 10px; }
+  .cards { grid-column: 1 / -1; }
 }
 @media (max-width: 700px) {
   :global(.club-app) .page:global(.console-content) { padding-top: 14px; }

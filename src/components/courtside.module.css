@@ -11,7 +11,11 @@
   aspect-ratio: 440 / 295;
   inset: auto auto -10% -43%;
 }
-.portrait[data-courtside="afternoon"] > div { width: 157%; left: -38%; }
+.portrait[data-courtside="afternoon"] > div,
+.portrait[data-courtside="playing"] > div { width: 157%; left: -38%; }
+.portrait[data-courtside="waiting"] > div { width: 142%; left: -22%; bottom: -7%; }
+.portrait[data-courtside="next"] > div { width: 160%; left: -33%; }
+.portrait[data-courtside="resting"] > div { left: -39%; }
 .frame {
   container-type: inline-size;
   width: min(100%, 468px);

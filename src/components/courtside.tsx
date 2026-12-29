@@ -21,7 +21,7 @@ const Art = lazy<ComponentType<{ scene: CourtsideScene; portrait?: boolean }>>((
   import("./courtside-art").catch(() => ({ default: () => null }))
 );
 
-export const StaffAce = memo(function StaffAce({ scene }: { scene: GreetingScene }) {
+export const AcePortrait = memo(function AcePortrait({ scene }: { scene: CourtsideScene }) {
   const { ref, seen } = useAceVisibility<HTMLDivElement>();
   return <div ref={ref} className={styles.portrait} data-courtside={scene} data-ace={scene} aria-hidden="true">
     {seen && <Suspense fallback={null}><Art scene={scene} portrait /></Suspense>}

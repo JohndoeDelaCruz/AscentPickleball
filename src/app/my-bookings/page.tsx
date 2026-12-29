@@ -4,18 +4,18 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowRight, ArrowUpRight, BadgeCheck, CalendarDays, ChevronRight, History, Settings, ShoppingBag, Trophy, UsersRound } from "lucide-react";
 import { z } from "zod";
-import { CurrentMatches } from "@/components/current-matches";
+import { CurrentMatches, PlayerHomeSchedule } from "@/components/current-matches";
 import { DashboardRetry } from "@/components/dashboard-retry";
 import { OffDutyCloseout } from "@/components/off-duty-closeout";
-import { PlayerIdentity } from "@/components/player-identity";
+import { playerIdentity } from "@/components/player-identity";
 import { PlayerMatchRecord } from "@/components/player-match-record";
-import { formatDate, upcomingBookingFilters } from "@/lib/booking";
+import { formatDate, formatHour, localDate, upcomingBookingFilters } from "@/lib/booking";
 import { pickupDeadline, pickupOrderPath, pickupOrderSchema } from "@/lib/counter-orders";
 import { getCurrentMembership, getSession, getVenue } from "@/lib/data";
 import { membershipApplyPath, membershipStatus } from "@/lib/membership-applications";
 import { bookingSummaryColumns } from "@/lib/player-bookings";
 import { playerFinalResultsPath, type PlayerOpenPlay } from "@/lib/paddle-stack";
-import { playerLeaderboardPath, playerMatchRecordSchema, playerOpenPlayPath } from "@/lib/player";
+import { playerLeaderboardPath, playerMatchRecordSchema, playerOpenPlayPath, playerProfilePath } from "@/lib/player";
 import { getPlayerProfile, getPlayerRecognition } from "@/lib/player-data";
 import type { Shift } from "@/lib/pos";
 import { createClient } from "@/lib/supabase/server";
@@ -31,7 +31,7 @@ export default async function MyBookings() {
 
   const db = await createClient();
   const now = new Date();
-  const { today, hour, dateFilter, statusFilter } = upcomingBookingFilters(now);
+  const { today, dateFilter, statusFilter } = upcomingBookingFilters(now);
   const nowIso = now.toISOString();
   const upcoming = () => db.from("bookings").select(bookingSummaryColumns).eq("user_id", user.id)
     .or(dateFilter);
@@ -57,7 +57,7 @@ export default async function MyBookings() {
     db.rpc("list_my_counter_orders"),
     offDuty ? db.rpc("pos_own_open_shift").maybeSingle() : null,
     staff ? null : getPlayerProfile(user.id),
-    // Include the queue on first paint so the card never pushes the match record down on hydration.
+    // Show the live queue in the greeting on first paint.
     staff ? null : db.rpc("paddle_stack_player_home"),
   ]);
 
@@ -139,7 +139,7 @@ export default async function MyBookings() {
           </Link>}
         </aside>
       </BookingOverview>
-      <CurrentMatches playerHome={Boolean(player)} initial={openPlay?.data as PlayerOpenPlay | null} />
+      {!player && <CurrentMatches />}
     </>
   );
 
@@ -161,7 +161,13 @@ export default async function MyBookings() {
     </main>
   );
 
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const { profile } = player;
+  const { displayName, initials, isMember, canJoin, membershipHref, membershipLabel } =
+    playerIdentity(user.user_metadata?.full_name, profile, currentMembershipStatus);
+  const next = upcomingRows?.[0];
+  const welcomeMessage = next?.status === "confirmed"
+    ? `Court time · ${formatDate(next.booking_date, { month: "short", day: "numeric" })} at ${formatHour(next.start_hour).replace(" ", "\u00a0")}`
+    : showOpenPlay ? "Ready to play? Book a court or join open play." : "Ready to play? Pick a time for your next game.";
   const shortcuts = [
     { label: "Book a court", href: "/book", icon: CalendarDays },
     { label: showOpenPlay ? "Join open play" : "Open play", href: showOpenPlay ? "/book?play=open" : playerOpenPlayPath, icon: UsersRound },
@@ -171,20 +177,25 @@ export default async function MyBookings() {
 
   return (
     <main id="main" className={`player-dashboard ${layout.page} ${styles.playerHome}`}>
-      <PlayerIdentity name={user.user_metadata?.full_name} joined={user.created_at}
-        profile={player.profile} email={user.email} membership={currentMembershipStatus} greeting={greeting} />
-      <nav className={styles.shortcuts} aria-label="Quick actions">
-        {shortcuts.map(({ label, href, icon: Icon }) => (
-          <Link key={href} href={href} prefetch={false}>
-            <span><Icon size={23} aria-hidden="true" /></span>
-            {label}
-            <ArrowUpRight size={17} aria-hidden="true" />
-          </Link>
-        ))}
-      </nav>
       <div className={styles.homeGrid}>
         <div className={styles.schedule}>
-          {bookings}
+          <PlayerHomeSchedule initialTime={now.getTime()} initial={openPlay?.data as PlayerOpenPlay | null}
+            firstName={profile.nickname.trim() || displayName.split(/\s+/)[0]} welcomeMessage={welcomeMessage}
+            avatar={<Link href={playerProfilePath} className={styles.profileLink} aria-label={`View profile for ${displayName}`}>
+              {profile.avatar_data ? <img src={profile.avatar_data} alt="" width={44} height={44} /> : initials}
+            </Link>}
+            membership={canJoin && user.created_at ? <time className={styles.joined} dateTime={user.created_at}>
+              Joined {formatDate(localDate(new Date(user.created_at)), { month: "short", year: "numeric" })}
+            </time> : <Link href={membershipHref}>
+              <BadgeCheck size={16} aria-hidden="true" /> {isMember ? "Active member" : membershipLabel}
+            </Link>}
+            shortcuts={shortcuts.map(({ label, href, icon: Icon }) => (
+              <Link key={href} href={href} prefetch={false}>
+                <span><Icon aria-hidden="true" /></span>{label}
+              </Link>
+            ))}>
+            {bookings}
+          </PlayerHomeSchedule>
         </div>
         <aside className={styles.activity} aria-label="Player activity">
           <Suspense fallback={<section className={`panel ${styles.recordLoading}`} aria-busy="true">

@@ -1,20 +1,17 @@
 "use client";
 
-import { Ace } from "@/components/ace";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { CourtsideCard } from "./courtside";
+import { DashboardWelcome } from "./dashboard-welcome";
+import type { CourtsideScene } from "./courtside";
 import { formatDate, formatHour } from "@/lib/booking";
-import { playerBoardPath, playerQueuePath, playerRankingsPath, type CurrentMatch, type MatchScore, type PlayerOpenPlay, type PlayerQueueStatus } from "@/lib/paddle-stack";
+import { playerBoardPath, playerQueuePath, playerRankingsPath, type CurrentMatch, type PlayerOpenPlay, type PlayerQueueStatus } from "@/lib/paddle-stack";
 import { createClient } from "@/lib/supabase/client";
 import { MatchTeams } from "./match-teams";
 import styles from "./paddle-stack.module.css";
 
-export function CurrentMatches({ playerHome = false, initial = null }: {
-  playerHome?: boolean;
-  initial?: PlayerOpenPlay | null;
-}) {
+function useCurrentMatches(playerHome: boolean, initial: PlayerOpenPlay | null) {
   const [snapshot, setSnapshot] = useState<PlayerOpenPlay | null>(initial);
   const [unavailable, setUnavailable] = useState(false);
 
@@ -62,7 +59,11 @@ export function CurrentMatches({ playerHome = false, initial = null }: {
     };
   }, [playerHome, initial]);
 
-  if (playerHome) return snapshot ? <PlayerHomeOpenPlay snapshot={snapshot} unavailable={unavailable} /> : null;
+  return { snapshot, unavailable };
+}
+
+export function CurrentMatches() {
+  const { snapshot, unavailable } = useCurrentMatches(false, null);
   const matches = snapshot?.matches;
   if (!matches?.length) return null;
 
@@ -91,12 +92,14 @@ export function CurrentMatches({ playerHome = false, initial = null }: {
   );
 }
 
-function QueueCard({ entry, score }: { entry: PlayerQueueStatus; score?: MatchScore }) {
+function queueUpdate(entry: PlayerQueueStatus, matches: CurrentMatch[]) {
   const { status, session_id, court_name, position, play_date, start_hour, end_hour } = entry;
+  const liveMatch = status === "playing" ? matches.find(match =>
+    match.session_id === session_id && match.court_name === court_name) : undefined;
+  const score = liveMatch?.game;
   const time = `${formatDate(play_date, { month: "short", day: "numeric" })} · ${formatHour(start_hour)}–${formatHour(end_hour)}`;
-  const session = start_hour < 12 ? "Morning" : start_hour < 18 ? "Afternoon" : "Evening";
   const ahead = position ? position - 1 : null;
-  const scene = status === "opening" ? "next" : status === "ending" ? "evening" : status;
+  const scene: CourtsideScene = status === "opening" ? "next" : status === "ending" ? "evening" : status;
   const title = {
     opening: "You’re checked in",
     waiting: position ? <>You’re <b>#{position}</b> in line</> : "You’re in the queue",
@@ -107,38 +110,62 @@ function QueueCard({ entry, score }: { entry: PlayerQueueStatus; score?: MatchSc
   }[status];
   const detail = {
     opening: "Staff will call the opening group.",
-    waiting: ahead === null ? time : `${ahead} ${ahead === 1 ? "player" : "players"} ahead of you · ${session} session`,
-    next: court_name ? `Grab your paddle and head to ${court_name}.` : "Watch for your court assignment.",
+    waiting: ahead === null ? time : ahead === 0 ? "Keep your paddle ready." : `${ahead} ${ahead === 1 ? "player" : "players"} ahead of you.`,
+    next: court_name ? `Head to ${court_name}.` : "Watch for your court assignment.",
     playing: score ? `Team A  ·  ${score.team_a}–${score.team_b}  ·  Team B` : time,
-    resting: "Ask staff when you’re ready to rejoin.",
+    resting: "Ask staff to rejoin the queue.",
     ending: time,
   }[status];
 
-  return <CourtsideCard scene={scene} status={status} title={title} detail={detail}
-    phrase={status === "ending" ? "See you soon!" : undefined}
-    actions={<Link href={status === "playing" || status === "ending" ? playerBoardPath(session_id) : playerQueuePath(session_id)}
-      prefetch={false} title={time} aria-label={`View player board for ${time} open play`}>
-      View player board <ArrowRight aria-hidden="true" />
-    </Link>} />;
+  const href = status === "playing" || status === "ending" ? playerBoardPath(session_id) : playerQueuePath(session_id);
+  return { scene, title, detail, time, href, liveMatch };
 }
 
-function PlayerHomeOpenPlay({ snapshot: { matches, queue }, unavailable }: { snapshot: PlayerOpenPlay; unavailable: boolean }) {
-  if (!matches.length && !queue.length) return null;
-  const playing = queue.find((entry) => entry.status === "playing");
-  const featured = matches.find((match) => match.session_id === playing?.session_id && match.court_name === playing.court_name)
-    ?? matches[0];
-  const courtCount = featured ? matches.filter((match) => match.session_id === featured.session_id).length : 0;
+type ScheduleProps = {
+  initial: PlayerOpenPlay | null;
+  initialTime: number;
+  firstName: string;
+  welcomeMessage: string;
+  avatar: ReactNode;
+  membership: ReactNode;
+  shortcuts: ReactNode;
+  children: ReactNode;
+};
 
-  return (
-    <section className={`${styles.currentMatches} ${styles.playerOpenPlay}`} aria-label="Open play">
-      {unavailable && <p className="notice" role="status">Live updates are paused. Reconnecting…</p>}
-      {queue.map((entry) => <QueueCard key={entry.session_id} entry={entry}
-        score={entry.status === "playing" ? matches.find(match =>
-          match.session_id === entry.session_id && match.court_name === entry.court_name)?.game : undefined} />)}
+export function PlayerHomeSchedule({ initial, initialTime, firstName, welcomeMessage, avatar, membership, shortcuts, children }: ScheduleProps) {
+  const { snapshot, unavailable } = useCurrentMatches(true, initial);
+  const { matches = [], queue = [] } = snapshot ?? {};
+  const playing = queue.find(entry => entry.status === "playing");
+  const primary = playing ?? queue.find(entry => entry.status === "next") ?? queue[0];
+  const update = primary && queueUpdate(primary, matches);
+  const featured = update?.liveMatch ?? matches[0];
+  const courtCount = featured ? matches.filter(match => match.session_id === featured.session_id).length : 0;
+
+  return <>
+    <DashboardWelcome firstName={firstName} initialTime={initialTime} control={avatar}
+      scene={update?.scene} actionLink={membership}
+      messageLink={update && <Link href={update.href} prefetch={false} title={update.time}
+        aria-label={`View player board for ${update.time} open play`}>
+        Player board <ArrowRight size={13} aria-hidden="true" />
+      </Link>}
+      message={<span aria-live="polite" aria-atomic="true">
+        {update ? <>{update.title}<span>{update.detail}</span></> : welcomeMessage}
+      </span>}>
+      {shortcuts}
+    </DashboardWelcome>
+    {unavailable && <p className="notice" role="status">Live updates are paused. Reconnecting…</p>}
+    {children}
+    {(featured || primary) && <section className={`${styles.currentMatches} ${styles.playerOpenPlay}`} aria-label="Open play">
+      {queue.filter(entry => entry !== primary).map(entry => {
+        const other = queueUpdate(entry, matches);
+        return <Link key={entry.session_id} className={styles.queueRankingsLink} href={other.href} prefetch={false}>
+          {other.title} · {other.detail} · View player board
+        </Link>;
+      })}
       {featured && (
         <article className={styles.playerLiveCourt}>
           <div className={styles.playerLiveCourtHeading}>
-            <h2>Live courts{!playing && <Ace scene="rally" size={54} />}</h2>
+            <h2>Live courts</h2>
             {!unavailable && <span className={styles.playerLiveBadge}>
               {courtCount === 1 ? "1 court live" : `${courtCount} courts live`}
             </span>}
@@ -153,11 +180,11 @@ function PlayerHomeOpenPlay({ snapshot: { matches, queue }, unavailable }: { sna
           </div>
         </article>
       )}
-      {!featured && queue[0] && (
-        <Link href={playerRankingsPath(queue[0].session_id)} className={styles.queueRankingsLink} prefetch={false}>
+      {!featured && primary && (
+        <Link href={playerRankingsPath(primary.session_id)} className={styles.queueRankingsLink} prefetch={false}>
           Session rankings
         </Link>
       )}
-    </section>
-  );
+    </section>}
+  </>;
 }
