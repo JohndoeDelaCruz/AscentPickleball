@@ -148,7 +148,7 @@ const memberQuoteFields = z.object({
   equipmentQuantity: z.int().min(0).max(100),
 });
 const memberQuoteRequest = z.discriminatedUnion("kind", [
-  memberQuoteFields.extend({ kind: z.literal("court"), duration: z.int().min(1).max(maxCourtHours) }),
+  memberQuoteFields.extend({ kind: z.literal("court"), courtId: z.int().min(1).max(32767).optional(), duration: z.int().min(1).max(maxCourtHours) }),
   memberQuoteFields.extend({ kind: z.literal("open_play"), people: z.int().min(1).max(20) }),
 ]);
 const memberQuoteSchema = z.object({
@@ -169,9 +169,9 @@ export async function quoteMemberWalkIn(input: unknown): Promise<{ quote: Member
     };
     const { data, error } = quote.kind === "open_play"
       ? await db.rpc("pos_quote_member_open_play_walk_in", { ...args, p_people: quote.people })
-      : await db.rpc("pos_quote_member_walk_in", { ...args, p_duration: quote.duration });
+      : await db.rpc("pos_quote_member_walk_in", { ...args, p_duration: quote.duration, ...(quote.courtId ? { p_court: quote.courtId } : {}) });
     if (error) return { error: error.code === "PGRST202"
-      ? `Apply migration ${quote.kind === "open_play" ? "046" : "045"} to enable this member walk-in.` : bookingError(error) };
+      ? `Apply migration ${quote.kind === "open_play" ? "046" : quote.courtId ? "078" : "045"} to enable this member walk-in.` : bookingError(error) };
     const result = memberQuoteSchema.safeParse(data);
     return result.success ? { quote: result.data } : { error: "The member price couldn’t be checked. Try again." };
   } catch {

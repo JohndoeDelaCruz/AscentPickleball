@@ -57,6 +57,14 @@
 .confirmed { background: #e8f2e6; }
 .pending { background: #fbf3e3; }
 .openPlay { background: #eef3e7; }
+.table .sessionCell {
+  background: #e6f4ef;
+  box-shadow: inset 0 0 0 4px white;
+  color: #144938;
+}
+.sessionCell .openPlay { background: transparent; gap: 8px; }
+.sessionCell .openPlay strong { color: #144938; }
+.sessionCell .capacity { font-variant-numeric: tabular-nums; }
 .blocked { background: #f2efeb; }
 .release {
   padding: 4px 0;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { BadgeX, ArrowRight, ArrowUpRight } from "lucide-react";
 import styles from "@/app/membership/membership.module.css";
 import { membershipApplicationAction } from "@/app/membership/apply/actions";
 import { money } from "@/lib/booking";
@@ -107,7 +107,7 @@ export function MembershipApplicationForm({ plans, selected, application, paymen
           onClick={() => { setError(""); setConfirmCancel(true); }}>Cancel unpaid application</button>}
       </div>
     </form>
-    {confirmCancel && application && <Modal title="Cancel this application?" onClose={() => !pending && setConfirmCancel(false)}>
+    {confirmCancel && application && <Modal icon={BadgeX} danger title="Cancel this application?" onClose={() => !pending && setConfirmCancel(false)}>
       <p>Cancel only if you haven’t sent the GCash payment.</p>
       {error && <p className="error-message" role="alert">{error}</p>}
       <div className={styles.confirmActions}>

@@ -98,6 +98,7 @@ export type OverviewTrends = {
   balances: number[];
 };
 export type OverviewOpenPlaySession = {
+  court_ids?: number[];
   start: number;
   end: number;
   players: number;

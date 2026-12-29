@@ -6,7 +6,7 @@ import { ArrowUpRight, CalendarDays, Plus } from "lucide-react";
 import { addDays, courtScheduleLabel, formatDate, formatHour, isPastSlot, localDate, money } from "@/lib/booking";
 import { activeCourts, calendarCourts, defaultCourts } from "@/lib/courts";
 import type { RegisterDay as RegisterData } from "@/lib/register";
-import { resolveSchedule, scheduleHours, type ScheduleBlock } from "@/lib/schedule";
+import { resolveSchedule, scheduleHours, usesCourt, type ScheduleBlock } from "@/lib/schedule";
 import { bookingStatusLabel, type CalendarBooking, type VenueSettings } from "@/lib/types";
 import { reservationsForDateHref } from "@/lib/workspace";
 import { CreateBookingModal } from "./create-booking-modal";
@@ -48,13 +48,36 @@ export function AdminCalendar({ bookings, date, venue, manager, register, operat
   ])].sort((a, b) => a - b);
   const rows = hours.flatMap<CalendarRow>((hour) => {
     const session = sessions.find(({ start, end }) => start <= hour && hour < end);
-    if (!session) return [{ hour }];
+    if (!session || session.court_ids) return [{ hour }];
     const entries: CalendarRow[] = hour === session.start ? [{ hour, session }] : [];
     // A court block can close an open-play session. Keep affected court slots visible.
     if (privateBookings.some((booking) => overlaps(booking, hour, hour + 1))) entries.push({ hour });
     return entries;
   });
   const pagination = useTablePage(rows.length, date);
+  const pageRows = rows.slice(pagination.start, pagination.end);
+  function openPlaySlot(session: ScheduleBlock) {
+    const players = activeBookings
+      .filter(b => b.booking_type === "open_play" && b.start_hour === session.start && b.start_hour + b.duration === session.end)
+      .reduce((sum, b) => sum + b.participant_count, 0);
+    const count = sessionCount(attendance, date, session, players);
+    const conflict = privateBookings.some(b => b.court_id !== null && usesCourt(session, b.court_id)
+      && overlaps(b, session.start, session.end));
+    return (
+      <div className={`${styles.slot} ${styles.openPlay}`}>
+        <div>
+          <strong>{!session.court_ids && activeCourtCount === 2 ? "Open play · both courts" : "Open play"}</strong>
+          <small>{formatHour(session.start)}–{formatHour(session.end)} · {money(session.rate)} / person</small>
+        </div>
+        <div className={styles.capacity}>
+          <strong>{count.label}</strong>
+          {count.live && players > 0 && <small>{players} reserved</small>}
+          {count.limit === null && <small>No player limit</small>}
+          {conflict && <small>Court reserved or blocked</small>}
+        </div>
+      </div>
+    );
+  }
 
   return <div className={styles.calendar}>
     <WorkspacePageHeading title="Court calendar" actions={<>
@@ -87,38 +110,28 @@ export function AdminCalendar({ bookings, date, venue, manager, register, operat
             <th scope="col">Time</th>
             {courts.map(({ id, name, active }) => <th scope="col" key={id}>{name}{!active && <small>Inactive</small>}</th>)}
           </tr></thead>
-          <tbody>{rows.slice(pagination.start, pagination.end).map(({ hour, session }) => {
-            if (session) {
-              const players = activeBookings
-                .filter((b) => b.booking_type === "open_play" && b.start_hour === session.start && b.start_hour + b.duration === session.end)
-                .reduce((sum, b) => sum + b.participant_count, 0);
-              const count = sessionCount(attendance, date, session, players);
-              const conflict = privateBookings.some((b) => overlaps(b, session.start, session.end));
-              return <tr key={session.id}>
-                <th scope="row">{formatHour(hour)}</th>
-                <td colSpan={courts.length}>
-                  <div className={`${styles.slot} ${styles.openPlay}`}>
-                    <div>
-                      <strong>{activeCourtCount === 2 ? "Open play · both courts" : "Open play"}</strong>
-                      <small>{formatHour(session.start)}–{formatHour(session.end)} · {money(session.rate)} / person</small>
-                    </div>
-                    <div className={styles.capacity}>
-                      <strong>{count.label}</strong>
-                      {count.live && players > 0 && <small>{players} reserved</small>}
-                      {count.limit === null && <small>No player limit</small>}
-                      {conflict && <small>Court reserved or blocked</small>}
-                    </div>
-                  </div>
-                </td>
-              </tr>;
-            }
-            const available = schedule.blocks.some((block) => block.kind === "court" && hour >= block.start && hour < block.end);
-            const emptyLabel = sessions.some(({ start, end }) => start <= hour && hour < end) ? "Unavailable" : available
-              ? isPastSlot(date, hour) ? "Past time" : "Available"
-              : courtScheduleLabel(venue, date, hour) ?? "Closed";
+          <tbody>{pageRows.map(({ hour, session }, index) => {
+            if (session) return <tr key={session.id}>
+              <th scope="row">{formatHour(hour)}</th>
+              <td colSpan={courts.length}>{openPlaySlot(session)}</td>
+            </tr>;
+            const current = sessions.find(s => s.start <= hour && hour < s.end);
             return <tr key={hour}>
               <th scope="row">{formatHour(hour)}</th>
               {courts.map(({ id, name, active }) => {
+                // Merge only within the visible page. Keep blocks and release controls accessible.
+                if (active && current?.court_ids && usesCourt(current, id)
+                  && !privateBookings.some(b => b.court_id === id && overlaps(b, current.start, current.end))) {
+                  if (index > 0 && hour > current.start) return null;
+                  return <td key={id} className={styles.sessionCell} rowSpan={Math.min(current.end - hour, pageRows.length - index)}>
+                    {openPlaySlot(current)}
+                  </td>;
+                }
+                const available = schedule.blocks.some(block => block.kind === "court" && usesCourt(block, id)
+                  && hour >= block.start && hour < block.end);
+                const emptyLabel = current && usesCourt(current, id) ? "Unavailable" : available
+                  ? isPastSlot(date, hour) ? "Past time" : "Available"
+                  : courtScheduleLabel(venue, date, hour, 1, id) ?? "Closed";
                 const booking = privateBookings.find((b) => b.court_id === id && overlaps(b, hour, hour + 1));
                 return <td key={id}>
                   {booking ? <CalendarSlot booking={booking} date={date} manager={manager}

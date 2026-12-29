@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { StackPlayer } from "@/lib/paddle-stack";
+import { Swords } from "lucide-react";
 import { Modal } from "./modal";
 import styles from "./paddle-stack.module.css";
 
@@ -24,7 +25,7 @@ export function PaddleStackCustomMatch({ court, waiting, busy, closing, unavaila
     : waiting.length < 4 ? "Four players must be waiting to start a match." : undefined);
 
   return (
-    <Modal className={styles.matchDialog} title={`Custom match on ${court}`} onClose={onClose} closing={closing}>
+    <Modal icon={Swords} title={`Custom match on ${court}`} onClose={onClose} closing={closing}>
       <form className={styles.customMatch} onSubmit={(event) => {
         event.preventDefault();
         if (canStart) void onStart(lineup);

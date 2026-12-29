@@ -264,7 +264,10 @@ export async function saveSchedule(input: unknown, expected: unknown) {
     return { error: "Reload your saved schedule before making changes." };
   try {
     const supabase = await staffClient();
-    const { error } = await supabase.rpc("save_booking_schedule", {
+    const scoped = parsed.data.weekly.some(block => block.court_ids) ||
+      parsed.data.overrides.some(period => period.blocks.some(block => block.court_ids));
+    // Older databases silently ignore court_ids. Require the new RPC for scoped schedules.
+    const { error } = await supabase.rpc(scoped ? "save_court_schedule" : "save_booking_schedule", {
       p_config: parsed.data,
       p_expected: previous.data,
     });

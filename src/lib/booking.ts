@@ -87,11 +87,12 @@ export function privateEquipmentLimit(
   date: string,
   start?: number,
   duration = 1,
+  court?: number,
 ) {
   const limits =
     start === undefined
       ? []
-      : resolveSchedule(venue, date)
+      : resolveSchedule(venue, date, court)
           .blocks.filter(
             (b) =>
               b.kind === "court" && b.start < start + duration && b.end > start,
@@ -127,10 +128,11 @@ export function getPriceBreakdown(
   start: number,
   duration: number,
   date?: string,
+  court?: number,
 ) {
   if (date)
     return scheduleCourtParts(
-      resolveSchedule(venue, date).blocks,
+      resolveSchedule(venue, date, court).blocks,
       start,
       duration,
     );
@@ -155,8 +157,9 @@ export function calculateCourtTotal(
   start: number,
   duration: number,
   date?: string,
+  court?: number,
 ) {
-  const parts = getPriceBreakdown(venue, start, duration, date);
+  const parts = getPriceBreakdown(venue, start, duration, date, court);
   if (
     !Number.isInteger(start) ||
     !Number.isInteger(duration) ||
@@ -203,9 +206,10 @@ export function courtScheduleLabel(
   date: string,
   start: number,
   duration = 1,
+  court?: number,
 ) {
   if (venue.schedule_config) {
-    const blocks = resolveSchedule(venue, date).blocks;
+    const blocks = resolveSchedule(venue, date, court).blocks;
     if (
       blocks.some(
         (b) =>
@@ -213,7 +217,7 @@ export function courtScheduleLabel(
       )
     )
       return "Open play";
-    return calculateCourtTotal(venue, start, duration, date) === null
+    return calculateCourtTotal(venue, start, duration, date, court) === null
       ? "Closed"
       : null;
   }

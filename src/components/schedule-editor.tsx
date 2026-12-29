@@ -3,10 +3,13 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarPlus, Check, CheckCircle2, Copy, Pencil, Plus, RotateCcw, Save, Trash2 } from "lucide-react";
+import { activeCourts } from "@/lib/courts";
 import { saveSchedule } from "@/app/actions";
 import { addDays, formatDate, formatHour, localDate, money } from "@/lib/booking";
 import {
+  courtScopeLabel,
   introductoryBlocks,
+  usesCourt,
   legacySchedule,
   scheduleConfigSchema,
   weekDays,
@@ -57,6 +60,8 @@ export function ScheduleEditor({ initial }: { initial: VenueSettings }) {
   const [editing, setEditing] = useState<string | null>(null);
   const editor = useRef<HTMLDivElement>(null);
   const { groups, overlaps } = schedulePreview(blocks, period);
+  const courts = activeCourts(initial.courts);
+  const previewCourts = blocks.some(block => block.court_ids) ? courts : [null];
   const firstHour = blocks.some(block => block.start < 6) ? 0 : 6;
   const dirty =
     JSON.stringify(config) !== JSON.stringify(saved ?? legacySchedule(initial));
@@ -180,9 +185,9 @@ export function ScheduleEditor({ initial }: { initial: VenueSettings }) {
     blockPages.onPageChange(Math.floor(blocks.length / blockPages.pageSize) + 1);
     edit(id, true);
   }
-  const invalid = blocks.find(b => !b.days.length || b.end <= b.start);
-  const issue = invalid ? (!invalid.days.length ? "Select at least one day." : "End time must be after start time.")
-    : overlaps.size ? "Time blocks overlap. Adjust their days or hours before saving." : "";
+  const invalid = blocks.find(b => !b.days.length || b.court_ids?.length === 0 || b.end <= b.start);
+  const issue = invalid ? (!invalid.days.length ? "Select at least one day." : invalid.court_ids?.length === 0 ? "Select at least one court." : "End time must be after start time.")
+    : overlaps.size ? "Time blocks overlap. Select separate courts for private bookings or combine open play into one session." : "";
   return (
     <form className={s.board} onSubmit={submit}>
       <div className={s.heading}>
@@ -245,19 +250,20 @@ export function ScheduleEditor({ initial }: { initial: VenueSettings }) {
                 <span key={hour} style={{ left: ((hour - firstHour) / (24 - firstHour)) * 100 + "%" }}>{formatHour(hour).replace(":00", "")}</span>)}
             </div>
           </div>
-          {groups.map(group => <div key={group.days[0]} className={s.trackRow}>
-            <span>{dayLabel(group.days)}</span>
-            <div className={s.track} style={{ gridTemplateColumns: "repeat(" + (24 - firstHour) + ", minmax(0, 1fr))" }}>
-              {group.blocks.map(block => {
-                const label = [dayLabel(group.days), kindName[block.kind], timeRange(block), money(block.rate)].join(" · ");
-                return <button key={block.id} type="button" data-kind={block.kind} data-selected={block.id === editing}
-                  aria-label={"Edit " + label} title={label} style={{ gridColumn: (block.start - firstHour + 1) + " / span " + (block.end - block.start) }}
-                  onClick={() => edit(block.id, true)}>
-                  <span>{money(block.rate)}</span>
-                </button>;
-              })}
-            </div>
-          </div>)}
+          {groups.flatMap(group => previewCourts.map(court => (
+            <div key={group.days[0] + "-" + court?.id} className={s.trackRow}>
+              <span>{dayLabel(group.days)}{court && <small className={s.trackCourt}>{court.name}</small>}</span>
+              <div className={s.track} style={{ gridTemplateColumns: "repeat(" + (24 - firstHour) + ", minmax(0, 1fr))" }}>
+                {group.blocks.filter(block => !court || usesCourt(block, court.id)).map(block => {
+                  const label = [dayLabel(group.days), court?.name, kindName[block.kind], timeRange(block), money(block.rate)].filter(Boolean).join(" · ");
+                  return <button key={block.id} type="button" data-kind={block.kind} data-selected={block.id === editing}
+                    aria-label={"Edit " + label} title={label} style={{ gridColumn: (block.start - firstHour + 1) + " / span " + (block.end - block.start) }}
+                    onClick={() => edit(block.id, true)}>
+                    <span>{money(block.rate)}</span>
+                  </button>;
+                })}
+              </div>
+            </div>)))}
         </section>}
 
         <div className={s.sectionTitle}>
@@ -278,10 +284,11 @@ export function ScheduleEditor({ initial }: { initial: VenueSettings }) {
                 <div className={s.kind} data-kind={block.kind}>
                   <strong>{kindName[block.kind]}</strong>
                   <small>{dayLabel(block.days)}</small>
+                  <small>{courtScopeLabel(block, courts)}</small>
                 </div>
                 <div className={s.time}>
                   <strong>{timeRange(block)}</strong>
-                  <small>{block.capacity === null ? "No player limit" : block.capacity + (block.capacity === 1 ? " player" : " players") + (isCourt ? " per court" : " across courts")}</small>
+                  <small>{block.capacity === null ? "No player limit" : block.capacity + (block.capacity === 1 ? " player" : " players") + (isCourt ? " per court" : " per session")}</small>
                 </div>
                 <div className={s.price}>
                   <strong>{money(block.rate)}</strong>
@@ -311,6 +318,24 @@ export function ScheduleEditor({ initial }: { initial: VenueSettings }) {
                       setEditing(null);
                     }}><Trash2 size={15} aria-hidden="true" />Delete block</button>
                 </div>
+                <div className={s.courtPicker}>
+                  <strong>Courts</strong>
+                  <div className={s.courtChoices} role="group" aria-label={"Courts for block " + (index + 1)}>
+                    <button type="button" aria-pressed={!block.court_ids}
+                      onClick={() => updateBlock(block.id, { court_ids: undefined })}>All active courts</button>
+                    {courts.map(court => {
+                      const selected = block.court_ids?.includes(court.id) ?? false;
+                      return <button type="button" key={court.id} aria-pressed={selected} onClick={() => {
+                        const ids = block.court_ids ?? [];
+                        updateBlock(block.id, { court_ids: selected
+                          ? ids.filter(id => id !== court.id)
+                          : [...ids, court.id].sort((a, b) => a - b) });
+                      }}>{selected && <Check size={15} aria-hidden="true" />}{court.name}</button>;
+                    })}
+                  </div>
+                  <small>{isCourt ? "Other courts can run open play at the same time."
+                    : "Selected courts share one Paddle Stack queue and player limit."}</small>
+                </div>
                 <div className={s.fields}>
                   <label>Type
                     <select aria-label={"Type, block " + (index + 1)} value={block.kind}
@@ -329,7 +354,7 @@ export function ScheduleEditor({ initial }: { initial: VenueSettings }) {
                     onChange={value => value !== null && updateBlock(block.id, { rate: value })} />
                   <TypedSettingField key={block.kind} label="Player limit" ariaLabel={"Player limit, block " + (index + 1)}
                     kind="integer" min={1} max={isCourt ? 100 : 100000} optional={!isCourt} value={block.capacity}
-                    hint={isCourt ? "Per court" : "Across active courts"} placeholder="No limit"
+                    hint={isCourt ? "Per court" : "Total for this session"} placeholder="No limit"
                     onChange={capacity => updateBlock(block.id, { capacity })} />
                 </div>
               </div>}

@@ -3,6 +3,7 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { posCommand } from "@/app/(workspace)/staff/actions";
 import { peso } from "@/lib/pos";
+import { BadgeX } from "lucide-react";
 import { Modal } from "./modal";
 import { useToast } from "./toast";
 
@@ -48,7 +49,7 @@ export function MembershipCancellationDialog({ saleId, receiptNumber, memberName
     });
   }
 
-  return <Modal title="Cancel membership sale" closing={closing} onClose={() => !disabled && onClose()}>
+  return <Modal icon={BadgeX} danger title="Cancel membership sale" closing={closing} onClose={() => !disabled && onClose()}>
     <form className="form-stack" onSubmit={submit} aria-busy={pending}>
       <dl className="membership-payment-details">
         <div><dt>Member</dt><dd>{memberName}</dd></div>

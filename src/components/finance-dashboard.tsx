@@ -562,7 +562,7 @@ function FinanceBookingEditor({
     });
   }
   return (
-    <Modal
+    <Modal icon={Pencil}
       title="Payment method & staff notes"
       onClose={() => !pending && onClose()}
       closing={closing}

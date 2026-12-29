@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDownToLine, Check, Clock3 } from "lucide-react";
+import { CalendarX2, ArrowDownToLine, Check, Clock3 } from "lucide-react";
 import { money } from "@/lib/booking";
 import type { VenueSettings } from "@/lib/types";
 import { Modal } from "./modal";
@@ -161,7 +161,7 @@ export function ReservationPayment({
         </div>
       </section>
       {cancelOpen && (
-        <Modal
+        <Modal icon={CalendarX2} danger
           title={cancelTitle}
           onClose={() => { if (!pending) { setCancelOpen(false); setError(""); } }}
           className={styles.dialog}

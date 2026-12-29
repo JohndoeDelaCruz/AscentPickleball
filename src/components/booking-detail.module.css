@@ -130,11 +130,10 @@
 .venue { display: grid; gap: 14px; }
 .location { display: flex; gap: 8px; }
 .location svg { color: var(--dashboard-accent); }
-.dialog:modal { border-radius: 22px; max-width: min(460px, 94vw); }
-.choices { margin-top: 20px; }
-.choices button { flex: 1 0 auto; }
-.choices button:last-child { background: #963f32; color: white; }
-.choices button:last-child:hover { background: #802e22; }
+.dialog:modal { width: min(460px, calc(100% - 24px)); }
+.choices button { flex: 1 0 auto; min-height: 46px; border-radius: 12px; }
+.choices button:last-child { background: #a3392b; color: white; }
+.choices button:last-child:hover { background: #82291e; }
 
 @media (max-width: 970px) {
   .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }

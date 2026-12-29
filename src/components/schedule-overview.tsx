@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { addDays, formatDate, formatHour, money } from "@/lib/booking";
-import { legacySchedule, resolveSchedule } from "@/lib/schedule";
+import { courtScopeLabel, legacySchedule, resolveSchedule } from "@/lib/schedule";
 import type { VenueSettings } from "@/lib/types";
 import { ScheduleRows } from "./schedule-rows";
 import styles from "@/app/home.module.css";
@@ -46,7 +46,7 @@ export function ScheduleOverview({ venue, ready, date, courtCount }: {
         <ul className={styles.scheduleList}>
           {blocks.map((block) => (
             <li key={block.id}>
-              <span>{block.kind === "court" ? "Private court" : "Open play"}</span>
+              <span>{block.kind === "court" ? "Private court" : "Open play"}{block.court_ids && <small> · {courtScopeLabel(block, venue.courts)}</small>}</span>
               <strong>{formatHour(block.start)}–{formatHour(block.end)}</strong>
               <span>{money(block.rate)} <small>{block.kind === "court" ? "/ court / hour" : "/ person"}</small></span>
             </li>
@@ -56,19 +56,19 @@ export function ScheduleOverview({ venue, ready, date, courtCount }: {
       {active && active.start_date !== active.end_date && (
         <details>
           <summary>{active.name} · {formatDate(active.start_date)}–{formatDate(active.end_date)}</summary>
-          <ScheduleRows blocks={active.blocks} courtCount={courtCount} label={active.name} />
+          <ScheduleRows courts={venue.courts} blocks={active.blocks} courtCount={courtCount} label={active.name} />
         </details>
       )}
       {config && (
         <details>
           <summary>Regular weekly schedule</summary>
-          <ScheduleRows blocks={config.weekly} courtCount={courtCount} label="Regular weekly schedule" />
+          <ScheduleRows courts={venue.courts} blocks={config.weekly} courtCount={courtCount} label="Regular weekly schedule" />
         </details>
       )}
       {upcoming && (
         <details>
           <summary>{upcoming.name} · {formatDate(upcoming.start_date)}–{formatDate(upcoming.end_date)}</summary>
-          <ScheduleRows blocks={upcoming.blocks} courtCount={courtCount} label={upcoming.name} />
+          <ScheduleRows courts={venue.courts} blocks={upcoming.blocks} courtCount={courtCount} label={upcoming.name} />
         </details>
       )}
     </section>

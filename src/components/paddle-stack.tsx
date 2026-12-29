@@ -246,7 +246,7 @@ function BoardShare({ path, scorekeeper, onClose, closing }: { path: string; sco
     return () => { active = false; };
   }, [url]);
   return (
-    <Modal title={scorekeeper ? "Scorekeeper link" : "Player board QR code"} onClose={onClose} closing={closing}>
+    <Modal icon={QrCode} title={scorekeeper ? "Scorekeeper link" : "Player board QR code"} onClose={onClose} closing={closing}>
       <div className={styles.share}>
         <p>{scorekeeper ? "Share this link with the designated scorekeeper for this court." : "Players can scan this code to see scores and who’s up next."}</p>
         {qrFailed ? <p>Use the link below to open the board.</p> :
@@ -736,13 +736,13 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
           reconnecting={state.connectionLost} closing={rankingsClosing} onClose={() => setRankingsView(null)} />
       )}
       {checkoutPlayer && (
-        <Modal title="Check out player?" closing={checkoutClosing} onClose={() => !busy && setCheckoutPlayer(null)}>
+        <Modal icon={CircleX} danger title="Check out player?" closing={checkoutClosing} onClose={() => !busy && setCheckoutPlayer(null)}>
           <p>Remove <strong>{checkoutPlayer.name}</strong> from this session’s queue?</p>
           {state.error && <p className="error-message" role="alert">{state.error}</p>}
           <div className={`${styles.controls} ${styles.checkoutActions}`}>
             <button type="button" className="button button-small" disabled={busy || checkoutClosing}
               onClick={() => setCheckoutPlayer(null)}>Cancel</button>
-            <button type="button" className={`button button-small ${styles.confirmCheckout}`}
+            <button type="button" className="button button-small button-dark"
               disabled={busy || checkoutClosing || state.connectionLost || isClosed}
               onClick={async () => {
                 if (await manage("leave", { p_player: checkoutPlayer.id }, `${checkoutPlayer.name} checked out.`)) setCheckoutPlayer(null);

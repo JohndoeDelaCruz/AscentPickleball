@@ -98,7 +98,7 @@ function NotificationBell() {
       <Bell size={19} aria-hidden="true" />
       {unread > 0 && <span className="staff-notification-count" aria-hidden="true">{unread > 99 ? "99+" : unread}</span>}
     </button>
-    {open && <Modal title="Notifications" className="staff-notifications-dialog" closing={closing} onClose={() => setOpen(null)}>
+    {open && <Modal icon={Bell} title="Notifications" closing={closing} onClose={() => setOpen(null)}>
       <div className="staff-notification-toolbar">
         <span>{unread} unread</span>
         <button type="button" className="console-button small" disabled={markingAll || unread === 0} onClick={() => void markRead(null)}>

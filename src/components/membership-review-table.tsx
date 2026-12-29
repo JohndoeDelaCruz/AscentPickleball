@@ -5,6 +5,7 @@ import { membershipApplicationAction } from "@/app/membership/apply/actions";
 import { formatDate, localDate, money } from "@/lib/booking";
 import { membershipSectionHref, membershipSections, membershipReviewPageSize, membershipStatus,
   type MembershipApplicationFocus, type MembershipPages, type MembershipReviewRow } from "@/lib/membership-applications";
+import { BadgeCheck, BadgeX } from "lucide-react";
 import { Modal } from "./modal";
 import { useToast } from "./toast";
 import { TablePagination } from "./table-pagination";
@@ -78,7 +79,7 @@ function ReviewMembershipPayment({ row, closing, onClose, onReviewed }: {
     });
   }
 
-  return <Modal title={reject ? "Reject membership payment" : "Verify membership payment"} closing={closing}
+  return <Modal icon={reject ? BadgeX : BadgeCheck} danger={reject} title={reject ? "Reject membership payment" : "Verify membership payment"} closing={closing}
     onClose={() => !pending && onClose()}>
     <dl className="membership-payment-details">
       <div><dt>Applicant</dt><dd>{row.email || "Account removed"}</dd></div>

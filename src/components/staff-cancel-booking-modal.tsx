@@ -3,6 +3,7 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { staffSetStatus } from "@/app/actions";
 import { formatHour, money } from "@/lib/booking";
+import { CalendarX2, CalendarCheck } from "lucide-react";
 import { Modal } from "./modal";
 
 export function StaffCancelBookingModal({ booking, releaseBlock = false, closing, onClose, onSaved }: {
@@ -26,7 +27,7 @@ export function StaffCancelBookingModal({ booking, releaseBlock = false, closing
     });
   }
 
-  return <Modal title={releaseBlock ? "Release court block?" : "Cancel reservation?"} closing={closing}
+  return <Modal icon={releaseBlock ? CalendarCheck : CalendarX2} danger={!releaseBlock} title={releaseBlock ? "Release court block?" : "Cancel reservation?"} closing={closing}
     onClose={() => !pending && onClose()}>
     <form className="form-stack" onSubmit={submit}>
       <p>

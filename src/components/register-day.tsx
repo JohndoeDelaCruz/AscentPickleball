@@ -85,7 +85,7 @@ function AssignmentDialog({ data, date, closing, onClose, onSaved }: {
     });
   }
 
-  return <Modal title="Staff on duty" closing={closing} onClose={() => !pending && onClose()}>
+  return <Modal icon={UserRound} title="Staff on duty" closing={closing} onClose={() => !pending && onClose()}>
     <form className={styles.form} onSubmit={save}>
       <p className={styles.note}>{formatDate(date, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
       <label className="field">
@@ -167,7 +167,7 @@ export function RegisterShiftDialog({ shift, operator, closing, onClose, onSaved
     });
   }
 
-  return <Modal title={currentShift ? "Close register shift" : "Open register shift"} className={styles.shiftModal}
+  return <Modal icon={currentShift ? ClipboardList : Banknote} title={currentShift ? "Close register shift" : "Open register shift"} className={styles.shiftModal}
     closing={closing} onClose={() => !pending && onClose()}>
     <form onSubmit={submit} className={styles.form}>
       <div className={styles.context}>

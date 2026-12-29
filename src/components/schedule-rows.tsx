@@ -2,12 +2,14 @@
 
 import { useId } from "react";
 import { formatHour, money, openPlayCapacityLabel } from "@/lib/booking";
-import { daysLabel, type ScheduleBlock } from "@/lib/schedule";
+import type { Court } from "@/lib/courts";
+import { courtScopeLabel, daysLabel, type ScheduleBlock } from "@/lib/schedule";
 import { TablePagination, useTablePage } from "./table-pagination";
 
-export function ScheduleRows({ blocks, courtCount, label }: {
+export function ScheduleRows({ blocks, courtCount, courts, label }: {
   blocks: ScheduleBlock[];
   courtCount: number;
+  courts?: Court[];
   label: string;
 }) {
   const anchorId = useId();
@@ -40,9 +42,10 @@ export function ScheduleRows({ blocks, courtCount, label }: {
                 <td>{formatHour(block.start)}–{formatHour(block.end)}</td>
                 <td>
                   {block.kind === "court" ? "Private booking" : "Open play"}
+                  {block.court_ids && <small>{courtScopeLabel(block, courts)}</small>}
                   <small>
                     {block.kind === "open_play"
-                      ? openPlayCapacityLabel(block.capacity, courtCount)
+                      ? openPlayCapacityLabel(block.capacity, block.court_ids?.length ?? courtCount)
                       : `${block.capacity} players per court`}
                   </small>
                 </td>

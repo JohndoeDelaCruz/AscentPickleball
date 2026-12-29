@@ -141,9 +141,9 @@ async function readOverviewOpenPlay(
   try {
     const { venue, ready } = await venueRequest;
     if (!ready) return undefined;
-    const sessions = resolveSchedule(venue, date).blocks
+    const sessions: OverviewOpenPlaySession[] = resolveSchedule(venue, date).blocks
       .filter(({ kind }) => kind === "open_play")
-      .map(({ start, end, capacity }) => ({ start, end, capacity, players: 0 }));
+      .map(({ start, end, capacity, court_ids }) => ({ start, end, capacity, court_ids, players: 0 }));
     const occupying = ["awaiting_payment", "awaiting_verification", "confirmed"];
     if (!reservations.some((b) => b.booking_date === date && b.booking_type === "open_play" && occupying.includes(b.status))) {
       return sessions;

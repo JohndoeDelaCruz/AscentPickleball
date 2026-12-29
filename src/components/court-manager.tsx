@@ -153,7 +153,7 @@ function DeleteCourtModal({ court, closing, onClose, onDeleted }: {
   const counts = history?.data?.counts;
   const bookings = counts ? counts.all - counts.blocked : 0;
   const pages = counts && history ? Math.ceil(counts[history.filter] / historyPageSize) : 0;
-  return <Modal title={history ? "Court history" : "Delete court?"} closing={closing} onClose={() => !pending && onClose()}
+  return <Modal icon={history ? History : Trash2} danger={!history} title={history ? "Court history" : "Delete court?"} closing={closing} onClose={() => !pending && onClose()}
     className={history ? styles.dialog : undefined}>
     {history ? <div className={styles.history} aria-busy={loading}>
       <div className={styles.heading}>

@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
-import { Plus, Search } from "lucide-react";
+import { BadgeCheck, IdCard, Plus, Search } from "lucide-react";
 import { findMembershipCustomers, sellMembership, type MembershipCustomer, type MembershipSaleReceipt } from "@/app/(workspace)/staff/memberships/actions";
 import { formatDate } from "@/lib/booking";
 import { membershipReferenceSchema, membershipTerms } from "@/lib/membership-applications";
@@ -60,7 +60,7 @@ function MembershipSaleDialog({ plans, gcash, saleKey, canCancelSale, closing, o
       }} />;
   }
 
-  return <Modal title={receipt?.status === "refunded" ? "Membership sale cancelled" : receipt ? "Membership sale recorded" : "Sell membership"}
+  return <Modal icon={receipt ? BadgeCheck : IdCard} title={receipt?.status === "refunded" ? "Membership sale cancelled" : receipt ? "Membership sale recorded" : "Sell membership"}
     closing={closing} onClose={() => !pending && onClose()}>
     {receipt ? <div className="form-stack">
       <p role="status" className="success-message">{receipt.status === "approved"

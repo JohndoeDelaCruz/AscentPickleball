@@ -42,6 +42,7 @@ import {
 import { toCsv } from "@/lib/finance";
 import { posCommand, type PosCommand } from "@/app/(workspace)/staff/actions";
 import { useAnimatedModal } from "./use-animated-modal";
+import { Modal as ConsoleDialog } from "./modal";
 import { TablePagination, useTablePage } from "./table-pagination";
 import { OnDutyControl, RegisterControl, RegisterShiftDialog } from "./register-day";
 import { DailyCards } from "./overview-metric-value";
@@ -66,6 +67,16 @@ type Modal =
   | "verify"
   | "reject-payment"
   | "receipt";
+const consoleDialogs = {
+  checkout: { title: "Complete sale", icon: ShoppingBasket, submit: "Complete sale" },
+  product: { title: "Add product", icon: Package, submit: "Add product" },
+  stock: { title: "Adjust stock", icon: Package, submit: "Update stock" },
+  refund: { title: "Record refund", icon: Banknote, submit: "Record completed refund" },
+  balance: { title: "Collect balance", icon: Banknote, submit: "Record payment" },
+  verify: { title: "Verify GCash payment", icon: CheckCircle2, submit: "Verify payment & confirm booking" },
+  "reject-payment": { title: "Reject GCash reference", icon: AlertTriangle, submit: "Reject reference & release reservation" },
+  receipt: { title: "Transaction receipt", icon: ReceiptText, submit: null },
+};
 const dateLabel = (value: string) =>
   new Intl.DateTimeFormat("en-PH", {
     timeZone: "Asia/Manila",
@@ -143,44 +154,6 @@ export function ClubConsole({
     setSearch(reservationQuery);
     setCategory("All items");
   }, [tab, reservationQuery]);
-  useEffect(() => {
-    if (!modal || modal === "open" || modal === "close") return;
-    const previous = document.activeElement as HTMLElement | null;
-    const dialog = document.querySelector<HTMLElement>(".console-modal");
-    const controls = () =>
-      Array.from(
-        dialog?.querySelectorAll<HTMLElement>(
-          "button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href]",
-        ) ?? [],
-      );
-    const first = controls()[0];
-    first?.focus();
-    const trap = (event: KeyboardEvent) => {
-      if (event.key !== "Tab") return;
-      if (dialog?.inert) {
-        event.preventDefault();
-        return;
-      }
-      const list = controls();
-      const a = list[0],
-        b = list[list.length - 1];
-      if (event.shiftKey && document.activeElement === a) {
-        event.preventDefault();
-        b?.focus();
-      } else if (!event.shiftKey && document.activeElement === b) {
-        event.preventDefault();
-        a?.focus();
-      }
-    };
-    document.addEventListener("keydown", trap);
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", trap);
-      document.body.style.overflow = overflow;
-      previous?.focus();
-    };
-  }, [modal]);
   const manager = data.role === "owner" || data.role === "manager";
   const editedProduct = modal === "product" ? selected as Product | null : null;
   const dialogBusy = busy || preparingPhoto;
@@ -1145,34 +1118,16 @@ export function ClubConsole({
           }} />
       )}
       {modal && modal !== "open" && modal !== "close" && (
-        <div
-          className={`console-modal-backdrop ${modal === "receipt" ? "receipt-backdrop" : ""}`}
-          data-closing={modalClosing || undefined}
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget && !dialogBusy && !modalClosing) setModal(null);
-          }}
+        <ConsoleDialog
+          key={modal}
+          title={editedProduct ? "Edit product" : consoleDialogs[modal].title}
+          icon={consoleDialogs[modal].icon}
+          danger={modal === "reject-payment" || modal === "refund"}
+          className={modal === "receipt" ? "console-modal receipt-modal" : "console-modal"}
+          closing={modalClosing}
+          closeDisabled={dialogBusy}
+          onClose={() => setModal(null)}
         >
-          <div
-            className={`console-modal ${modal === "receipt" ? "receipt-modal" : ""}`}
-            data-closing={modalClosing || undefined}
-            inert={modalClosing}
-            role="dialog"
-            aria-modal="true"
-            aria-label={
-              modal === "receipt" ? "Transaction receipt" : reviewingPayment ? "Review GCash payment" : `${modal} form`
-            }
-            onKeyDown={(e) => {
-              if (e.key === "Escape" && !dialogBusy) setModal(null);
-            }}
-          >
-            <button
-              className="modal-close"
-              aria-label="Close dialog"
-              disabled={dialogBusy}
-              onClick={() => setModal(null)}
-            >
-              <X size={20} />
-            </button>
             {modal === "receipt" && receipt ? (
               <>
                 <div className="print-area">
@@ -1245,24 +1200,7 @@ export function ClubConsole({
                 </button>
               </>
             ) : (
-              <form key={modal} onSubmit={submit}>
-                <h2>
-                  {
-                    (
-                      {
-                        checkout: "Complete sale",
-                        product: selected
-                          ? "Edit product"
-                          : "Add product",
-                        stock: "Adjust stock",
-                        refund: "Record refund",
-                        balance: "Collect balance",
-                        verify: "Verify GCash payment",
-                        "reject-payment": "Reject GCash reference",
-                      } as Record<string, string>
-                    )[modal]
-                  }
-                </h2>
+              <form onSubmit={submit}>
                 {modal === "checkout" && (
                   <>
                     <div className="modal-amount">
@@ -1424,7 +1362,7 @@ export function ClubConsole({
                       />
                       Available at the counter
                     </label>
-                    <p className="form-note">
+                    <p>
                       New products start at zero stock. Record a stock-in after
                       saving.
                     </p>
@@ -1458,7 +1396,7 @@ export function ClubConsole({
                         placeholder="Delivery, damage, stock count…"
                       />
                     </label>
-                    <p className="form-note">
+                    <p>
                       Every adjustment is saved in the stock ledger.
                     </p>
                   </>
@@ -1471,7 +1409,7 @@ export function ClubConsole({
                       </span>
                       <strong>{peso((selected as Sale).paid_cents)}</strong>
                     </div>
-                    <p className="form-note">
+                    <p>
                       Return the money outside the system first. This records
                       the completed refund. A booking refund also cancels the
                       booking.
@@ -1530,7 +1468,7 @@ export function ClubConsole({
                         </p>
                         {modal === "reject-payment" ? (
                           <>
-                            <p className="form-note">
+                            <p>
                               Rejecting this reference cancels the reservation and releases the court or open-play places.
                             </p>
                             <label>
@@ -1541,7 +1479,7 @@ export function ClubConsole({
                           </>
                         ) : (
                           <>
-                            <p className="form-note">
+                            <p>
                               Match the amount, reference, and recipient against the actual incoming GCash transaction.
                             </p>
                             <Verified text="I verified the incoming payment in the GCash account." />
@@ -1564,7 +1502,7 @@ export function ClubConsole({
                         )}
                         <Verified text="I received and checked the complete outstanding balance." />
                         {!shift && (
-                          <p className="form-note">
+                          <p>
                             Cash requires an open register shift.
                           </p>
                         )}
@@ -1582,17 +1520,8 @@ export function ClubConsole({
                   disabled={dialogBusy || !data.ready}
                   className={`console-button full-width ${modal === "reject-payment" ? "reject-payment-button" : "primary"}`}
                 >
-                  {busy
-                    ? "Saving…"
-                    : modal === "checkout"
-                      ? `Complete sale · ${peso(total)}`
-                      : modal === "verify"
-                        ? "Verify payment & confirm booking"
-                        : modal === "reject-payment"
-                          ? "Reject reference & release reservation"
-                        : modal === "refund"
-                          ? "Record completed refund"
-                          : "Save & continue"}
+                  {busy ? "Saving…" : editedProduct ? "Save changes" : consoleDialogs[modal].submit}
+                  {modal === "checkout" && !busy && ` · ${peso(total)}`}
                   <Check size={17} />
                 </button>
                 {modal === "verify" && selected && paymentReviews.has(selected.id) && (
@@ -1611,8 +1540,7 @@ export function ClubConsole({
                 </button>
               </form>
             )}
-          </div>
-        </div>
+        </ConsoleDialog>
       )}
     </>
   );
@@ -1645,7 +1573,7 @@ function PaymentChoice({
     <div className="payment-methods">
       <button
         type="button"
-        className={method === "cash" ? "active" : ""}
+        aria-pressed={method === "cash"}
         onClick={() => change("cash")}
       >
         <Banknote size={20} />
@@ -1653,7 +1581,7 @@ function PaymentChoice({
       </button>
       <button
         type="button"
-        className={method === "gcash" ? "active" : ""}
+        aria-pressed={method === "gcash"}
         onClick={() => change("gcash")}
       >
         <QrCode size={20} />

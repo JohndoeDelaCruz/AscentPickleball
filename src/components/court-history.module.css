@@ -2,12 +2,9 @@
 :global(.workspace-app) dialog.dialog {
   width: min(560px, calc(100vw - 24px));
   max-width: none;
-  padding: 22px;
   background: var(--dashboard-surface);
 }
-.dialog[open] { display: flex; flex-direction: column; }
-.dialog :global(.modal-header) { margin-bottom: 16px; }
-.history { display: flex; flex-direction: column; gap: 14px; min-height: 0; font-size: .9rem; line-height: 1.5; }
+.history { display: flex; flex-direction: column; gap: 14px; font-size: .9rem; line-height: 1.5; }
 .history p { margin: 0; }
 .history :is(strong, small) { overflow-wrap: anywhere; }
 .heading, .controls, .records li > div {
@@ -34,10 +31,11 @@
 .records {
   padding: 0 6px 0 0;
   list-style: none;
-  margin: 0;
   overflow-y: auto;
   min-height: 80px;
+  max-height: 42dvh;
   overscroll-behavior: contain;
+  margin: 0;
   font-variant-numeric: tabular-nums;
   border-block: 1px solid var(--line);
 }
@@ -50,7 +48,6 @@
 .feedback { display: grid; gap: 12px; justify-items: start; }
 @media (max-width: 550px) {
   .view { flex-basis: 100%; }
-  :global(.workspace-app) dialog.dialog { padding: 16px; }
   .history { gap: 12px; }
   .controls select { font-size: 1rem; }
 }

@@ -3,6 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useTransition, type KeyboardEvent, type PointerEvent } from "react";
 import { playerPhotoSettings } from "@/lib/player";
 import { encodePhotoDraft, type PhotoDraft } from "@/lib/player-photo";
+import { Crop } from "lucide-react";
 import { Modal } from "./modal";
 import styles from "./player.module.css";
 
@@ -152,7 +153,7 @@ export function PlayerCoverCrop({ file, onCancel, onApply }: {
   }
 
   return (
-    <Modal title="Crop cover photo" onClose={cancel} className={styles.coverCropDialog}
+    <Modal icon={Crop} title="Crop cover photo" onClose={cancel} className={styles.coverCropDialog}
       headerDetails={<p className={styles.coverCropDetails}>{width} × {height} px</p>}>
       {image ? (
         <>

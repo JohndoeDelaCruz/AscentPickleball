@@ -175,35 +175,6 @@ dialog.rankingsPanel:global(.modal)[data-placement="right"] {
   background: #f6f8f6;
 }
 
-.rankingsPanel[open] {
-  display: flex;
-  flex-direction: column;
-}
-
-.rankingsPanel::backdrop {
-  background: rgb(17 36 28 / 46%);
-  backdrop-filter: blur(1px);
-}
-
-dialog.rankingsPanel:global(.modal)[data-placement="right"] :global(.modal-header) {
-  align-items: flex-start;
-  flex-shrink: 0;
-  gap: 10px;
-  padding-block: max(20px, env(safe-area-inset-top, 0px)) 18px;
-  padding-inline: max(var(--rankings-gutter), env(safe-area-inset-left, 0px)) max(var(--rankings-gutter), env(safe-area-inset-right, 0px));
-  border: 0;
-  padding-bottom: 10px;
-  align-items: center;
-  color: #103e30;
-}
-
-dialog.rankingsPanel :global(.modal-header) h2 {
-  color: inherit;
-  font-size: clamp(1.375rem, 5vw, 1.75rem);
-  font-weight: 750;
-  letter-spacing: -0.028em;
-  line-height: 1.15;
-}
 
 .rankingsSession {
   display: flex;
@@ -243,25 +214,10 @@ dialog.rankingsPanel :global(.modal-header) h2 {
   content: "";
 }
 
-.rankingsPanel:global(.modal) :global(.modal-header .icon-button) {
-  flex-shrink: 0;
-  border-color: var(--line);
-  border-radius: 50%;
-  background: white;
-  color: #183b2f;
-}
-
-.rankingsPanel:global(.modal) :global(.modal-header .icon-button):hover {
-  background: #e5efe6;
-}
-
-.rankingsPanel:global(.modal) :global(.modal-header .icon-button):focus-visible {
-  outline: 2px solid #174c32;
-  outline-offset: 2px;
-}
 
 .rankingsPanelContent {
   flex: 1;
+  padding-block-start: 16px;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior-y: contain;
@@ -278,9 +234,6 @@ dialog.rankingsPanel :global(.modal-header) h2 {
   margin: 0 0 12px;
 }
 
-.rankingsPanelContent > :first-child {
-  margin-block-start: 17px;
-}
 
 .rankingsPanelContent .rankingsSummary {
   display: flex;
@@ -1299,16 +1252,6 @@ dialog.rankingsPanel :global(.modal-header) h2 {
   justify-content: flex-end;
 }
 
-.checkoutActions .confirmCheckout {
-  color: white;
-  background: #9c3434;
-  border-color: #9c3434;
-}
-
-.checkoutActions .confirmCheckout:hover:not(:disabled) {
-  color: white;
-  background: #7d2929;
-}
 
 .players .nextPlayer {
   background: #f2f9e7;
@@ -1354,10 +1297,6 @@ dialog.rankingsPanel :global(.modal-header) h2 {
   gap: 12px;
 }
 
-.matchDialog :global(.modal-header) h2 { text-wrap: balance; }
-@media (max-width: 480px) {
-  :global(.modal).matchDialog { padding: 18px; }
-}
 
 .customMatch,
 .customTeam {

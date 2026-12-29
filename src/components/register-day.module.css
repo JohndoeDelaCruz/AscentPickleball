@@ -24,11 +24,17 @@
 .amounts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .input { position: relative; display: block; }
 .input > span { position: absolute; inset-inline-start: 14px; top: 50%; transform: translateY(-50%); font-weight: 600; color: var(--muted); pointer-events: none; }
-.moneyField .input input { width: 100%; padding-inline-start: 34px; font-size: 21px; font-variant-numeric: tabular-nums; }
+.shiftModal .moneyField .input input {
+  width: 100%;
+  min-height: 50px;
+  padding-inline-start: 34px;
+  font-size: 1.25rem;
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+}
 .variance { border-radius: 7px; padding: 10px 12px; background: #edf3e8; color: var(--green); }
 .variance[data-mismatch="true"] { background: #fbf0df; color: #755222; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--line); }
-.shiftModal { max-height: calc(100dvh - 24px); }
 @media (max-width: 450px) {
   .row { gap: 8px; }
   .actions > button { flex: 1 1 auto; }

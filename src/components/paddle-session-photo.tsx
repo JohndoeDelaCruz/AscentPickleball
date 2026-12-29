@@ -28,7 +28,7 @@ export function RankingsPhotoButton(props: RankingsPhotoProps) {
       <button type="button" className={app.action} aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <Download size={16} aria-hidden="true" /> Save photo
       </button>
-      {open && <Modal title={"month" in props.board ? "Monthly rankings photo" : "Session photo"}
+      {open && <Modal icon={ImagePlus} title={"month" in props.board ? "Monthly rankings photo" : "Session photo"}
         placement="right" className={stack.rankingsPanel} closing={closing} onClose={() => setOpen(null)}>
         <RankingsPhoto {...props} />
       </Modal>}

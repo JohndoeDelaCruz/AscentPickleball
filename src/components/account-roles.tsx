@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { deleteManagedAccount, setAccountRole } from "@/app/(workspace)/admin/access/actions";
 import { accountRoleLabels, accountRolesHref, canManageAccount, type AccountRole, type ManagedAccount } from "@/lib/account-roles";
 import { DeleteAccountDialog } from "./account-deletion";
+import { ShieldCheck } from "lucide-react";
 import { Modal } from "./modal";
 import { useToast } from "./toast";
 import { TablePagination } from "./table-pagination";
@@ -162,7 +163,7 @@ function RoleDialog({ account, owner, closing, onClose, onSaved }: {
     });
   }
 
-  return <Modal title="Edit account role" closing={closing} onClose={() => !pending && onClose()}>
+  return <Modal icon={ShieldCheck} title="Edit account role" closing={closing} onClose={() => !pending && onClose()}>
     <form className="form-stack" onSubmit={save}>
       <div className={styles.email}>
         <strong>{account.full_name || account.email}</strong>

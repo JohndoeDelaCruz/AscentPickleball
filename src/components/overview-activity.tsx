@@ -45,13 +45,16 @@ export function OverviewSchedule({ data, date, today, calendarHref }: {
       </div>
       {courts.map(({ id, name }) => {
         const rows = bookings.filter(b => b.court_id === id);
+        const shared = sessions?.filter(session => session.court_ids?.includes(id)) ?? [];
         const href = (b: PosBooking) => b.status === "blocked"
           ? `/admin?date=${date}` : reservationsForDateHref(date, b.reference);
         return <div className={styles.lane} key={id}>
           <strong><CalendarDays size={16} aria-hidden="true" />{name}</strong>
           <div className={styles.track}>
             {anchors.slice(1,-1).map(hour => <i key={hour} style={{left: position(hour, 0).left}} />)}
-            {!rows.length && <span className={styles.vacant}>{!data.ready ? "Unavailable" : "No bookings"}</span>}
+            {shared.map(session => <span key={session.start} className={styles.block} data-status="Open play"
+              style={position(session.start, session.end - session.start)}>Open play</span>)}
+            {!rows.length && !shared.length && <span className={styles.vacant}>{!data.ready ? "Unavailable" : "No bookings"}</span>}
             {rows.map(b => <Link key={b.id} href={href(b)} tabIndex={-1}
               className={styles.block} style={position(b.start_hour, b.duration)} data-status={state(b)}
               title={`${b.customer_name} · ${hours(b.start_hour, b.start_hour + b.duration)} · ${state(b)}`}>
@@ -77,6 +80,7 @@ export function OverviewSchedule({ data, date, today, calendarHref }: {
             </span>
           </div>
           <div className={styles.details}>
+            {session.court_ids && courts.filter(c => session.court_ids?.includes(c.id)).map(c => c.name).join(", ") + " · "}
             {hours(session.start, session.end)} · {count.label}
             {count.live && session.players > 0 && ` · ${session.players} reserved`}
           </div>

@@ -71,13 +71,6 @@
 
 dialog.coverCropDialog {
   width: min(640px, calc(100% - 24px));
-  max-height: calc(100dvh - 24px);
-  padding: clamp(16px, 4vw, 24px);
-  overscroll-behavior: contain;
-}
-
-.coverCropDialog :global(.modal-header) {
-  margin-bottom: 16px;
 }
 
 .coverCropDetails,

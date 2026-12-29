@@ -5,6 +5,7 @@ import { collectPickupOrder } from "@/app/(workspace)/staff/pickup-orders/action
 import { pickupDeadline, pickupOrderPageSize, pickupOrderReference, pickupOrderStatuses, pickupOrdersPath, type PickupOrder } from "@/lib/counter-orders";
 import { peso } from "@/lib/pos";
 import { CancelPickupOrder } from "./pickup-order-form";
+import { ShoppingBag } from "lucide-react";
 import { Modal } from "./modal";
 import { useToast } from "./toast";
 import { TablePagination } from "./table-pagination";
@@ -36,7 +37,7 @@ function PickupCheckout({ order, closing, close }: { order: PickupOrder; closing
   const [pending, startTransition] = useTransition();
   const showToast = useToast();
   const total = order.quantity * order.price_cents;
-  return <Modal title={pickupOrderReference(order.id)} closing={closing} onClose={() => { if (!pending) close(); }}>
+  return <Modal icon={ShoppingBag} title={pickupOrderReference(order.id)} closing={closing} onClose={() => { if (!pending) close(); }}>
     <p>{order.customer_name} · {order.quantity} × {order.product_name}</p>
     <form className="form-stack" onSubmit={(event) => {
       event.preventDefault();

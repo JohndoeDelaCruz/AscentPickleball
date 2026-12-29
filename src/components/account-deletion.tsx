@@ -53,7 +53,7 @@ export function DeleteAccountDialog({ email, own = false, closing, onClose, dele
     });
   }
 
-  return <Modal title={own ? "Delete your account?" : "Delete this account?"}
+  return <Modal icon={Trash2} danger title={own ? "Delete your account?" : "Delete this account?"}
     closing={closing} onClose={() => !pending && onClose()}>
     <form className="form-stack" onSubmit={submit} aria-busy={pending}>
       <div className={styles.email}>

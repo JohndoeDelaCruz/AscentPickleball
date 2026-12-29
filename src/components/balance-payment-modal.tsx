@@ -7,6 +7,7 @@ import { money } from "@/lib/booking";
 import { bookingPayments } from "@/lib/payment";
 import { paymentMethods, type PaymentMethod } from "@/lib/finance";
 import type { Booking } from "@/lib/types";
+import { Wallet } from "lucide-react";
 import { Modal } from "./modal";
 import { useToast } from "./toast";
 
@@ -27,7 +28,7 @@ export function BalancePaymentModal({
   const showToast = useToast();
   const balance = bookingPayments({ ...booking, status: "confirmed" }).balance;
   return (
-    <Modal title="Record balance payment" closing={closing} onClose={() => !pending && onClose()}>
+    <Modal icon={Wallet} title="Record balance payment" closing={closing} onClose={() => !pending && onClose()}>
       <p>
         {booking.customer_name} · {booking.reference}
       </p>

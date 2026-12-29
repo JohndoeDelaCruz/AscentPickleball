@@ -110,7 +110,7 @@ export function MonthlyRankingsButton() {
       <button className="button button-small" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <Trophy size={17} aria-hidden="true" /> Monthly rankings
       </button>
-      {open && <Modal title="Monthly rankings" placement="right" className={styles.rankingsPanel}
+      {open && <Modal icon={Trophy} title="Monthly rankings" placement="right" className={styles.rankingsPanel}
         closing={closing} onClose={() => setOpen(null)}>
         <MonthlyStandings />
       </Modal>}
@@ -144,7 +144,7 @@ export function PaddleRankingsPanel({ board, session, initialView, reconnecting,
   const [view, setView] = useState<"session" | "monthly" | "photo">(initialView);
   const { avatars, loading } = usePaddleStackAvatarState(session, view === "monthly" ? undefined : board.rankings);
   return (
-    <Modal title={view === "photo" ? "Session photo" : "Rankings"} placement="right"
+    <Modal icon={view === "photo" ? ImagePlus : Trophy} title={view === "photo" ? "Session photo" : "Rankings"} placement="right"
       className={styles.rankingsPanel} closing={closing} onClose={onClose}>
       {view === "photo" ? (
         <RankingsPhoto board={board} reconnecting={reconnecting} avatars={avatars} loadingAvatars={loading}

@@ -1,4 +1,4 @@
-import { weekDays, type ScheduleBlock, type ScheduleOverride } from "./schedule";
+import { blocksConflict, weekDays, type ScheduleBlock, type ScheduleOverride } from "./schedule";
 
 export function dayLabel(days: number[]) {
   if (!days.length) return "No days selected";
@@ -22,14 +22,13 @@ export function schedulePreview(blocks: ScheduleBlock[], period?: ScheduleOverri
   const ordered = [...blocks].sort((a, b) => a.start - b.start);
   for (const day of days) {
     const rows = ordered.filter(block => block.days.includes(day) && block.end > block.start);
-    let latest: ScheduleBlock | undefined;
-    for (const row of rows) {
-      if (latest && row.start < latest.end) {
-        overlaps.add(latest.id);
+    rows.forEach((row, index) => {
+      for (const other of rows.slice(0, index)) {
+        if (!blocksConflict(row, other)) continue;
         overlaps.add(row.id);
+        overlaps.add(other.id);
       }
-      if (!latest || row.end > latest.end) latest = row;
-    }
+    });
     // The weekly rules are validated in full, but a short override only previews its dates.
     if (count > 0 && count < 7 && (day - first + 7) % 7 >= count) continue;
     const key = rows.map(row => row.id).join(",");

@@ -33,6 +33,7 @@ import { EquipmentRental } from "@/components/equipment-rental";
 import { PaymentOptions } from "@/components/payment-options";
 import { BookingBar, BookingPolicy, BookingReviewHeading, BookingSummary, type BookingBarDetails } from "./booking-checkout";
 import {
+  courtScopeLabel,
   resolveSchedule,
   scheduleHours,
   type DaySchedule,
@@ -119,8 +120,8 @@ export function BookingCalendar({
   } | null>(() =>
     !initialOpenPlay && initialDate === validInitial && initialCourt !== undefined && courts.some(({ id }) => id === initialCourt) &&
     initialHour !== undefined && initialHour >= 0 && initialHour < 24 &&
-    calculateCourtTotal(initialVenue, initialHour, duration, validInitial) !== null &&
-    !courtScheduleLabel(initialVenue, validInitial, initialHour, duration) && !isPastSlot(validInitial, initialHour)
+    calculateCourtTotal(initialVenue, initialHour, duration, validInitial, initialCourt) !== null &&
+    !courtScheduleLabel(initialVenue, validInitial, initialHour, duration, initialCourt) && !isPastSlot(validInitial, initialHour)
       ? { court: initialCourt, hour: initialHour }
       : null,
   );
@@ -140,6 +141,7 @@ export function BookingCalendar({
     date,
     selection?.hour,
     duration,
+    selection?.court,
   );
   const equipmentQuantity = Math.min(
     requestedEquipmentQuantity,
@@ -164,13 +166,14 @@ export function BookingCalendar({
   }
   const open = ready && openPlayReady && canBook(venue);
   const selectedHour = selection?.hour;
+  const quoteCourt = daySchedule.blocks.some(b => b.court_ids) ? selection?.court : undefined;
   const quoteKey = open && signedIn && mode === "court" && selectedHour !== undefined
-    ? `${date}:${selectedHour}:${duration}:${revision}` : null;
+    ? `${date}:${selection?.court}:${selectedHour}:${duration}:${revision}` : null;
   const quote = memberQuote?.key === quoteKey ? memberQuote : null;
   const quoteLoading = quoteKey !== null && !quote;
   const memberDiscount = quote?.discount ?? 0;
   const equipmentRate = venue.equipment_rental_price;
-  const courtSubtotal = selectedHour === undefined ? null : calculateCourtTotal(venue, selectedHour, duration, date);
+  const courtSubtotal = selectedHour === undefined ? null : calculateCourtTotal(venue, selectedHour, duration, date, selection?.court);
   const bookingTotal = courtSubtotal === null ? null : calculateReservationTotal(
     courtSubtotal - memberDiscount, equipmentRate, equipmentQuantity,
   );
@@ -179,19 +182,22 @@ export function BookingCalendar({
   const reviewActive = reviewing && (mode === "open_play" || selection !== null);
   const bookingDateLabel = formatDate(date, { weekday: "long", month: "long", day: "numeric" });
   const hasFutureCourtHours = daySchedule.blocks.some((block) => block.kind === "court" && !isPastSlot(date, block.end - 1, now));
-  const privateStarts = scheduleHours(daySchedule.blocks).flatMap((hour) => {
-    if (isPastSlot(date, hour, now) || courtScheduleLabel(venue, date, hour, duration)) return [];
-    const total = calculateCourtTotal(venue, hour, duration, date);
-    return total === null ? [] : [{ hour, total }];
-  });
-  const availableCourts = courts.map((court) => ({
+  const hours = scheduleHours(daySchedule.blocks).filter(hour => !isPastSlot(date, hour, now));
+  const courtStarts = courts.map(court => ({
     ...court,
-    times: privateStarts.filter(({ hour }) => isSlotAvailable(slots, court.id, hour, duration)),
+    times: hours.flatMap(hour => {
+      const total = calculateCourtTotal(venue, hour, duration, date, court.id);
+      return total === null ? [] : [{ hour, total }];
+    }),
+  }));
+  const availableCourts = courtStarts.map(court => ({
+    ...court,
+    times: court.times.filter(({ hour }) => isSlotAvailable(slots, court.id, hour, duration)),
   })).filter(({ times }) => times.length > 0);
   const noPrivateTimes = !loading && !loadError && availableCourts.length === 0;
   const noPrivateTimesMessage = !hasFutureCourtHours
     ? "Choose another date to see private court times."
-    : privateStarts.length === 0
+    : courtStarts.every(court => !court.times.length)
       ? `A ${duration}-hour booking needs consecutive hours of private court time. Try a shorter duration or another date.`
       : "All courts are booked for this duration. Try a shorter duration or another date.";
   const courtBookingBar: BookingBarDetails | null = selection ? {
@@ -240,6 +246,7 @@ export function BookingCalendar({
       try {
         const { data, error } = await client.rpc("get_private_booking_member_discount", {
           p_date: date, p_start: hour, p_duration: duration,
+          ...(quoteCourt ? { p_court: quoteCourt } : {}),
         });
         if (!active) return;
         if (error?.code === "PGRST202") {
@@ -255,7 +262,7 @@ export function BookingCalendar({
     }
     void loadQuote(key, selectedHour);
     return () => { active = false; };
-  }, [quoteKey, date, selectedHour, duration]);
+  }, [quoteKey, date, selectedHour, duration, quoteCourt]);
 
   useEffect(() => {
     if (!ready) return;
@@ -296,8 +303,8 @@ export function BookingCalendar({
         selected &&
         !isPastSlot(date, selected.hour) &&
         isSlotAvailable(data || [], selected.court, selected.hour, duration) &&
-        !courtScheduleLabel(checkedVenue, date, selected.hour, duration) &&
-        calculateCourtTotal(checkedVenue, selected.hour, duration, date) !==
+        !courtScheduleLabel(checkedVenue, date, selected.hour, duration, selected.court) &&
+        calculateCourtTotal(checkedVenue, selected.hour, duration, date, selected.court) !==
           null
           ? selected
           : null,
@@ -437,7 +444,7 @@ export function BookingCalendar({
                     <div><dt>Date</dt><dd>{bookingDateLabel}</dd></div>
                     <div><dt>Time</dt><dd>{formatHour(selection.hour)}–{formatHour(selection.hour + duration)}</dd></div>
                     <div><dt>Duration</dt><dd>{duration} {duration === 1 ? "hour" : "hours"}</dd></div>
-                    {getPriceBreakdown(venue, selection.hour, duration, date).map((part) => (
+                    {getPriceBreakdown(venue, selection.hour, duration, date, selection.court).map((part) => (
                       <div key={part.start}>
                         <dt>{formatHour(part.start)}–{formatHour(part.end)}</dt>
                         <dd>{part.hours} {part.hours === 1 ? "hr" : "hrs"} × {money(part.rate)}</dd>
@@ -596,6 +603,7 @@ export function BookingCalendar({
                       return <div key={session.id} className={styles.sessionAlternativeRow}>
                         <div>
                           <strong>{formatHour(session.start)}–{formatHour(session.end)}</strong>
+                          {session.court_ids && <p>{courtScopeLabel(session, courts)}</p>}
                           <p>{money(session.rate)} / person{ended ? " · Ended" : ""}</p>
                           {count.live && <p>{count.label}</p>}
                         </div>

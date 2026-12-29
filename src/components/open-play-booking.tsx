@@ -25,7 +25,7 @@ import { EquipmentRental } from "./equipment-rental";
 import { PaymentOptions } from "./payment-options";
 import { BookingPolicy, BookingReviewHeading, type BookingBarDetails } from "./booking-checkout";
 import styles from "./booking-calendar.module.css";
-import { resolveSchedule } from "@/lib/schedule";
+import { courtScopeLabel, resolveSchedule } from "@/lib/schedule";
 import { sessionCount, type Attendance } from "./use-open-play-attendance";
 
 export function OpenPlayBooking({
@@ -82,8 +82,12 @@ export function OpenPlayBooking({
   const router = useRouter();
   const [now, setNow] = useState(() => new Date());
   const sessionApiReady = "schedule_config" in venue;
-  const previewSessions: OpenPlayAvailability[] = resolveSchedule(venue, date)
-    .blocks.filter((b) => b.kind === "open_play")
+  const openBlocks = resolveSchedule(venue, date).blocks.filter(b => b.kind === "open_play");
+  function assignedCourts(start: number) {
+    const block = openBlocks.find(b => b.start === start);
+    return block?.court_ids ? courtScopeLabel(block, venue.courts) : null;
+  }
+  const previewSessions: OpenPlayAvailability[] = openBlocks
     .map((b) => ({
       enabled: false,
       start_hour: b.start,
@@ -283,6 +287,7 @@ export function OpenPlayBooking({
                   onClick={() => onSessionChange(session.start_hour)}>
                   <strong>{formatHour(session.start_hour)}–{formatHour(session.end_hour)}</strong>
                   <span>{money(session.price)} / person</span>
+                  {assignedCourts(session.start_hour) && <small>{assignedCourts(session.start_hour)}</small>}
                   {count.live && <small>{count.label}</small>}
                   <small>{isPastSlot(date, session.end_hour, now) ? "Session ended"
                     : loadError ? "Availability unknown"
@@ -344,6 +349,7 @@ export function OpenPlayBooking({
               <h2>Open play details</h2>
               <dl className="summary-rows">
                 <div><dt>Session</dt><dd>{time}</dd></div>
+                {assignedCourts(start) && <div><dt>Courts</dt><dd>{assignedCourts(start)}</dd></div>}
                 <div><dt>Date</dt><dd>{formatDate(date, { weekday: "long", month: "short", day: "numeric" })}</dd></div>
                 <div><dt>Players</dt><dd>{people}</dd></div>
                 {!signedIn && <div><dt>Booking total</dt><dd><strong>{displayedTotal}</strong></dd></div>}

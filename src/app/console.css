@@ -832,10 +832,10 @@
   background: #fff;
 }
 .product-photo-field {
-  margin: 12px 0;
-  padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  padding: 12px;
+  border: 1px solid var(--modal-line);
+  border-radius: 12px;
+  background: #f7faf6;
 }
 .product-photo-field .product-thumbnail {
   width: 60px;
@@ -1305,209 +1305,148 @@
 .console-setup .console-button {
   margin-top: 5px;
 }
-.console-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  background: #122e2566;
-  backdrop-filter: blur(4px);
-  padding: 35px 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: auto;
-}
-.console-modal {
-  position: relative;
-  width: 470px;
-  max-width: 100%;
-  max-height: calc(100svh - 70px);
-  overflow: auto;
-  background: #fcfdf8;
-  padding: 34px;
-  border-radius: 12px;
-  box-shadow: 0 15px 70px #173c3533;
-}
-.modal-close {
-  position: absolute;
-  right: 20px;
-  top: 20px;
-  border: 0;
-  background: none;
-  color: #596951;
-  padding: 2px;
-  display: flex;
-}
-.console-modal h2 {
-  font-size: 25px;
-  font-weight: 500;
-  letter-spacing: -0.8px;
-  margin: 12px 0 24px;
+.console-modal .modal-body > form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+  color: var(--modal-ink);
 }
 .console-modal label {
   display: block;
-  font-size: 14px;
-  color: #596951;
-  margin: 16px 0;
+  min-width: 0;
+  font-size: .88rem;
+  font-weight: 650;
 }
-.console-modal input:not([type="checkbox"]),
-.console-modal select,
-.console-modal textarea {
+.console-modal :is(input:not([type="checkbox"]), select, textarea) {
   display: block;
   width: 100%;
-  border: 1px solid #dce5d1;
-  border-radius: 5px;
-  background: #fffefb;
-  padding: 11px 12px;
-  margin-top: 8px;
-  font-size: 16px;
-  color: #3c5a2f;
-  min-height: 40px;
-  outline-offset: 2px;
+  min-height: 46px;
+  border: 1px solid var(--modal-line);
+  border-radius: 12px;
+  background: white;
+  padding: 11px 13px;
+  margin-top: 6px;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 450;
+  color: var(--modal-ink);
 }
-.console-modal input:focus,
-.console-modal select:focus,
-.console-modal textarea:focus {
-  outline: 2px solid #b5c99a;
-}
-.console-modal textarea {
-  font-family: inherit;
-  resize: vertical;
-}
-.console-modal p {
-  font-size: 14px;
-  line-height: 1.8;
-  color: #596951;
+.console-modal textarea { resize: vertical; }
+.console-modal form p {
+  margin: 0;
+  font-size: .89rem;
+  line-height: 1.5;
+  color: #466056;
 }
 .console-modal label.checkbox-label {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 14px;
-  line-height: 1.8;
-  color: #596951;
+  line-height: 1.5;
+  font-weight: 550;
 }
 .checkbox-label input {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   flex: none;
-  accent-color: #376148;
 }
-.console-modal .verify-checkbox {
-  padding: 13px;
-  background: #f0f4e8;
-  border-radius: 5px;
-}
+.console-modal .verify-checkbox { padding: 13px; }
 .modal-amount {
-  border-radius: 6px;
-  background: #e9efdf;
-  padding: 18px;
-  margin-bottom: 22px;
+  border-radius: 15px;
+  background: #eef6ed;
+  padding: 16px 18px;
 }
 .modal-amount span {
   display: block;
-  font-size: 14px;
-  color: #596951;
+  font-size: .88rem;
+  color: #426254;
 }
 .modal-amount strong {
-  font-weight: 500;
+  font-weight: 750;
   display: block;
-  font-size: 30px;
-  letter-spacing: -1px;
-  margin-top: 8px;
+  font-size: 1.8rem;
+  letter-spacing: -.03em;
+  margin-top: 4px;
 }
 .payment-methods {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin: 18px 0;
+  gap: 10px;
 }
 .payment-methods > button {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  background: #fffefb;
-  border: 1px solid #dce4d2;
-  border-radius: 6px;
-  padding: 13px;
-  font-size: 14px;
-  color: #596951;
+  gap: 7px;
+  background: white;
+  border: 1px solid var(--modal-line);
+  border-radius: 12px;
+  padding: 12px 6px;
+  font-size: .92rem;
+  font-weight: 650;
+  color: var(--modal-ink);
 }
-.payment-methods > button.active {
-  border-color: #9cb782;
-  background: #edf3e2;
-  color: #5a7c3e;
+.payment-methods > button:hover { border-color: var(--modal-accent); }
+.payment-methods > button[aria-pressed="true"] {
+  border-color: var(--modal-accent);
+  box-shadow: inset 0 0 0 1px var(--modal-accent);
+  background: #e6f8ce;
 }
-.payment-methods > button > svg:last-child:not(:first-child) {
-  width: 13px;
-}
+.payment-methods > button > svg:last-child:not(:first-child) { width: 16px; }
 .console-modal .full-width {
   width: 100%;
-  margin-top: 12px;
   padding: 13px 15px;
 }
 .change-line {
   display: flex;
   justify-content: space-between;
-  font-size: 14px;
-  color: #596951;
-}
-.change-line strong {
-  font-weight: 500;
+  font-size: .94rem;
 }
 .form-two {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px 12px;
 }
-.form-two > label {
-  margin: 9px 0;
-}
-.form-note {
-  font-size: 14px !important;
-  color: #596951 !important;
-}
-.payment-reference-box {
-  background: #f0edf5;
+.console-modal .payment-reference-box {
+  background: #edf3fa;
   padding: 15px;
-  border-radius: 5px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   gap: 13px;
-  color: #6b5579 !important;
+  color: #24567c;
 }
 .payment-reference-box > span {
-  font-size: 12px;
-  letter-spacing: 1px;
+  font-size: .8rem;
+  letter-spacing: .035em;
 }
 .payment-reference-box strong {
   display: block;
-  font-size: 14px;
+  font-size: 1rem;
   letter-spacing: 0;
-  color: #82728e;
   margin-top: 4px;
 }
 .console-form-error {
-  background: #f8e7df;
+  background: #fff1e9;
   border: 1px solid #efc9bb;
-  color: #596951;
+  color: #882f21;
   padding: 12px;
-  border-radius: 5px;
-  font-size: 14px;
-  line-height: 1.7;
-  margin: 15px 0;
+  border-radius: 12px;
+  font-size: .9rem;
+  line-height: 1.5;
 }
 .cancel-button {
   width: 100%;
+  min-height: 44px;
   border: 0;
-  background: none;
-  padding: 14px;
-  color: #596951;
-  font-size: 14px !important;
+  border-radius: 12px;
+  background: #f1f5f2;
+  color: var(--modal-ink);
+  font-weight: 650;
 }
-.receipt-modal {
-  width: 400px;
+.cancel-button:hover { background: #e5eee7; }
+dialog.receipt-modal {
+  width: min(420px, calc(100% - 24px));
 }
 .print-area {
   font:
@@ -2029,33 +1968,6 @@
     gap: 15px;
     font-size: 14px;
   }
-  .console-modal {
-    padding: 28px 23px;
-    max-height: calc(100svh - 40px);
-  }
-  .console-modal-backdrop {
-    padding: 20px 15px;
-  }
-  .console-modal h2 {
-    font-size: 24px;
-    margin-top: 14px;
-  }
-  .form-two {
-    gap: 0 11px;
-  }
-  .console-modal label {
-    font-size: 14px;
-  }
-  .console-modal input:not([type="checkbox"]),
-  .console-modal select {
-    font-size: 16px;
-  }
-  .console-modal label.checkbox-label {
-    font-size: 14px;
-  }
-  .console-modal .full-width {
-    font-size: 14px !important;
-  }
   .console-bottom-note {
     font-size: 12px;
     gap: 8px;
@@ -2100,6 +2012,8 @@
     visibility: visible !important;
   }
   .receipt-modal {
+    display: block !important;
+    margin: 0 !important;
     position: absolute !important;
     inset: 0 auto auto 0 !important;
     padding: 10mm 4mm !important;
@@ -2110,18 +2024,18 @@
     box-shadow: none !important;
     border-radius: 0 !important;
   }
-  .console-modal-backdrop {
-    position: absolute !important;
-    inset: 0 !important;
-    display: block !important;
-    padding: 0 !important;
-    background: white !important;
-    backdrop-filter: none !important;
-    overflow: visible !important;
-  }
-  .no-print,
-  .modal-close {
+  .receipt-modal .modal-header,
+  .no-print {
     display: none !important;
+  }
+  .receipt-modal .modal-body {
+    display: block;
+    overflow: visible;
+    padding: 0;
+  }
+  .receipt-modal::backdrop {
+    background: transparent;
+    backdrop-filter: none;
   }
   .print-area {
     color: black !important;

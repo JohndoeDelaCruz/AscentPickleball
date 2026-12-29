@@ -69,7 +69,19 @@ For isolated local testing, override the public sitekey with Cloudflare's docume
 
 Apply **`supabase/migrations/202610260010_schedule_editor.sql`** after migration 009, then deploy the updated app. This additive migration leaves `schedule_config` null, so the current schedule and all saved reservations continue unchanged. If it has not been applied, the editor shows a setup notice and disables saving.
 
-In **Venue settings → Booking schedule**, edit the regular weekly table or add a temporary override with inclusive first/last dates. Select weekdays, whole-hour start/end times, private booking or open play, a rate, and a player limit. Private rates are per court/hour; open-play rates and limits apply separately to each session across both courts. Unlisted days and gaps are closed. End-of-day midnight is supported. **Save schedule** saves the entire table together; the other venue settings have their own save controls.
+For independent court schedules, apply [migration 078](supabase/migrations/202612300078_per_court_schedules.sql) after 077 and deploy the updated app. Existing time blocks keep **All active courts**. The migration does not change the venue’s hours, prices, or reservations.
+
+In **Venue settings → Court hours & prices**, edit the regular weekly schedule or a temporary override. Each block has weekdays, whole-hour start and end times, courts, a booking type, a rate, and a player limit. Gaps are closed. Select **Save schedule** to apply the complete schedule.
+
+For example, to keep Court 1 private while Court 2 switches to open play, set these blocks on the same days.
+
+| Courts | Time | Type | Price and limit |
+| --- | --- | --- | --- |
+| Court 1 | 5–10 PM | Private booking | Per court, hourly rate |
+| Court 2 | 5–6 PM | Private booking | Per court, hourly rate |
+| Court 2 | 6–10 PM | Open play | Per person, one limit for the session |
+
+Shorten or reassign any existing all-court block that overlaps the new hours. To run open play on multiple courts, select them together on one block. They share a single player limit and Paddle Stack queue. Finish an active session before changing its hours, courts, or limit. Remove explicit assignments before deactivating or deleting a court.
 
 **Use introductory-week template** prepares a draft for the current Monday–Sunday in Philippine Time. Review its dates and save to activate it. The template contains Monday–Thursday private 6–8 AM at ₱100/hour, open play 8 AM–5 PM at ₱50/person/session, and private 5–10 PM at ₱200/hour. Friday–Sunday has private 6–9 AM at ₱100/hour, open play 9 AM–5 PM at ₱100/person/session, and a separate 5–10 PM open-play session at ₱100/person/session. Each open-play session has 24 places across both courts; private courts allow 8 players.
 

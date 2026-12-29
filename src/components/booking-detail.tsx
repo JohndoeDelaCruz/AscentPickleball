@@ -1,5 +1,6 @@
 "use client";
 import { Ace } from "@/components/ace";
+import { courtScopeLabel, resolveSchedule } from "@/lib/schedule";
 import { courtName } from "@/lib/courts";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -48,6 +49,9 @@ export function BookingDetail({
   const expired = b.status === "expired" || (b.status === "awaiting_payment" && remaining === 0);
   const status = expired ? "expired" : b.status;
   const openPlay = b.booking_type === "open_play";
+  const session = openPlay ? resolveSchedule(venue, b.booking_date).blocks.find(block =>
+    block.kind === "open_play" && block.start === b.start_hour && block.end === b.start_hour + b.duration) : undefined;
+  const openPlayLabel = session?.court_ids ? "Open play · " + courtScopeLabel(session, venue.courts) : "Open play · shared courts";
   const payments = bookingPayments(b);
   const charges = (
     <>
@@ -198,7 +202,7 @@ export function BookingDetail({
               <div>
                 <dt>{openPlay ? "Session" : "Court"}</dt>
                 <dd>
-                  {openPlay ? "Open play · shared courts" : courtName(venue.courts, b.court_id)}
+                  {openPlay ? openPlayLabel : courtName(venue.courts, b.court_id)}
                 </dd>
               </div>
               <div>
@@ -285,7 +289,7 @@ export function BookingDetail({
           <BookingDate date={b.booking_date} />
           <div className={styles.slot}>
             <div className={styles.title}>
-              <h2 id="session-title">{openPlay ? "Open play" : courtName(venue.courts, b.court_id)}</h2>
+              <h2 id="session-title">{openPlay ? openPlayLabel : courtName(venue.courts, b.court_id)}</h2>
               <span className={ticket.status} data-status={status}>
                 {bookingStatusLabel({ ...b, status })}
               </span>

@@ -1,4 +1,4 @@
-.tabs { padding: 0 var(--rankings-gutter); }
+.tabs { padding: 14px var(--rankings-gutter) 0; }
 :global(.club-app) .tabs :global(.workspace-tabs) {
   margin: 0;
   display: flex;
@@ -174,6 +174,8 @@ section.podium h3 {
   gap: 12px;
 }
 .editor > * { flex-shrink: 0; }
+.editor:has(.back) { --back-height: 47px; }
+.editor:not(:has(.back)) { padding-block-start: 14px; }
 .editor p { color: var(--muted); font-size: .84rem; margin: 0; line-height: 1.45; }
 .back, .include {
   display: flex;
@@ -207,7 +209,7 @@ section.podium h3 {
 .options button[aria-pressed="true"] { color: #cefc70; background: #123e30; }
 .preview {
   align-self: center;
-  width: min(100%, clamp(208px, calc(80dvh - 375px), 420px));
+  width: min(100%, clamp(208px, calc((100dvh - 460px - var(--back-height, 10px)) * .8), 420px));
   aspect-ratio: 4 / 5;
   display: grid;
   place-items: center;
@@ -218,7 +220,7 @@ section.podium h3 {
   overflow: hidden;
 }
 .preview[data-story="true"] {
-  width: min(100%, clamp(156px, calc(56.25dvh - 264px), 310px));
+  width: min(100%, clamp(156px, calc((100dvh - 460px - var(--back-height, 10px)) * .5625), 310px));
   aspect-ratio: 9 / 16;
 }
 .preview img { width: 100%; height: auto; }

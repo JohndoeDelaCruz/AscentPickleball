@@ -3,7 +3,7 @@
 import { useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
+import { ReceiptText, FileX2, Plus } from "lucide-react";
 import { recordExpense, voidExpense } from "@/app/(workspace)/staff/expenses/actions";
 import { formatDate } from "@/lib/booking";
 import { expenseCategories, expensePaymentMethods, expensesPageSize, expensesPath, type Expense, type ExpenseReport } from "@/lib/expenses";
@@ -146,7 +146,7 @@ function RecordExpenseDialog({ id, shift, today, manager, closing, onClose, onSa
     });
   }
 
-  return <Modal title="Add expense" closing={closing} onClose={() => !pending && onClose()}>
+  return <Modal icon={ReceiptText} title="Add expense" closing={closing} onClose={() => !pending && onClose()}>
     <form className="form-stack" onSubmit={submit}>
       <label className="field">
         <span>Description</span>
@@ -213,7 +213,7 @@ function VoidExpenseDialog({ expense, closing, onClose, onSaved }: {
     });
   }
 
-  return <Modal title="Void expense" closing={closing} onClose={() => !pending && onClose()}>
+  return <Modal icon={FileX2} danger title="Void expense" closing={closing} onClose={() => !pending && onClose()}>
     <form className="form-stack" onSubmit={submit}>
       <p className={styles.help}>{expense.description} · {peso(expense.amount_cents)}</p>
       {expense.shift_closed && <p className={styles.help}>The closed shift keeps its original cash reconciliation.</p>}

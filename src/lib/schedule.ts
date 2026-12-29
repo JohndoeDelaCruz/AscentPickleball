@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { courtName, type Court } from "./courts";
 import type { VenueSettings } from "./types";
 
 export const weekDays = [
@@ -13,6 +14,8 @@ export const weekDays = [
 export type ScheduleBlock = {
   id: string;
   days: number[];
+  /** Omitted for all active courts, including courts added later. */
+  court_ids?: number[];
   start: number;
   end: number;
   kind: "court" | "open_play";
@@ -39,6 +42,9 @@ const id = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/);
 const blockSchema = z
   .object({
     id,
+    court_ids: z.array(z.int().min(1).max(32767))
+      .min(1, "Select at least one court.")
+      .refine(ids => new Set(ids).size === ids.length, "Choose each court only once.").optional(),
     days: z
       .array(z.number().int().min(1).max(7))
       .min(1, "Choose at least one day.")
@@ -70,6 +76,21 @@ const blockSchema = z
         message: "Private courts need a player limit between 1 and 100.",
       });
   });
+export function usesCourt(block: ScheduleBlock, court: number) {
+  return !block.court_ids || block.court_ids.includes(court);
+}
+
+export function courtScopeLabel(block: ScheduleBlock, courts?: Court[]) {
+  return block.court_ids?.map(id => courtName(courts, id)).join(", ") ?? "All active courts";
+}
+
+// Open play uses a single queue per session. Select all participating courts on one block.
+export function blocksConflict(a: ScheduleBlock, b: ScheduleBlock) {
+  return a.start < b.end && b.start < a.end &&
+    ((a.kind === "open_play" && b.kind === "open_play") ||
+      !a.court_ids || !b.court_ids || a.court_ids.some(id => usesCourt(b, id)));
+}
+
 function validateBlocks(blocks: ScheduleBlock[], ctx: z.RefinementCtx) {
   if (new Set(blocks.map((b) => b.id)).size !== blocks.length)
     ctx.addIssue({
@@ -80,10 +101,10 @@ function validateBlocks(blocks: ScheduleBlock[], ctx: z.RefinementCtx) {
     const rows = blocks
       .filter((b) => b.days.includes(day))
       .sort((a, b) => a.start - b.start);
-    if (rows.some((b, i) => i > 0 && b.start < rows[i - 1].end))
+    if (rows.some((b, i) => rows.slice(0, i).some(other => blocksConflict(other, b))))
       ctx.addIssue({
         code: "custom",
-        message: `${weekDays[day - 1]} has overlapping time blocks.`,
+        message: `${weekDays[day - 1]} has overlapping time blocks. Use separate courts or combine open play into one session.`,
       });
   }
 }
@@ -208,6 +229,7 @@ export function legacySchedule(venue: VenueSettings): ScheduleConfig {
 export function resolveSchedule(
   venue: VenueSettings,
   date: string,
+  court?: number,
 ): DaySchedule {
   const config = venue.schedule_config ?? legacySchedule(venue);
   const day = new Date(`${date}T00:00:00Z`).getUTCDay() || 7;
@@ -216,7 +238,7 @@ export function resolveSchedule(
     null;
   return {
     blocks: (override?.blocks ?? config.weekly)
-      .filter((b) => b.days.includes(day))
+      .filter((b) => b.days.includes(day) && (court === undefined || usesCourt(b, court)))
       .sort((a, b) => a.start - b.start),
     override: override
       ? {

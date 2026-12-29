@@ -97,6 +97,27 @@
 }
 .trackRow + .trackRow { margin-top: 6px; }
 .trackRow > span { overflow-wrap: anywhere; }
+.trackCourt { display: block; font-size: .76rem; color: var(--muted); }
+.courtPicker { display: grid; gap: 7px; margin-block: 16px; font-size: .9rem; }
+.courtPicker small { color: var(--muted); font-size: .82rem; }
+.courtChoices { display: flex; gap: 7px; flex-wrap: wrap; }
+.courtChoices button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  color: var(--ink);
+  background: white;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.courtChoices button:hover { border-color: var(--accent); }
+.courtChoices button[aria-pressed=true] { color: white; background: #13593f; border-color: #13593f; }
+.courtChoices button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .axis { position: relative; height: 18px; font-size: .75rem; font-weight: 450; }
 .axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .axis span:first-child { transform: none; }

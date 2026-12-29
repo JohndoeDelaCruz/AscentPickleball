@@ -2281,24 +2281,28 @@ img {
   line-height: 1.7;
   display: block;
 }
-.modal-backdrop {
+dialog.modal {
+  --modal-inset: clamp(16px, 4vw, 26px);
+  --modal-ink: #123d30;
+  --modal-accent: #13593f;
+  --modal-line: #d9e4dc;
   position: fixed;
-  z-index: 80;
-  inset: 0;
-  background: #152c2280;
-  backdrop-filter: blur(4px);
-  display: grid;
-  place-items: center;
-  padding: 25px;
-}
-.modal {
-  width: min(500px, 100%);
-  max-height: 90vh;
+  width: min(520px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
   margin: auto;
-  overflow-y: auto;
-  box-shadow: 0 20px 90px #102b2340;
+  padding: 0;
+  overflow: hidden;
+  background: white;
+  border: 0;
+  border-radius: 24px;
+  color: var(--ink);
+  font-family: var(--font-admin, var(--font-body)), sans-serif;
+  font-variant-numeric: tabular-nums;
+  accent-color: var(--modal-accent);
+  caret-color: var(--modal-accent);
+  box-shadow: 0 20px 72px #06261f40;
 }
-
+dialog.modal[open] { display: flex; flex-direction: column; }
 dialog.modal[data-placement="right"] {
   inset: 0 0 0 auto;
   width: min(500px, 100%);
@@ -2306,37 +2310,159 @@ dialog.modal[data-placement="right"] {
   max-width: none;
   max-height: none;
   margin: 0;
-  padding: 0;
   border-radius: 0;
-  overscroll-behavior-y: contain;
 }
-
-.modal[data-placement="right"] .modal-header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  margin: 0;
-  padding: max(14px, env(safe-area-inset-top, 0px)) clamp(14px, 3vw, 24px) 14px;
-  border-bottom: 1px solid var(--line);
-  background: inherit;
-}
-
-.modal[data-placement="right"] .modal-header .icon-button {
-  width: 44px;
-  height: 44px;
-}
-
 .modal::backdrop {
-  background: #152c2280;
+  background: #102f2680;
   backdrop-filter: blur(4px);
 }
+.modal-header {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 13px;
+  padding: 22px var(--modal-inset);
+  color: white;
+  background:
+    linear-gradient(96deg, #0d382c 5%, #0d382cf0 40%, #0a3027aa 74%, #0a302740),
+    url("/ascent-courts-panorama.jpg") center 41% / cover;
+}
+.modal-symbol {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #d0fb8c;
+  color: var(--modal-ink);
+}
+.modal[data-danger] .modal-symbol { color: #732d1b; background: #ffd7bb; }
+.modal-heading { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+dialog.modal .modal-heading h2 {
+  margin: 0;
+  color: white;
+  font: 750 clamp(1.25rem, 4.7vw, 1.55rem)/1.17 var(--font-admin, var(--font-body));
+  letter-spacing: -.03em;
+  text-wrap: balance;
+}
+dialog.modal .modal-heading p { color: #e3f6de; }
+dialog.modal .modal-header .icon-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  color: white;
+  background: #0c3027a6;
+  border-radius: 50%;
+  border: 1px solid #ffffff65;
+}
+dialog.modal .modal-header .icon-button:hover { background: var(--modal-ink); }
+dialog.modal .modal-header .icon-button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.modal[data-placement="right"] .modal-header {
+  padding-block-start: max(20px, env(safe-area-inset-top, 0px));
+  padding-inline: max(var(--modal-inset), env(safe-area-inset-left, 0px)) max(var(--modal-inset), env(safe-area-inset-right, 0px));
+}
+.modal-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 22px var(--modal-inset) var(--modal-inset);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #84ab94 transparent;
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+  gap: 16px;
+}
+.modal-body > * { flex: none; min-width: 0; }
+.modal-body > p { margin: 0; line-height: 1.5; }
+.modal-body > .form-stack { gap: 16px; margin: 0; }
+.modal-body :is(.form-stack, .field-grid, .field) { min-width: 0; }
+.modal-body .form-stack > :is(p, .error-message) { margin: 0; }
+.modal-body .field-grid { gap: 14px; }
+.modal-body .field { gap: 6px; }
+dialog.modal .modal-body .field > :is(span, label) {
+  color: var(--modal-ink);
+  font-size: .88rem;
+  font-weight: 650;
+}
+dialog.modal .modal-body .field > :is(input, select, textarea) {
+  min-width: 0;
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 13px;
+  font-size: .95rem;
+  color: var(--modal-ink);
+  border: 1px solid var(--modal-line);
+  background: white;
+  border-radius: 12px;
+}
+dialog.modal .modal-body :is(input, textarea)::placeholder { color: #63786e; opacity: 1; }
+dialog.modal .modal-body :is(input, textarea, select):focus {
+  border-color: var(--modal-accent);
+  outline: 2px solid #2b7555;
+  outline-offset: 1px;
+}
+.modal-body :is(.toggle-field, .verify-checkbox) {
+  border-radius: 12px;
+  background: #eff6ed;
+  border-color: var(--modal-line);
+}
+dialog.modal .modal-body :is(.button, .console-button) {
+  min-height: 46px;
+  height: auto;
+  border-radius: 12px;
+  font-size: .91rem;
+  font-weight: 680;
+  white-space: normal;
+  line-height: 1.3;
+  text-align: center;
+}
+dialog.modal .modal-body :is(.button-dark, .console-button.primary) {
+  color: white;
+  border-color: var(--modal-accent);
+  background: var(--modal-accent);
+}
+dialog.modal .modal-body :is(.button-dark, .console-button.primary):enabled:hover { background: #0e4230; }
+dialog.modal[data-danger] .modal-body :is(.button-dark, .console-button.primary, .court-delete-button, .reject-payment-button) {
+  background: #a3392b;
+  border-color: #a3392b;
+  color: white;
+}
+dialog.modal[data-danger] .modal-body :is(.button-dark, .console-button.primary, .court-delete-button, .reject-payment-button):enabled:hover {
+  background: #82291e;
+}
+.modal-body .membership-plan-actions { margin: 0; gap: 10px; }
+.modal-body .summary-total {
+  background: #eef6ed;
+  padding: 15px 16px;
+  border: 0;
+  border-radius: 14px;
+  color: var(--modal-ink);
+  margin: 0;
+}
+.modal-body .summary-total strong { font-size: 1.45rem; letter-spacing: -.025em; }
+@media (max-width: 540px) {
+  .modal-header { gap: 10px; padding-block: 17px; }
+  .modal-symbol { width: 38px; height: 38px; border-radius: 12px; }
+  .modal-symbol svg { width: 21px; }
+  .modal-body { padding-block-start: 17px; gap: 14px; }
+  dialog.modal .modal-body .field > :is(input, select, textarea) { font-size: 1rem; }
+  .modal-body .field-grid { grid-template-columns: minmax(0, 1fr); }
+  .modal-body .membership-plan-actions > button { flex: 1 1 auto; }
+}
+@media (max-height: 520px) {
+  .modal-header { padding-block: 9px; }
+  .modal-symbol { width: 36px; height: 36px; }
+}
 @media screen and (prefers-reduced-motion: no-preference) {
-  .modal,
-  .console-modal {
+  .modal {
     animation: modal-pop-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
-  .modal[data-closing],
-  .console-modal[data-closing] {
+  .modal[data-closing] {
     animation: modal-pop-out 180ms ease-in both;
   }
   .modal[data-placement="right"] {
@@ -2345,12 +2471,10 @@ dialog.modal[data-placement="right"] {
   .modal[data-placement="right"][data-closing] {
     animation-name: modal-slide-out;
   }
-  .modal::backdrop,
-  .console-modal-backdrop {
+  .modal::backdrop {
     animation: modal-backdrop-in 240ms ease-out both;
   }
-  .modal[data-closing]::backdrop,
-  .console-modal-backdrop[data-closing] {
+  .modal[data-closing]::backdrop {
     animation: modal-backdrop-out 180ms ease-in both;
   }
   @keyframes modal-pop-in {
@@ -2375,18 +2499,6 @@ dialog.modal[data-placement="right"] {
   @keyframes modal-backdrop-out {
     to { background-color: transparent; backdrop-filter: blur(0); }
   }
-}
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-  margin-bottom: 24px;
-}
-.modal-header h2 {
-  font-family: var(--font-body), Arial, sans-serif;
-  font-size: 20px;
-  margin: 0;
 }
 .prose {
   max-width: 720px;
