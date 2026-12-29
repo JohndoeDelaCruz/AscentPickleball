@@ -1,3 +1,17 @@
+.portrait {
+  flex: none;
+  position: relative;
+  width: var(--portrait-width);
+  aspect-ratio: 1.16;
+  pointer-events: none;
+}
+.portrait > div {
+  width: 184%;
+  height: auto;
+  aspect-ratio: 440 / 295;
+  inset: auto auto -10% -43%;
+}
+.portrait[data-courtside="afternoon"] > div { width: 157%; left: -38%; }
 .frame {
   container-type: inline-size;
   width: min(100%, 468px);

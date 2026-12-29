@@ -191,7 +191,8 @@ function Spark({ x, y, scale, slow }: { x: number; y: number; scale: number; slo
   </Actor>;
 }
 
-export default function CourtsideArt({ scene }: { scene: CourtsideScene }) {
+export default function CourtsideArt({ scene, portrait }: { scene: CourtsideScene; portrait?: boolean }) {
+  if (portrait) return <div className={styles.art}><Standing scene={scene} /></div>;
   return <div className={styles.art}>
     <Landscape scene={scene} />
     {scene === "waiting" ? <Bench /> : scene === "playing" ? <Rally /> : <Standing scene={scene} />}

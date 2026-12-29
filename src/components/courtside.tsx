@@ -10,19 +10,26 @@ const phrases = {
   playing: "Nice shot!",
   resting: "Water break!",
   winner: "We did it!",
-  morning: "Rise & shine!",
-  afternoon: "Game on!",
-  evening: "Hi there!",
+  evening: "See you soon!",
 } as const;
 
-export type CourtsideScene = keyof typeof phrases;
+type PlayerScene = keyof typeof phrases;
+type GreetingScene = "morning" | "afternoon" | "evening";
+export type CourtsideScene = PlayerScene | GreetingScene;
 
-const Art = lazy<ComponentType<{ scene: CourtsideScene }>>(() =>
+const Art = lazy<ComponentType<{ scene: CourtsideScene; portrait?: boolean }>>(() =>
   import("./courtside-art").catch(() => ({ default: () => null }))
 );
 
+export const StaffAce = memo(function StaffAce({ scene }: { scene: GreetingScene }) {
+  const { ref, seen } = useAceVisibility<HTMLDivElement>();
+  return <div ref={ref} className={styles.portrait} data-courtside={scene} data-ace={scene} aria-hidden="true">
+    {seen && <Suspense fallback={null}><Art scene={scene} portrait /></Suspense>}
+  </div>;
+});
+
 const Scene = memo(function Scene({ scene, badge, phrase }: {
-  scene: CourtsideScene;
+  scene: PlayerScene;
   badge: string;
   phrase?: string;
 }) {
@@ -35,7 +42,7 @@ const Scene = memo(function Scene({ scene, badge, phrase }: {
 });
 
 export function CourtsideCard({ scene, title, detail, actions, children, phrase, status }: {
-  scene: CourtsideScene;
+  scene: PlayerScene;
   title: ReactNode;
   detail: ReactNode;
   actions?: ReactNode;
@@ -43,10 +50,9 @@ export function CourtsideCard({ scene, title, detail, actions, children, phrase,
   phrase?: string;
   status?: string;
 }) {
-  const staff = !status && scene !== "winner";
-  const badge = staff ? "Staff overview" : scene === "winner" ? "Final results" : "Open play";
+  const badge = scene === "winner" ? "Final results" : "Open play";
   return <article className={styles.frame} data-status={status} aria-label={badge}>
-    <div className={staff ? styles.card : `${styles.card} ${styles.player}`}>
+    <div className={`${styles.card} ${styles.player}`}>
       <Scene scene={scene} badge={badge} phrase={phrase} />
       <div className={styles.copy}>
         <div aria-live={status ? "polite" : undefined} aria-atomic="true">

@@ -1,12 +1,11 @@
 "use client";
 import { Ace } from "@/components/ace";
-import { CourtsideCard } from "./courtside";
+import { OverviewWelcome } from "./overview-welcome";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ShoppingBasket,
-  ChevronRight,
   CalendarDays,
   Package,
   ReceiptText,
@@ -28,7 +27,7 @@ import { WorkspacePageHeading } from "./workspace-page-heading";
 import { useWorkspace } from "./workspace-context";
 import { workspaceTab, workspaceTabs, type WorkspaceTab as Tab } from "@/lib/workspace";
 import { activeCourts, courtName } from "@/lib/courts";
-import { addDays, formatDate, TIME_ZONE } from "@/lib/booking";
+import { addDays } from "@/lib/booking";
 import {
   cartTotal,
   centavos,
@@ -85,49 +84,6 @@ const statusName = (s: string) =>
     blocked: "Blocked",
   })[s] ?? s;
 const hourLabel = (n: number) => `${n % 12 || 12}${n < 12 ? "am" : "pm"}`;
-const manilaTime = new Intl.DateTimeFormat("en-PH", {
-  timeZone: TIME_ZONE, hour: "numeric", minute: "2-digit", hour12: true,
-});
-
-function StaffGreeting({ firstName, initialTime, date, bookCourtHref, calendarOnly, onSale }: {
-  firstName?: string;
-  initialTime: number;
-  date: string;
-  bookCourtHref: string;
-  calendarOnly: boolean;
-  onSale: () => void;
-}) {
-  const [now, setNow] = useState(initialTime);
-  useEffect(() => {
-    let timer: number;
-    function tick() {
-      window.clearTimeout(timer);
-      if (document.hidden) return;
-      const time = Date.now();
-      setNow(time);
-      timer = window.setTimeout(tick, 60000 - time % 60000);
-    }
-    tick();
-    document.addEventListener("visibilitychange", tick);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", tick);
-    };
-  }, []);
-  const hour = (new Date(now).getUTCHours() + 8) % 24;
-  const scene = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
-  const today = date === dayKey(new Date(now));
-  return <CourtsideCard scene={scene}
-    title={today ? `Good ${scene}${firstName ? ", " + firstName : ""}!` : "Daily overview"}
-    phrase={scene === "evening" && firstName && firstName.length <= 7 ? `Hi, ${firstName}!` : undefined}
-    detail={<>{formatDate(date, { weekday: "long", month: "long", day: "numeric", year: today ? undefined : "numeric" })}
-      {today && ` · ${manilaTime.format(now)}`}</>}
-    actions={<>
-      <button type="button" onClick={onSale}><ShoppingBasket aria-hidden="true" /> New sale</button>
-      <Link href={bookCourtHref}><CalendarDays aria-hidden="true" /> {calendarOnly ? "Court calendar" : "Book court"}</Link>
-    </>} />;
-}
-
 export function ClubConsole({
   initial: data,
   initialDate,
@@ -267,7 +223,6 @@ export function ClubConsole({
   const lowStock = data.products.filter(
     (p) => p.active && p.stock <= p.reorder_level,
   );
-  const needsAttention = pending.length + lowStock.length;
   const cartItems = Object.entries(cart)
     .map(([id, quantity]) => {
       const p = data.products.find((p) => p.id === id);
@@ -280,6 +235,13 @@ export function ClubConsole({
     "All items",
     ...new Set(activeProducts.map((p) => p.category)),
   ];
+  function changeDate(nextDate: string) {
+    if (!nextDate) return;
+    setDate(nextDate);
+    const url = new URL(window.location.href);
+    url.searchParams.set("date", nextDate);
+    startNavigation(() => router.push(url.pathname + url.search, { scroll: false }));
+  }
   function go(t: Tab, paymentReview = false, lowStockOnly = false) {
     const url = new URL(window.location.href);
     url.searchParams.set("tab", t);
@@ -591,7 +553,17 @@ export function ClubConsole({
               </div>
             </div>
           )}
-          <WorkspacePageHeading title={workspaceTabs.find((item) => item.id === tab)!.label}
+          {tab === "overview" ? (
+            <div className={overview.content}>
+              <OverviewWelcome date={date} initialTime={initialTime} firstName={firstName} onDate={changeDate}
+                bookCourtHref={bookCourtHref} calendarOnly={bookCourtHref === calendarHref}
+                pending={pending.length} overdue={overdue} lowStock={lowStock.length}
+                ready={data.ready} reviewsReady={data.paymentReviews !== undefined}
+                onSale={() => go("pos")} onReports={() => go("reports")}
+                onPayments={() => go("bookings", true)} onInventory={() => go("inventory", false, lowStock.length > 0)} />
+              {!isNavigating && <DailyCards data={data} date={date} />}
+            </div>
+          ) : <WorkspacePageHeading title={workspaceTabs.find((item) => item.id === tab)!.label}
             actions={<>
               {tab === "reports" && <div className="money-period" role="group" aria-label="Reporting period">
                 {["Daily", "Monthly"].map(label => (
@@ -603,7 +575,7 @@ export function ClubConsole({
                   }}>{label}</button>
                 ))}
               </div>}
-              {["overview", "transactions", "reports", "bookings"].includes(
+              {["transactions", "reports", "bookings"].includes(
                 tab,
               ) && (
                 <label className="console-date">
@@ -614,11 +586,7 @@ export function ClubConsole({
                     value={period}
                     onChange={(e) => {
                       if (!e.target.value) return;
-                      const nextDate = monthly ? `${e.target.value}-01` : e.target.value;
-                      setDate(nextDate);
-                      const url = new URL(window.location.href);
-                      url.searchParams.set("date", nextDate);
-                      startNavigation(() => router.push(url.pathname + url.search, { scroll: false }));
+                      changeDate(monthly ? `${e.target.value}-01` : e.target.value);
                     }}
                   />
                 </label>
@@ -651,50 +619,12 @@ export function ClubConsole({
                   <Download size={16} /> Payments CSV
                 </button>
               )}
-            </>} />
+            </>} />}
           {isNavigating && <WorkspaceSkeleton view={tab} heading={false}
             courtCount={activeCourts(data.courts).length} />}
           <div hidden={isNavigating}>
           {tab === "overview" && (
             <div className={overview.content}>
-              <div className={overview.summary}>
-                <StaffGreeting date={date} initialTime={initialTime} firstName={firstName}
-                  bookCourtHref={bookCourtHref} calendarOnly={bookCourtHref === calendarHref} onSale={() => go("pos")} />
-                <div className={overview.figures}>
-                  <DailyCards data={data} date={date} />
-                  <div className={overview.tools}>
-                    {data.ready && !needsAttention && data.paymentReviews !== undefined &&
-                      <span className={overview.clear} title="No payments to review or low-stock items">
-                        <Ace scene="hammock" size={48} />All clear
-                      </span>}
-                    <button type="button" className={overview.link} onClick={() => go("reports")}>
-                      Financial overview <ArrowUpRight size={15} aria-hidden="true" />
-                    </button>
-                  </div>
-                  {(needsAttention > 0 || data.paymentReviews === undefined || !data.ready) && (
-                    <section className={overview.attention} aria-label="Needs attention">
-                      <strong>Needs attention</strong>
-                      {(!data.ready || (needsAttention === 0 && data.paymentReviews === undefined)) &&
-                        <span role="status">Some checks are unavailable. Refresh to check again.</span>}
-                      {(pending.length > 0 || (!data.paymentReviews)) && <button type="button" className={overview.attentionItem} data-urgent={overdue > 0 || undefined} onClick={() => go("bookings", true)}>
-                        <QrCode size={17} aria-hidden="true" />
-                        <span>
-                          <strong>Review court payments</strong>
-                          {overdue > 0 && <small className="review-overdue">{overdue} overdue</small>}
-                        </span>
-                        <b>{!data.paymentReviews ? "—" : pending.length}</b>
-                        <ChevronRight size={15} aria-hidden="true" />
-                      </button>}
-                      {lowStock.length > 0 && <button type="button" className={overview.attentionItem} onClick={() => go("inventory", false, true)}>
-                        <Ace scene="stock" size={46} />
-                        <span><strong>Restock items</strong></span>
-                        <b>{lowStock.length}</b>
-                        <ChevronRight size={15} aria-hidden="true" />
-                      </button>}
-                    </section>
-                  )}
-                </div>
-              </div>
               <OverviewCharts data={data} date={date} />
               <OverviewSchedule data={data} date={date} today={today}
                 calendarHref={calendarHref} />
