@@ -14,6 +14,7 @@ import { RegisterControl } from "./register-day";
 import { StaffCancelBookingModal } from "./staff-cancel-booking-modal";
 import { TablePagination, useTablePage } from "./table-pagination";
 import { useAnimatedModal } from "./use-animated-modal";
+import { sessionCount, useOpenPlayAttendance } from "./use-open-play-attendance";
 import { WorkspacePageHeading } from "./workspace-page-heading";
 import { useToast } from "./toast";
 import styles from "./admin-calendar.module.css";
@@ -39,6 +40,7 @@ export function AdminCalendar({ bookings, date, venue, manager, register, operat
   const privateBookings = activeBookings.filter(({ booking_type }) => booking_type === "court");
   const schedule = resolveSchedule(venue, date);
   const sessions = schedule.blocks.filter(({ kind }) => kind === "open_play");
+  const attendance = useOpenPlayAttendance(Boolean(createOpen) || (date === localDate() && sessions.length > 0), "staff");
   const hours = [...new Set([
     ...scheduleHours(schedule.blocks),
     ...activeBookings.flatMap(({ start_hour, duration }) =>
@@ -90,6 +92,7 @@ export function AdminCalendar({ bookings, date, venue, manager, register, operat
               const players = activeBookings
                 .filter((b) => b.booking_type === "open_play" && b.start_hour === session.start && b.start_hour + b.duration === session.end)
                 .reduce((sum, b) => sum + b.participant_count, 0);
+              const count = sessionCount(attendance, date, session, players);
               const conflict = privateBookings.some((b) => overlaps(b, session.start, session.end));
               return <tr key={session.id}>
                 <th scope="row">{formatHour(hour)}</th>
@@ -100,8 +103,9 @@ export function AdminCalendar({ bookings, date, venue, manager, register, operat
                       <small>{formatHour(session.start)}–{formatHour(session.end)} · {money(session.rate)} / person</small>
                     </div>
                     <div className={styles.capacity}>
-                      <strong>{session.capacity === null ? `${players} reserved` : `${players} / ${session.capacity} players`}</strong>
-                      {session.capacity === null && <small>No player limit</small>}
+                      <strong>{count.label}</strong>
+                      {count.live && players > 0 && <small>{players} reserved</small>}
+                      {count.limit === null && <small>No player limit</small>}
                       {conflict && <small>Court reserved or blocked</small>}
                     </div>
                   </div>
@@ -133,7 +137,7 @@ export function AdminCalendar({ bookings, date, venue, manager, register, operat
         View reservations for this date <ArrowUpRight size={16} aria-hidden="true" />
       </Link>
     </footer>
-    {createOpen && <CreateBookingModal date={date} venue={venue} manager={manager}
+    {createOpen && <CreateBookingModal date={date} venue={venue} manager={manager} attendance={attendance}
       onClose={() => setCreateOpen(null)} closing={createClosing} />}
     {blockedBooking && <StaffCancelBookingModal booking={blockedBooking} releaseBlock closing={releaseClosing}
       onClose={() => setBlockedBooking(null)} onSaved={() => {

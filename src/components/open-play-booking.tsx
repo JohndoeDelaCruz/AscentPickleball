@@ -26,8 +26,10 @@ import { PaymentOptions } from "./payment-options";
 import { BookingPolicy, BookingReviewHeading, type BookingBarDetails } from "./booking-checkout";
 import styles from "./booking-calendar.module.css";
 import { resolveSchedule } from "@/lib/schedule";
+import { sessionCount, type Attendance } from "./use-open-play-attendance";
 
 export function OpenPlayBooking({
+  attendance,
   venue,
   date,
   ready,
@@ -40,6 +42,7 @@ export function OpenPlayBooking({
   onReviewChange,
   onBookingBarChange,
 }: {
+  attendance: Attendance[];
   venue: VenueSettings;
   date: string;
   ready: boolean;
@@ -270,19 +273,24 @@ export function OpenPlayBooking({
         {priceError}
         {sessions.length > 0 ? (
           <div className={styles.openSessions} role="group" aria-label="Open-play session">
-            {sessions.map((session) => (
-              <div key={session.start_hour} className={styles.openSessionOption}>
+            {sessions.map((session) => {
+              const count = sessionCount(attendance, date, {
+                start: session.start_hour, end: session.end_hour, capacity: session.capacity,
+              });
+              return <div key={session.start_hour} className={styles.openSessionOption}>
                 <button type="button"
                   aria-pressed={activeSession.start_hour === session.start_hour}
                   onClick={() => onSessionChange(session.start_hour)}>
                   <strong>{formatHour(session.start_hour)}–{formatHour(session.end_hour)}</strong>
                   <span>{money(session.price)} / person</span>
+                  {count.live && <small>{count.label}</small>}
                   <small>{isPastSlot(date, session.end_hour, now) ? "Session ended"
                     : loadError ? "Availability unknown"
                     : loading ? "Checking availability…"
                     : session.conflict ? "Courts unavailable"
                     : !ready || !canBook(venue) || !session.enabled ? "Reservations paused"
                     : session.remaining === 0 ? "Session full"
+                    : count.live ? `${session.players} reserved`
                     : session.capacity === null ? "No player limit"
                     : `${session.remaining ?? session.capacity} places remaining`}</small>
                 </button>
@@ -292,8 +300,8 @@ export function OpenPlayBooking({
                     <Trophy size={16} aria-hidden="true" /> View rankings <ArrowRight size={15} aria-hidden="true" />
                   </Link>
                 )}
-              </div>
-            ))}
+              </div>;
+            })}
           </div>
         ) : !loadError && (
           <div className={styles.sessionCard}>

@@ -86,6 +86,12 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       call<string | null>(staff, "paddle_stack_manage", [session, action, ...args]);
     const board = (user = "", key: string | null = null, staffView = false) =>
       call<StackBoard>(user, "get_paddle_stack", [session, key, staffView]);
+    const attendance = (user = "") => as(user, async () => (
+      await db.query<{ row: { checked_in: number } }>("select to_jsonb(a) as row from public.open_play_attendance() a")
+    ).rows.map(({ row }) => row));
+    assert.deepEqual(await attendance(), [{
+      play_date: (await board()).play_date, start_hour: 0, end_hour: 24, capacity: 9, checked_in: 0,
+    }]);
     const currentMatches = (user: string = customer) => as(user, async () => (
       await db.query<CurrentMatch>("select * from public.current_paddle_stack_matches()")
     ).rows);
@@ -111,9 +117,11 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       assert.deepEqual((await board()).waiting, players.slice(0, 9));
 
       await manage("pause", [null, players[8].id]);
+      assert.equal((await attendance(customer))[0].checked_in, 9);
       assert.deepEqual((await board(customer, null, true)).resting, []);
       assert.deepEqual((await board(staff, null, true)).resting, [players[8]]);
       await manage("leave", [null, players[8].id]);
+      assert.equal((await attendance(staff))[0].checked_in, 8);
       await checkIn(9);
       assert.equal((await board()).checked_in, 9);
     });
@@ -153,6 +161,7 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       await assert.rejects(() => manage("call", [1, null, null, secondFour]), /current game/);
       await assert.rejects(() => manage("call", [2, null, null, firstFour]), /queue changed/);
       await manage("call", [2, null, null, secondFour]);
+      assert.equal((await attendance())[0].checked_in, 9);
       const current = await board();
       assert.deepEqual(current.courts.map((court) => new Set(court.game?.players)), [
         new Set(shuffled.slice(0, 4).map((player) => player.name)),
@@ -246,6 +255,7 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       await manage("rejoin", [null, lastWaiting.id]);
       assert.deepEqual((await board()).waiting, [...waiting, lastWaiting]);
       await manage("close");
+      assert.deepEqual(await attendance(), []);
       assert.equal((await board()).status, "closed");
       assert.deepEqual((await board()).waiting, []);
       await assert.rejects(() => manage("rejoin", [null, shuffled[2].id]), /closed/);

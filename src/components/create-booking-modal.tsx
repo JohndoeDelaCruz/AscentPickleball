@@ -17,6 +17,7 @@ import { EquipmentRental } from "./equipment-rental";
 import { Modal } from "./modal";
 import { useToast } from "./toast";
 import { WalkInCustomerLookup } from "./walk-in-customer-lookup";
+import { sessionCount, type Attendance } from "./use-open-play-attendance";
 
 type ReservationType = "court" | "open_play" | "block";
 type StepPosition = { step: number; direction: "forward" | "backward" | null };
@@ -24,8 +25,9 @@ const customerDetails = bookingSchema.pick({ customer_name: true, customer_phone
 const blockDetails = bookingSchema.pick({ customer_name: true });
 
 export function CreateBookingModal({
-  date, venue, manager, onClose, closing,
+  date, venue, manager, onClose, closing, attendance,
 }: {
+  attendance: Attendance[];
   date: string;
   venue: VenueSettings;
   manager: boolean;
@@ -75,6 +77,7 @@ export function CreateBookingModal({
     )));
   const selectedHour = startHours.includes(startHour) ? startHour : step === 0 ? startHours[0] : undefined;
   const session = sessions.find((item) => item.start === sessionStart) ?? (step === 0 ? sessions[0] : undefined);
+  const count = session && sessionCount(attendance, bookingDate, session);
   const playerCount = Number(people);
   const validPlayerCount = Number.isInteger(playerCount) && playerCount >= 1 && playerCount <= 20;
   const base = openPlay
@@ -297,6 +300,7 @@ export function CreateBookingModal({
                         </option>
                       ))}
                     </select>
+                    {count?.live && <small>{count.label}</small>}
                   </label>
                 )}
                 {base === null && bookingDate && !openPlay && startHours.length > 0 && courts.length > 0 && (

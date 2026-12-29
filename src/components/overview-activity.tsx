@@ -7,6 +7,7 @@ import { paymentMethods } from "@/lib/finance";
 import { peso, type PosBooking, type PosData, type Sale } from "@/lib/pos";
 import { reservationsForDateHref } from "@/lib/workspace";
 import { TablePagination, useTablePage } from "./table-pagination";
+import { sessionCount, useOpenPlayAttendance } from "./use-open-play-attendance";
 import styles from "./overview.module.css";
 
 function state(b: PosBooking) {
@@ -24,6 +25,7 @@ export function OverviewSchedule({ data, date, today, calendarHref }: {
     b.status !== "cancelled" && b.status !== "expired").sort((a, b) => a.start_hour - b.start_hour);
   const courts = calendarCourts(data.courts ?? defaultCourts, bookings);
   const sessions = data.openPlaySessions;
+  const attendance = useOpenPlayAttendance(date === today && Boolean(sessions?.length), "staff");
   const start = Math.min(6, ...bookings.map(b => b.start_hour), ...(sessions ?? []).map(s => s.start));
   const end = Math.max(22, ...bookings.map(b => b.start_hour + b.duration), ...(sessions ?? []).map(s => s.end));
   const position = (hour: number, duration: number) => ({
@@ -64,18 +66,22 @@ export function OverviewSchedule({ data, date, today, calendarHref }: {
           </div>}
         </div>;
       })}
-      {sessions?.map(session => <div className={styles.lane} key={session.start}>
-        <strong><Users size={16} aria-hidden="true" />Open play</strong>
-        <div className={styles.track}>
-          {anchors.slice(1,-1).map(hour => <i key={hour} style={{left: position(hour, 0).left}} />)}
-          <span className={styles.block} data-status="Open play" style={position(session.start, session.end - session.start)}>
-            {session.capacity === null ? session.players : `${session.players} / ${session.capacity}`}
-          </span>
-        </div>
-        <div className={styles.details}>
-          {hours(session.start, session.end)} · {session.capacity === null ? `${session.players} reserved` : `${session.players} / ${session.capacity} players`}
-        </div>
-      </div>)}
+      {sessions?.map(session => {
+        const count = sessionCount(attendance, date, session, session.players);
+        return <div className={styles.lane} key={`${session.start}:${session.end}`}>
+          <strong><Users size={16} aria-hidden="true" />Open play</strong>
+          <div className={styles.track}>
+            {anchors.slice(1,-1).map(hour => <i key={hour} style={{left: position(hour, 0).left}} />)}
+            <span className={styles.block} data-status="Open play" style={position(session.start, session.end - session.start)}>
+              {count.total}
+            </span>
+          </div>
+          <div className={styles.details}>
+            {hours(session.start, session.end)} · {count.label}
+            {count.live && session.players > 0 && ` · ${session.players} reserved`}
+          </div>
+        </div>;
+      })}
       {!data.openPlaySessions && data.ready && <p className={styles.note}>Open-play schedule unavailable.</p>}
       {!courts.length && !sessions?.length && <p className={styles.note}>No courts scheduled for this date.</p>}
     </div>

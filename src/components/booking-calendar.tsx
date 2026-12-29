@@ -28,6 +28,7 @@ import type { Availability, PaymentOption, VenueSettings } from "@/lib/types";
 import { reserveCourt } from "@/app/actions";
 import { BookingDatePicker } from "./booking-date-picker";
 import { OpenPlayBooking } from "@/components/open-play-booking";
+import { sessionCount, useOpenPlayAttendance } from "./use-open-play-attendance";
 import { EquipmentRental } from "@/components/equipment-rental";
 import { PaymentOptions } from "@/components/payment-options";
 import { BookingBar, BookingPolicy, BookingReviewHeading, BookingSummary, type BookingBarDetails } from "./booking-checkout";
@@ -110,6 +111,7 @@ export function BookingCalendar({
         }
       : initialVenue;
   const openSessions = daySchedule.blocks.filter((b) => b.kind === "open_play");
+  const attendance = useOpenPlayAttendance(ready && date === today && openSessions.length > 0, signedIn ? "player" : "guest");
   const [duration, setDuration] = useState(initialDuration && courtDurations.includes(initialDuration) ? initialDuration : 1);
   const [selection, setSelection] = useState<{
     court: number;
@@ -420,7 +422,7 @@ export function BookingCalendar({
             </div>
           )}
           {mode === "open_play" ? (
-            <OpenPlayBooking venue={venue} date={date} ready={ready && openPlayReady}
+            <OpenPlayBooking venue={venue} date={date} ready={ready && openPlayReady} attendance={attendance}
               signedIn={signedIn} userName={userName} selectedStart={selectedSession}
               onSessionChange={setSelectedSession} initialPlayers={initialPlayers}
               reviewing={reviewActive} onReviewChange={changeStep} onBookingBarChange={setOpenBookingBar} />
@@ -590,10 +592,12 @@ export function BookingCalendar({
                     {noPrivateTimes && <p>{noPrivateTimesMessage}</p>}
                     {openSessions.map((session) => {
                       const ended = isPastSlot(date, session.end, now);
+                      const count = sessionCount(attendance, date, session);
                       return <div key={session.id} className={styles.sessionAlternativeRow}>
                         <div>
                           <strong>{formatHour(session.start)}–{formatHour(session.end)}</strong>
                           <p>{money(session.rate)} / person{ended ? " · Ended" : ""}</p>
+                          {count.live && <p>{count.label}</p>}
                         </div>
                         {!ended && (
                           <button type="button" className="button button-outline" onClick={() => viewOpenPlay(session.start)}>

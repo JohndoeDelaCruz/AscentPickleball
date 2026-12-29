@@ -131,6 +131,8 @@ Apply `202612060054_open_play_rankings.sql` before deploying session rankings. S
 
 Apply `202612060055_paddle_stack_reopen.sql` to let owners and managers reopen a closed Paddle Stack session before its scheduled end. The original queue and standings are restored. Assign a new scorekeeper link after reopening.
 
+Apply `202612290077_open_play_attendance.sql` after migration 076 to show live headcounts for today's open sessions on the staff schedule, court calendar, and booking pages. The public query returns the date, session hours, capacity, and check-in count. It excludes players who left and includes players waiting, playing, or sitting out. Reservations and check-ins can overlap, so the two counts are displayed separately. Reservation limits still use booked passes.
+
 Apply `202612060056_paddle_stack_fair_rotation.sql` before deploying the updated rotation. The first **Call next 4** shuffles everyone waiting and calls the first four from that order. Later calls use the first four in line. Late arrivals, players returning from a break, and players finishing a game join the back by default. Teams are balanced by skill, with fewer repeat partners and opponents across each player's last three games preferred when skill is evenly matched.
 
 ### Player Home and installation
