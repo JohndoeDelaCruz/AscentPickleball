@@ -23,6 +23,7 @@ import {
   type StackPlayerStats,
   type StackSession,
 } from "@/lib/paddle-stack";
+import { BuddyControl, BuddyDialog, BuddyTag } from "./paddle-buddies";
 import { Modal } from "./modal";
 import { PaddleScoreboard } from "./paddle-scoreboard";
 import { WorkspacePageHeading } from "./workspace-page-heading";
@@ -116,7 +117,7 @@ function PlayerOrder({
           data-lifted-player={liftedPlayer === player.id || undefined}>
           {dragHandle?.(player)}
           <span className={styles.position}>{index + 1}</span>
-          {playerStats ? <PlayerQueueDetails player={player} stats={playerStats[player.id]} /> : <strong>{player.name}</strong>}
+          {playerStats ? <PlayerQueueDetails player={player} players={waiting} stats={playerStats[player.id]} /> : <strong>{player.name}</strong>}
           {next.has(player.id) && <span className={styles.nextLabel}>Next<span className="sr-only"> match</span></span>}
           {actions?.(player)}
         </li>
@@ -128,7 +129,8 @@ function PlayerOrder({
       <h2><Ace scene={waiting.length < 4 ? "watch" : "waiting"} size={56} /> Up next <span className={styles.count}>{waiting.length} waiting</span></h2>
       {openingShufflePending && <p className={styles.queueNote}>If you use Call next 4 to start the session, it shuffles everyone waiting.</p>}
       {mixedNextGroup && <p className={styles.queueNote}>
-        Highlighted players are up next. Anyone passed over for variety gets priority on the next call.
+        {waiting.some(player => player.buddy_id) ? "The next four keep locked buddies together. Uncalled players keep their place."
+          : "Highlighted players are up next. Anyone passed over for variety gets priority on the next call."}
       </p>}
       {(playerStats || queueHint || touchHint) && (
         <p className={styles.queueNote}>
@@ -146,7 +148,7 @@ function PlayerOrder({
   );
 }
 
-function PlayerQueueDetails({ player, stats }: { player: StackPlayer; stats?: StackPlayerStats }) {
+function PlayerQueueDetails({ player, players, stats }: { player: StackPlayer; players: StackPlayer[]; stats?: StackPlayerStats }) {
   const last = stats?.last_match;
   const result = last && (last.points_for > last.points_against ? "Won" : last.points_for < last.points_against ? "Lost" : "Tied");
   const points = stats?.series_points ?? 0;
@@ -159,6 +161,7 @@ function PlayerQueueDetails({ player, stats }: { player: StackPlayer; stats?: St
           <span className="sr-only">{points} series {points === 1 ? "point" : "points"}</span>
         </span>
       </div>
+      <BuddyTag player={player} players={players} />
       <p className={styles.lastMatch}>
         {last ? <><span className="sr-only">Last match </span><span className={styles.matchResult} data-result={result}>{result} {last.points_for}–{last.points_against}</span>
           <span>vs {last.opponents.join(" & ")}</span></> : "No finished matches"}
@@ -376,6 +379,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
   const [rankingsView, setRankingsView, rankingsClosing] = useAnimatedModal<"session" | "photo">();
   const [share, setShare, shareClosing] = useAnimatedModal<{ path: string; scorekeeper: boolean }>();
   const [checkoutPlayer, setCheckoutPlayer, checkoutClosing] = useAnimatedModal<StackPlayer>();
+  const [buddyOpen, setBuddyOpen, buddyClosing] = useAnimatedModal<true>();
   const [customMatch, setCustomMatch, customMatchClosing] = useAnimatedModal<Pick<StackCourt, "id" | "name">>();
   const [checkInOpen, setCheckInOpen] = useState<boolean | null>(null);
   const [confirmClose, setConfirmClose] = useState(false);
@@ -464,7 +468,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
       const from = row.closest<HTMLElement>("[data-queue-state]")?.dataset.queueState;
       if (!queueEnabled || !board || drag.current || (from !== "waiting" && from !== "resting")) return;
       const player = board[from].find(({ id }) => id === row.dataset.queuePlayer);
-      if (!player) return;
+      if (!player || player.buddy_id) return;
       drag.current = { player, from, expected: waitingIds };
       return player.name;
     },
@@ -501,7 +505,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
   }
 
   function dragHandle(player: StackPlayer, from: QueueState) {
-    if (!canCheckIn) return null;
+    if (!canCheckIn || player.buddy_id) return null;
     return (
       <span className={styles.dragHandle} draggable={queueEnabled} aria-hidden="true" title={`Drag ${player.name}`}
         onDragStart={(event) => {
@@ -523,6 +527,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
 
   const showCheckIn = checkInOpen ?? (board.status === "check_in" || board.checked_in === 0);
   const isClosed = board.status === "closed";
+  const canPair = canReorderQueue && canCheckIn && board.buddy_limit !== undefined;
   const nextFour = board.next_players ?? waitingIds.slice(0, 4);
   const liveGame = board.courts.some((court) => court.game && !court.game.finished_at);
   const closeDisabled = busy || liveGame;
@@ -554,12 +559,13 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
         </select>
       )}
       {(waiting || canCheckIn) && <button className="button button-small" disabled={busy}
-        aria-label={`${waiting ? "Sit out" : "Requeue"} ${player.name}`}
+        aria-label={`${waiting ? "Sit out" : "Requeue"} ${player.name}${player.buddy_id ? " and buddy" : ""}`}
         onClick={() => void manage(waiting ? "pause" : "rejoin", { p_player: player.id },
-          waiting ? `${player.name} is sitting out.` : `${player.name} returned to the queue.`)}>
-        {waiting ? "Sit out" : "Requeue"}
+          player.buddy_id ? (waiting ? "Both buddies are sitting out." : "Both buddies returned to the queue.") :
+            waiting ? `${player.name} is sitting out.` : `${player.name} returned to the queue.`)}>
+        {waiting ? "Sit out" : "Requeue"}{player.buddy_id && " both"}
       </button>}
-      {waiting && canCheckIn && canReorderQueue && (
+      {waiting && canCheckIn && canReorderQueue && !player.buddy_id && (
         <button type="button" className={`icon-button ${styles.queueAction}`}
           aria-label={`Move ${player.name} to front`} title="Move to front"
           aria-disabled={!queueEnabled || waitingIds[0] === player.id}
@@ -582,7 +588,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
   return (
     <>
       <SessionSummary board={board} reconnecting={state.connectionLost} />
-      <StackFeedback {...state} error={checkoutPlayer || customMatch ? "" : state.error} />
+      <StackFeedback {...state} error={checkoutPlayer || customMatch || (canPair && buddyOpen) ? "" : state.error} />
       <div className={styles.tools}>
         {canCheckIn && <button type="button" className="button button-dark button-small" aria-label="Check in a player" aria-expanded={showCheckIn}
           aria-controls="player-check-in" onClick={() => setCheckInOpen(!showCheckIn)}>
@@ -635,6 +641,14 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
           )}
         </div>
       </div>
+      {canPair && <BuddyControl board={board} onOpen={() => { clearError(); setBuddyOpen(true); }} />}
+      {canPair && buddyOpen && <BuddyDialog board={board} busy={busy} unavailable={state.connectionLost}
+        closing={buddyClosing} error={state.error} onClose={() => setBuddyOpen(null)}
+        onChange={async (change, message) => {
+          if (!await run("paddle_stack_buddy_lock", change)) return false;
+          showToast(message);
+          return true;
+        }} />}
       {confirmClose && !isClosed && (
         <div className={styles.controls}>
           <p>Close check-in and the waiting queue for this session?</p>
@@ -702,7 +716,11 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
                 <ul className={styles.players}>
                   {board.resting.map((player) => <li key={player.id} data-queue-player={player.id}
                     data-lifted-player={lifted?.id === player.id || undefined}>
-                    {dragHandle(player, "resting")}<strong>{player.name}</strong>{playerActions(player, false)}
+                    {dragHandle(player, "resting")}
+                    <div className={styles.playerProfile}>
+                      <strong>{player.name}</strong><BuddyTag player={player} players={board.resting} />
+                    </div>
+                    {playerActions(player, false)}
                   </li>)}
                 </ul>
               </div>
@@ -738,6 +756,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
       {checkoutPlayer && (
         <Modal icon={CircleX} danger title="Check out player?" closing={checkoutClosing} onClose={() => !busy && setCheckoutPlayer(null)}>
           <p>Remove <strong>{checkoutPlayer.name}</strong> from this session’s queue?</p>
+          {checkoutPlayer.buddy_id && <p>Checking out unlocks this pair. The other player stays checked in.</p>}
           {state.error && <p className="error-message" role="alert">{state.error}</p>}
           <div className={`${styles.controls} ${styles.checkoutActions}`}>
             <button type="button" className="button button-small" disabled={busy || checkoutClosing}
@@ -857,7 +876,9 @@ function LiveQueue({ board }: { board: StackBoard }) {
             return (
               <li key={player.id} data-next={upNext || undefined}>
                 <span className={sessionStyles.position}>{index + 1}</span>
-                <strong>{player.name}</strong>
+                <div className={styles.playerProfile}>
+                  <strong>{player.name}</strong><BuddyTag player={player} players={board.waiting} />
+                </div>
                 {upNext && <span className={sessionStyles.nextBadge}>Next match</span>}
               </li>
             );

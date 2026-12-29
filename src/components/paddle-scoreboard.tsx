@@ -1,6 +1,6 @@
 import { Ace } from "@/components/ace";
 import type { ReactNode } from "react";
-import { Trophy } from "lucide-react";
+import { LockKeyhole, Trophy } from "lucide-react";
 import type { StackCourt } from "@/lib/paddle-stack";
 import styles from "./paddle-scoreboard.module.css";
 
@@ -54,6 +54,7 @@ export function PaddleScoreboard({ court, scoreAction, monitor = false }: {
               <div className={styles.team} key={side} data-leading={leading || undefined}>
                 <span className={styles.teamName}>
                   {leading && !live && <Trophy size={14} aria-label="Winner" />}
+                  {live && game.buddy_teams?.includes(side) && <LockKeyhole size={14} aria-label="Locked buddies" />}
                   {label}
                 </span>
                 <strong className={styles.score} aria-label={`${label} score ${score}`}>

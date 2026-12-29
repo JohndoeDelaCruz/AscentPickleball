@@ -2,7 +2,7 @@
 
 import { Ace } from "@/components/ace";
 import { useEffect, useRef, useState } from "react";
-import { Maximize, Monitor, Trophy } from "lucide-react";
+import { LockKeyhole, Maximize, Monitor, Trophy } from "lucide-react";
 import { formatDate, formatHour } from "@/lib/booking";
 import type { StackBoard, StackRankings } from "@/lib/paddle-stack";
 import { PaddleScoreboard, PickleballMark } from "./paddle-scoreboard";
@@ -92,7 +92,9 @@ function MonitorQueue({ board }: { board: StackBoard }) {
         <>
           {next.length === 4 ? (
             <ol className={styles.nextGroup} aria-label="Next group">
-              {next.map(({ id, name }) => <li key={id}>{name}</li>)}
+              {next.map(({ id, name, buddy_id }) => <li key={id}>
+                  {buddy_id && <LockKeyhole size={15} aria-label={`Locked with ${board.waiting.find(p => p.id === buddy_id)?.name ?? "buddy"}`} />} {name}
+                </li>)}
             </ol>
           ) : <p>{board.opening_shuffle_pending ? "Staff will draw the opening group at the first call."
             : board.waiting.length ? "Waiting for four players." : "No players are waiting."}</p>}
@@ -100,7 +102,9 @@ function MonitorQueue({ board }: { board: StackBoard }) {
             <div className={styles.waitingGroup}>
               <h3 id="monitor-waiting-list">Waiting list</h3>
               <ul role="list" aria-labelledby="monitor-waiting-list" tabIndex={0}>
-                {waiting.map(({ id, name }) => <li key={id}>{name}</li>)}
+                {waiting.map(({ id, name, buddy_id }) => <li key={id}>
+                  {buddy_id && <LockKeyhole size={15} aria-label={`Locked with ${board.waiting.find(p => p.id === buddy_id)?.name ?? "buddy"}`} />} {name}
+                </li>)}
               </ul>
             </div>
           )}

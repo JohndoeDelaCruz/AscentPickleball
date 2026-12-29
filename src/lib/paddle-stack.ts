@@ -19,7 +19,13 @@ export type StackSession = {
   closed_at: string | null;
 };
 
-export type StackPlayer = { id: string; name: string; skill_level?: SavedSkillLevel };
+export type StackPlayer = { id: string; name: string; skill_level?: SavedSkillLevel; buddy_id?: string };
+
+export type BuddyPair = {
+  first: StackPlayer;
+  second: StackPlayer;
+  state: "waiting" | "resting" | "playing";
+};
 
 export type StackPlayerStats = {
   series_points: number;
@@ -100,6 +106,7 @@ export type PlayerRecognition = {
 };
 
 export type StackGame = {
+  buddy_teams?: ("a" | "b")[];
   id: string;
   revision: number;
   finished_at: string | null;
@@ -144,6 +151,9 @@ export type StackBoard = {
   score_court: number | null;
   checked_in: number;
   reopen_closed_at?: string;
+  /** Missing on older databases. Zero means off and null means unlimited. */
+  buddy_limit?: number | null;
+  buddy_pairs?: BuddyPair[];
   opening_shuffle_pending?: boolean;
   next_players?: string[];
   player_stats?: Record<string, StackPlayerStats>;

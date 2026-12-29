@@ -1329,6 +1329,18 @@ dialog.rankingsPanel:global(.modal)[data-placement="right"] {
   padding-inline: 4px;
   font-weight: 750;
 }
+.teamLock {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: 8px;
+  padding: 3px 8px;
+  vertical-align: middle;
+  border-radius: 8px;
+  font-size: .74rem;
+  color: #cefa78;
+  background: #124533;
+}
 
 .customTeam select {
   min-width: 0;

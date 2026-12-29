@@ -147,6 +147,10 @@ Apply `202612290077_open_play_attendance.sql` after migration 076 to show live h
 
 Apply `202612060056_paddle_stack_fair_rotation.sql` before deploying the updated rotation. The first **Call next 4** shuffles everyone waiting and calls the first four from that order. Later calls use the first four in line. Late arrivals, players returning from a break, and players finishing a game join the back by default. Teams are balanced by skill, with fewer repeat partners and opponents across each player's last three games preferred when skill is evenly matched.
 
+Apply [migration 079](supabase/migrations/202612300079_paddle_stack_buddy_lock.sql) after 078 to enable **Buddy Lock**. In an open Paddle Stack session, a manager or owner can choose **Set up**, select **Limited** or **Unlimited**, then **Save mode**. Each new session starts with Buddy Lock off. The limit counts pairs, including those playing or sitting out.
+
+Select two waiting players and choose **Lock buddies**. The earlier player moves back to join the later player. The opening shuffle treats each pair as one entry. A call with buddies near the front uses the earliest four players who can play without splitting a pair. Sitting out and rejoining affect both players. Custom matches require both buddies on one team. Unlock between games to move or select one player independently. Checking out either player or closing the session clears the pairing. Scores and rankings remain individual.
+
 ### Player Home and installation
 
 Apply `202612060053_player_profiles.sql` before deploying the player profile editor. Supabase stores each profile and its resized photo in an account-owned row, which is removed with the account. Existing customers can use Player Home without filling out a profile. Personal match history requires linking Paddle Stack results to player accounts.

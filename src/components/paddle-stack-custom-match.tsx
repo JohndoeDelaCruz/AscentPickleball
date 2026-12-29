@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { StackPlayer } from "@/lib/paddle-stack";
-import { Swords } from "lucide-react";
+import { LockKeyhole, Swords } from "lucide-react";
 import { Modal } from "./modal";
 import styles from "./paddle-stack.module.css";
 
@@ -17,11 +17,16 @@ export function PaddleStackCustomMatch({ court, waiting, busy, closing, unavaila
   onStart: (players: string[]) => Promise<void>;
 }) {
   const [lineup, setLineup] = useState(["", "", "", ""]);
-  const waitingIds = new Set(waiting.map(({ id }) => id));
-  const changed = lineup.some((id) => id && !waitingIds.has(id));
-  const canStart = !busy && !closing && !unavailable && new Set(lineup).size === 4 &&
-    lineup.every((id) => waitingIds.has(id));
+  const byId = new Map(waiting.map(player => [player.id, player]));
+  const changed = lineup.some((id) => id && !byId.has(id));
+  const split = lineup.some((id, index) => {
+    const buddy = byId.get(id)?.buddy_id;
+    return buddy && lineup[index ^ 1] !== buddy;
+  });
+  const canStart = !split && !busy && !closing && !unavailable && new Set(lineup).size === 4 &&
+    lineup.every((id) => byId.has(id));
   const notice = unavailable ?? (changed ? "A selected player is no longer waiting. Choose a replacement."
+    : split ? "Locked buddies must play on the same team. Unlock the pair in Buddy Lock to separate them."
     : waiting.length < 4 ? "Four players must be waiting to start a match." : undefined);
 
   return (
@@ -30,25 +35,41 @@ export function PaddleStackCustomMatch({ court, waiting, busy, closing, unavaila
         event.preventDefault();
         if (canStart) void onStart(lineup);
       }}>
-        <p className={styles.muted}>Choose two players from the waiting queue for each team.</p>
+        <p className={styles.muted}>
+          {waiting.some(player => player.buddy_id) ? "Choose two players per team. Picking a buddy fills the empty teammate slot."
+            : "Choose two players from the waiting queue for each team."}
+        </p>
         <div className={styles.customTeams}>
           {(["A", "B"] as const).map((team, teamIndex) => (
             <fieldset key={team} disabled={busy || closing} className={styles.customTeam}>
-              <legend>Team {team}</legend>
+              <legend>
+                Team {team}
+                {byId.get(lineup[teamIndex * 2])?.buddy_id === lineup[teamIndex * 2 + 1] &&
+                  <span className={styles.teamLock}><LockKeyhole size={12} aria-hidden="true" /> Locked</span>}
+              </legend>
               {[0, 1].map((playerIndex) => {
                 const slot = teamIndex * 2 + playerIndex;
                 return (
                   <label className="field" key={slot}>
                     <span>Player {playerIndex + 1}</span>
-                    <select value={waitingIds.has(lineup[slot]) ? lineup[slot] : ""}
+                    <select value={byId.has(lineup[slot]) ? lineup[slot] : ""}
                       onChange={(event) => {
                         const id = event.target.value;
-                        setLineup((current) => current.map((player, index) => index === slot ? id : player));
+                        const buddy = byId.get(id)?.buddy_id;
+                        setLineup(current => {
+                          const next = [...current];
+                          const mateSlot = slot ^ 1;
+                          const previousBuddy = byId.get(current[slot])?.buddy_id;
+                          if (previousBuddy && previousBuddy === next[mateSlot]) next[mateSlot] = "";
+                          next[slot] = id;
+                          if (buddy && !next[mateSlot] && !next.includes(buddy)) next[mateSlot] = buddy;
+                          return next;
+                        });
                       }}>
                       <option value="">Select player</option>
-                      {waiting.map(({ id, name }, position) => (
+                      {waiting.map(({ id, name, buddy_id }, position) => (
                         <option key={id} value={id} disabled={lineup.includes(id) && lineup[slot] !== id}>
-                          {position + 1}. {name}
+                          {position + 1}. {name}{buddy_id && lineup[slot] !== id && ` · with ${byId.get(buddy_id)?.name ?? "buddy"}`}
                         </option>
                       ))}
                     </select>
