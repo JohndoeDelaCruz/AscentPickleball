@@ -1,3 +1,4 @@
+import { CardParticles } from "./card-particles";
 import { GameWin, Elapsed } from "./court-moments";
 import { Ace } from "@/components/ace";
 import type { ReactNode } from "react";
@@ -32,6 +33,7 @@ export function PaddleScoreboard({ court, scoreAction, monitor = false }: {
   const Heading = monitor ? "h3" : "h2";
   return (
     <div className={styles.board} data-monitor={monitor || undefined}>
+      <CardParticles variant="badge" />
       <GameWin game={game}/>
       <header className={styles.heading}>
         <Heading>

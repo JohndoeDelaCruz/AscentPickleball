@@ -1,4 +1,5 @@
 "use client";
+import { CardParticles } from "./card-particles";
 import { useState, useRef, useEffect } from "react";
 import { BadgeCheck, QrCode } from "lucide-react";
 import { formatDate, formatHour } from "@/lib/booking";
@@ -26,6 +27,7 @@ export function MemberPass({pass}:{pass:Pass}) {
     </button>
     {open && <Modal icon={BadgeCheck} title="Membership card" onClose={()=>setOpen(false)}>
       <div className={css.pass}>
+        <CardParticles variant="badge" />
         <span>Ascent Pickleball</span><h2>{pass.name}</h2><p>{pass.plan}</p>
         {failed ? <p role="alert">QR unavailable. Ask staff to look up your name.</p> :
           <canvas ref={canvas} role="img" aria-label="Staff membership lookup QR code"/>}

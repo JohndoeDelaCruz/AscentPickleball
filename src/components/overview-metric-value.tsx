@@ -1,5 +1,6 @@
 "use client";
 
+import { CardParticles } from "./card-particles";
 import { useEffect, useMemo, useRef } from "react";
 import { ArrowDownRight, ArrowUpRight, CalendarCheck2, Clock3, ShoppingBag, Wallet } from "lucide-react";
 import { peso, reportFor, type PosData } from "@/lib/pos";
@@ -53,6 +54,7 @@ export function DailyCards({ data, date }: { data: PosData; date: string }) {
   return <section className={styles.cards} aria-label="Daily summary">
     {cards.map(({ title, icon: Icon, value, trend, hint }, index) =>
       <article className={styles.card} key={title}>
+        {index === 0 && <CardParticles variant="metric" />}
         <h2><span><Icon size={17} aria-hidden="true" /></span>{title}</h2>
         {data.ready ? <Amount key={date} value={value} currency={index !== 1} /> : <strong className={styles.amount}>—</strong>}
         <div className={styles.foot}>

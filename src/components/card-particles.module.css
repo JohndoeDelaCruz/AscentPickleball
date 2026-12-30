@@ -1,0 +1,33 @@
+.field {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+  border-radius: inherit;
+}
+.field > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: #194337;
+  font:
+    600 0.9rem/1.4 var(--font-admin),
+    sans-serif;
+  cursor: pointer;
+}
+.setting input[type="checkbox"] {
+  accent-color: #156144;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 0;
+}

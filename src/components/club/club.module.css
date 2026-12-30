@@ -169,9 +169,11 @@
 .entry,
 .banner,
 .champion {
+  position: relative;
+  isolation: isolate;
   background:
-    repeating-radial-gradient(ellipse at 103% -110%, transparent 0 19px, #cafe801f 20px 21px),
-    linear-gradient(108deg, #0a382c, #1c6147);
+    radial-gradient(ellipse at 90% 23%, #1b6349, transparent 61%),
+    linear-gradient(132deg, #103f31, #062e24);
   color: white;
 }
 .entry {
@@ -180,7 +182,7 @@
   align-self: start;
   font-family: var(--font-admin), system-ui, sans-serif;
 }
-.entry > span {
+.entry > span:not([data-particle-layer]) {
   flex: 1;
 }
 .entry strong {
@@ -195,41 +197,26 @@
   color: #d2ff7a;
 }
 .entry:hover {
-  background-color: #1a5d41;
+  filter: brightness(1.06);
   box-shadow: 0 5px 15px #1a3b2926;
 }
 .banner {
-  position: relative;
-  isolation: isolate;
   overflow: hidden;
   border-radius: 22px;
   padding: clamp(21px, 3cqi, 32px);
 }
-.banner:after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  width: 180px;
-  height: 285px;
-  right: -70px;
-  top: -55px;
-  border: 3px solid #baff980e;
-  transform: rotate(32deg);
-  background:
-    linear-gradient(90deg, transparent 49%, #dcff9c12 49% 51%, transparent 51%),
-    linear-gradient(0deg, transparent 35%, #dcff9c14 35% 65%, transparent 65%);
-}
 .banner svg {
   color: var(--acid);
-  margin-bottom: 24px;
+  margin-bottom: 29px;
 }
 .banner h2 {
-  font-size: clamp(1.65rem, 3.4cqi, 2.35rem);
+  font-size: clamp(1.75rem, 3.4cqi, 2.125rem);
   font-weight: 750;
   letter-spacing: -0.035em;
   color: white;
 }
 .banner p {
+  max-width: 59%;
   color: #e1f1e7;
   margin-bottom: 0;
 }
@@ -535,7 +522,18 @@
 .poster {
   justify-items: center;
 }
-.poster canvas {
+.art {
+  position: relative;
+  width: min(100%, 515px, 62.4svh);
+  border-radius: 22px;
+}
+.art [data-particle-layer] {
+  z-index: 1;
+  height: 34%;
+  opacity: .74;
+  mask-image: linear-gradient(black 0%, #0005 24%, black 42%, #0002 60% 82%, black);
+}
+.art canvas[role="img"] {
   display: block;
   width: 100%;
   height: auto;
@@ -607,8 +605,21 @@
     padding: 4px;
     margin-bottom: 15px;
   }
-  .banner svg {
-    margin-bottom: 14px;
+  .banner {
+    padding: 24px;
+    min-height: 247px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  .banner p {
+    max-width: 66%;
+    margin-top: 6px;
+    line-height: 1.45;
+  }
+  .banner canvas {
+    mask-image: linear-gradient(90deg, transparent 37%, #0002 60%, black 77%);
   }
   .list {
     max-height: 212px;
@@ -626,7 +637,7 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .poster canvas,
+  .art,
   .champion {
     animation: rise 0.36s cubic-bezier(0.16, 1, 0.3, 1);
   }

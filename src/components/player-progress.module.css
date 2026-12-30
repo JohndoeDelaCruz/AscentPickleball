@@ -18,10 +18,10 @@
   .tools :is(a,.passButton) { padding-inline:6px; gap:5px; font-size:.82rem; }
 }
 .tools a:hover,.passButton:hover { background:#ecf7e7; }
-.pass { padding:24px 14px; background:repeating-radial-gradient(circle at 120% -20%,transparent 0 19px,#cfff731c 20px 21px),#123f32; color:white; border-radius:20px; text-align:center; display:grid; justify-items:center; gap:6px; overflow-wrap:anywhere; }
+.pass { padding:24px 14px; position:relative; isolation:isolate; background:#123f32; color:white; border-radius:20px; text-align:center; display:grid; justify-items:center; gap:6px; overflow-wrap:anywhere; }
 .pass h2,.pass p { color:white; margin:0; }
 .pass span { color:#cefa80; font-weight:700; }
-.pass canvas { margin:14px 0; border-radius:16px; max-width:100%; height:auto!important; }
+.pass canvas[role=img] { margin:14px 0; border-radius:16px; max-width:100%; height:auto!important; }
 .form { display:flex; flex-wrap:wrap; gap:5px; margin-top:15px; }
 .form span { background:#f6ebe4; color:#904024; font-weight:800; border-radius:7px; padding:4px 9px; font-size:.84rem; }
 .form [data-win=true] { background:#d7fba4; color:#123c2e; }

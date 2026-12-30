@@ -180,9 +180,11 @@
   margin: -7px 0 7px;
 }
 .hero {
+  position: relative;
+  isolation: isolate;
   background:
-    repeating-radial-gradient(ellipse at 85% -110%, transparent 0 22px, #cafe801e 23px 24px),
-    linear-gradient(112deg, #0b332a, #1a5b42);
+    radial-gradient(ellipse at 90% 23%, #1b6349, transparent 61%),
+    linear-gradient(132deg, #103f31, #062e24);
   color: white;
   border-radius: 21px;
   display: grid;
@@ -191,6 +193,7 @@
   padding: clamp(20px, 3.2cqi, 36px);
   align-items: center;
 }
+.hero canvas { opacity: .54; }
 .hero h2 {
   color: #fff;
   font-size: 1.15rem;

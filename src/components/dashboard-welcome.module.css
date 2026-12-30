@@ -62,15 +62,17 @@ label.picker:hover { color: #0e4935; }
   flex: 1;
   padding: 0 4.5cqi 0 1cqi;
 }
+.briefing::before, .briefing [data-particle-layer] {
+  position: absolute;
+  inset: var(--top, 0px) 0 0;
+  height: calc(100% - var(--top, 0px));
+  border-radius: var(--dashboard-panel-radius) var(--dashboard-panel-radius) 0 0;
+}
+.briefing [data-particle-layer] { width: 54%; }
 .briefing::before {
   content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border-radius: var(--dashboard-panel-radius) var(--dashboard-panel-radius) 0 0;
-  background:
-    repeating-radial-gradient(ellipse 64% 148% at 112% -35%, transparent 0 14px, #d4fa9821 14px 15px),
-    linear-gradient(116deg, #468c61, #226448 80%);
+  z-index: -2;
+  background: linear-gradient(116deg, #468c61, #226448 80%);
 }
 .message {
   position: relative;
@@ -191,7 +193,7 @@ label.picker:hover { color: #0e4935; }
 .shortcuts b[data-urgent="true"] { color: white; background: #ac422d; }
 @container dashboard-welcome (max-width: 865px) {
   .frontDesk { grid-column: 1 / -1; margin-top: -14px; }
-  .briefing::before { top: clamp(28px, 10cqi, 46px); }
+  .briefing { --top: clamp(28px, 10cqi, 46px); }
   .message { margin-block: clamp(23px, 7.3cqi, 38px) 10px; }
 }
 @container dashboard-welcome (max-width: 490px) {

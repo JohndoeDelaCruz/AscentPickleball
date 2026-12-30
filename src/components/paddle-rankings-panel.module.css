@@ -61,25 +61,7 @@
     linear-gradient(120deg, #164c38, #062d25);
   color: white;
 }
-.podium::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(#cfff782c 1px, transparent 1.3px) 0 0 / 8px 8px;
-  mask-image: linear-gradient(110deg, black, transparent 35% 65%, black);
-}
-.podium::after {
-  content: "";
-  position: absolute;
-  inset: -45% -18% -30% auto;
-  width: 46%;
-  z-index: -1;
-  transform: rotate(32deg);
-  border-inline: 2px solid #c9ffc016;
-  background: linear-gradient(90deg, transparent 49%, #caffc215 49% 50%, transparent 50%),
-    linear-gradient(0deg, transparent 48%, #caffc215 48% 48.5%, transparent 48.5%);
-}
+.podium canvas { opacity: .5; }
 section.podium h3 {
   margin: 0;
   color: #cefc70;

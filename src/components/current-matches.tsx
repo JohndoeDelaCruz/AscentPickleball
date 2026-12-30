@@ -1,5 +1,6 @@
 "use client";
 
+import { CardParticles } from "./card-particles";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -177,6 +178,7 @@ export function PlayerHomeSchedule({ initial, initialTime, firstName, welcomeMes
       })}
       {featured && (
         <article className={styles.playerLiveCourt}>
+          <CardParticles variant="badge" />
           <div className={styles.playerLiveCourtHeading}>
             <h2>{playing && update?.liveMatch ? "Your match" : "Live courts"}</h2>
             {!unavailable && <span className={styles.playerLiveBadge}>

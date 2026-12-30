@@ -10,18 +10,7 @@
   color: #fffdf5;
 }
 
-.record::before {
-  position: absolute;
-  z-index: -1;
-  inset: -55px -50px auto auto;
-  width: 180px;
-  height: 154px;
-  transform: rotate(-22deg);
-  border: 1px solid #e1edaf26;
-  background: linear-gradient(90deg, transparent 49.5%, #e1edaf29 50%, transparent 50.5%),
-    linear-gradient(transparent 65%, #e1edaf29 65.5%, transparent 66%);
-  content: "";
-}
+.record canvas { opacity: .48; }
 
 .heading {
   display: flex;
@@ -78,13 +67,6 @@
   padding: clamp(18px, 2vw, 28px);
   border-radius: 20px;
   background: radial-gradient(ellipse at 100% 0%, #37684c, transparent 76%), #103d30;
-}
-
-.record[data-home]::before {
-  inset: -70px -60px auto auto;
-  width: 235px;
-  height: 205px;
-  transform: rotate(24deg);
 }
 
 .record[data-home] .heading h2 { color: inherit; font-size: 1.25rem; }

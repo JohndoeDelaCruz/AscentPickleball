@@ -1,3 +1,4 @@
+import { CardParticles } from "../card-particles";
 import { useState } from "react";
 import Link from "next/link";
 import { CalendarDays, Gift, LockKeyhole, Plus, UsersRound, Volleyball } from "lucide-react";
@@ -16,6 +17,7 @@ export function Partners({ data, act, today, busy, level, name }: Actions & { da
     <div className={s.cols}>
       <div className={s.stack}>
         <section className={s.banner}>
+          <CardParticles />
           <UsersRound size={32} />
           <h2>Find a partner</h2>
           <p>Invite another player to open play at Ascent. You’ll each need a separate booking.</p>
@@ -206,6 +208,7 @@ export function Coaching({
     <div className={s.cols}>
       <div className={s.stack}>
         <section className={s.banner}>
+          <CardParticles />
           <Volleyball size={35} />
           <h2>Coach on court</h2>
           <p>One lesson per confirmed private booking. Coaching is paid separately at the venue.</p>
@@ -423,6 +426,7 @@ export function RewardDesk({ data, manager, staff, busy, act }: Actions & { data
     <div className={s.cols}>
       <div className={s.stack}>
         <section className={s.banner}>
+          <CardParticles />
           <Gift size={35} />
           <h2>{staff ? "Reward desk" : wallet.balance + " points"}</h2>
           <p>

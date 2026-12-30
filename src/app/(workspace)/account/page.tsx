@@ -4,6 +4,7 @@ import Link from "next/link";
 import { BadgeCheck, ChevronRight } from "lucide-react";
 import { getCurrentMembership, getSession } from "@/lib/data";
 import { accountRoleLabels } from "@/lib/account-roles";
+import { CardMotionSetting } from "@/components/card-motion-setting";
 import { ChangePasswordForm } from "@/components/change-password-form";
 import { DeleteOwnAccount } from "@/components/account-deletion";
 import { WorkspacePageHeading } from "@/components/workspace-page-heading";
@@ -39,6 +40,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <h2>Signed-in account</h2>
           <strong>{user.email}</strong>
           <span className="status-pill status-ok workspace-account-role">{role ? accountRoleLabels[role] : "Staff"}</span>
+          <CardMotionSetting />
         </aside>
         {application !== undefined && <MembershipStatus application={application} account />}
         <DeleteOwnAccount email={user.email} />
@@ -91,6 +93,10 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <section className={styles.section} aria-labelledby="security-settings">
             <h2 id="security-settings">Security</h2>
             <PlayerPasswordSection />
+          </section>
+          <section className={styles.section} aria-labelledby="appearance">
+            <h2 id="appearance">Appearance</h2>
+            <div className={styles.card}><CardMotionSetting /></div>
           </section>
           <section className={styles.section} aria-labelledby="account-access">
             <h2 id="account-access">Account access</h2>

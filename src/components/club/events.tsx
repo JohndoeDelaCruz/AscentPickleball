@@ -1,3 +1,4 @@
+import { CardParticles } from "../card-particles";
 import { useState } from "react";
 import { CalendarDays, ChevronRight, Crown, Plus, Trophy } from "lucide-react";
 import { addDays, formatDate } from "@/lib/booking";
@@ -13,6 +14,7 @@ export function Events({ data, manager, staff, act, busy, today }: Actions & { d
     <div className={s.cols}>
       <div className={s.stack}>
         <section className={s.banner}>
+          <CardParticles />
           <Trophy size={36} />
           <h2>Match days</h2>
           <p>
@@ -202,6 +204,7 @@ function Draw({
         )}
         {e.state === "final" && (
           <div className={s.champion}>
+            <CardParticles variant="badge" />
             <Crown /> {table[0].name} · Champions
           </div>
         )}

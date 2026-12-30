@@ -1,3 +1,4 @@
+import { particleField } from "@/lib/card-particles";
 import type { RecordStats } from "@/lib/ascent-club";
 import { achievements, highlights } from "@/lib/achievements";
 
@@ -27,7 +28,8 @@ export function slides(s: RecordStats) {
   ];
 }
 
-export function draw(canvas: HTMLCanvasElement, art: Art, story = false, time = 0) {
+let exportField: ReturnType<typeof particleField> | undefined;
+export function draw(canvas: HTMLCanvasElement, art: Art, story = false, time = 0, photo = false) {
   const c = canvas.getContext("2d")!;
   const { name, stats: s, avatar, logo, level, period } = art;
   const w = 1080,
@@ -73,17 +75,13 @@ export function draw(canvas: HTMLCanvasElement, art: Art, story = false, time = 
   }
   c.fillStyle = bg;
   c.fillRect(0, 0, w, h);
-  c.save();
-  c.translate(960, 180);
-  c.rotate(-0.36);
-  c.strokeStyle = flip ? "#123e292b" : "#b8ff8727";
-  c.lineWidth = 3;
-  for (let i = 0; i < 25; i++) {
-    c.beginPath();
-    c.ellipse(0, 0, 135 + 36 * i, 245 + 42 * i, 0, 0, Math.PI * 2);
-    c.stroke();
+  if (photo || story) {
+    c.save();
+    c.scale(3, 3);
+    exportField ??= particleField("badge");
+    exportField.paint(c, w / 3, story ? 260 : 153, time);
+    c.restore();
   }
-  c.restore();
   if (logo) c.drawImage(logo, 52, story ? 180 : 44, 100, 100);
   text("ASCENT", 163, story ? 248 : 112, 43, fg);
   text(period ? "WRAPPED" : "PLAYER CARD", 1012, story ? 247 : 111, 33, accent, 420, 800, "right");

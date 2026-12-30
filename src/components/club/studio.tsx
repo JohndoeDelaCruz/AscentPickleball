@@ -1,3 +1,4 @@
+import { CardParticles } from "../card-particles";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Download, Film, Play, Share2, Sparkles } from "lucide-react";
@@ -58,11 +59,13 @@ function Poster({
           level: level ?? "Ascent Pickleball",
           period: label,
         };
-        draw(ref.current, asset);
+        draw(ref.current, asset, false, 0, true);
         ready(asset);
         ref.current.toBlob((blob) => {
           if (!disposed && blob) setPhoto(new File([blob], fileName + ".png", { type: "image/png" }));
         });
+        // toBlob snapshots the export synchronously. Display the interactive layer separately.
+        draw(ref.current, asset);
       },
     );
     return () => {
@@ -166,22 +169,25 @@ function Poster({
   };
   return (
     <div className={s.poster}>
-      <canvas
-        ref={ref}
-        role="img"
-        width="1080"
-        height="1350"
-        aria-label={
-          name +
-          " · " +
-          (label || level || "Player card") +
-          " · " +
-          stats.played +
-          " games, " +
-          stats.wins +
-          " wins"
-        }
-      />
+      <div className={s.art}>
+        {!mode && art && <CardParticles variant="badge" />}
+        <canvas
+          ref={ref}
+          role="img"
+          width="1080"
+          height="1350"
+          aria-label={
+            name +
+            " · " +
+            (label || level || "Player card") +
+            " · " +
+            stats.played +
+            " games, " +
+            stats.wins +
+            " wins"
+          }
+        />
+      </div>
       {mode ? (
         <button className={s.secondary} onClick={() => setMode(null)}>
           {mode === "play" ? "Stop preview" : "Cancel recording"}
@@ -315,6 +321,7 @@ function Rating({ stats }: { stats: RecordStats }) {
         <AchievementPreview stats={stats} />
       </section>
       <Link className={s.entry} href="/club?view=wrapped">
+        <CardParticles variant="badge" />
         <Sparkles />
         <span>
           <strong>Ascent Wrapped</strong>

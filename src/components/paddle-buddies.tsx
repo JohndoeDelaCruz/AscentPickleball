@@ -1,5 +1,6 @@
 "use client";
 
+import { CardParticles } from "./card-particles";
 import { useState } from "react";
 import { Check, ChevronRight, Link2, LockKeyhole, LockKeyholeOpen, Minus, Plus } from "lucide-react";
 import type { StackBoard, StackPlayer } from "@/lib/paddle-stack";
@@ -28,6 +29,7 @@ export function BuddyControl({ board, onOpen }: { board: StackBoard; onOpen: () 
   const limit = board.buddy_limit ?? null;
   const count = board.buddy_pairs?.length ?? 0;
   return <button className={styles.banner} type="button" aria-haspopup="dialog" onClick={onOpen}>
+    <CardParticles variant="badge" />
     <span className={styles.symbol}><Link2 size={23} aria-hidden="true" /></span>
     <span className={styles.summary}>
       <strong>Buddy Lock</strong>
@@ -117,6 +119,7 @@ export function BuddyDialog({ avatars, board, busy, unavailable, closing, error,
             <Portrait player={player} avatars={avatars} />
             <strong>{player?.name ?? `Player ${index + 1}`}</strong>
           </div>)}
+          <CardParticles variant="badge" />
           <span key={complete ? "ready" : "empty"} className={styles.link} data-ready={complete || undefined}>
             {complete ? <LockKeyhole size={19} /> : <Link2 size={21} />}
           </span>

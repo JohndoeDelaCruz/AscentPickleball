@@ -5,7 +5,6 @@
   container: scoreboard / inline-size;
   position: relative;
   isolation: isolate;
-  /* The angled court lines must never create a scrollable area on focus. */
   overflow: clip;
   display: grid;
   grid-template-rows: auto 1fr;
@@ -19,28 +18,7 @@
   font-family: var(--font-admin), sans-serif;
 }
 
-/* Court markings sit behind both teams, including the empty-court state. */
-.board::before, .board::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  z-index: -1;
-}
-.board::before {
-  inset: -35% -8% -35% auto;
-  width: 34%;
-  transform: rotate(31deg);
-  border-inline: 1px solid #caffc216;
-  background: linear-gradient(90deg, transparent 48%, #caffc215 48% 48.6%, transparent 48.6%),
-    linear-gradient(0deg, transparent 48%, #caffc215 48% 48.35%, transparent 48.35%);
-}
-.board::after {
-  inset: auto auto -8px -8px;
-  width: 35%;
-  height: 72%;
-  background: radial-gradient(#cbfc771f 1px, transparent 1.3px) 0 0 / 8px 8px;
-  mask-image: radial-gradient(ellipse at bottom left, black, transparent 70%);
-}
+.board > [data-particle-layer] { opacity: .52; }
 .heading, .heading :is(h2,h3), .status, .teamName {
   display: flex;
   align-items: center;

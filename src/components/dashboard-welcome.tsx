@@ -1,5 +1,6 @@
 "use client";
 
+import { CardParticles } from "./card-particles";
 import { useEffect, useState, type ReactNode } from "react";
 import { CalendarDays, ChevronDown } from "lucide-react";
 import { formatDate, localDate, TIME_ZONE } from "@/lib/booking";
@@ -66,6 +67,7 @@ export function DashboardWelcome({ firstName, initialTime, report, control, scen
     </header>
     <section className={styles.frontDesk} aria-label={report ? "Front desk" : "Player overview"}>
       <div className={styles.briefing}>
+        <CardParticles variant="badge" />
         <AcePortrait scene={scene ?? daypart} />
         <div className={styles.message}>
           <div className={styles.messageHeading}><strong>Ace</strong>{messageLink}</div>

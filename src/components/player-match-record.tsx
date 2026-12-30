@@ -1,3 +1,4 @@
+import { CardParticles } from "./card-particles";
 import type { ReactNode } from "react";
 import type { PlayerMatchRecordStats } from "@/lib/player";
 import styles from "./player-match-record.module.css";
@@ -13,6 +14,7 @@ export function PlayerMatchRecord({ id, period, record, emptyMessage = "No score
   const winRate = record?.played ? Math.round(record.wins * 100 / record.played) : 0;
   return (
     <section className={styles.record} aria-labelledby={id} data-home={home || undefined}>
+      <CardParticles variant="badge" />
       <div className={styles.heading}>
         <h2 id={id}>Match record</h2>
         <span>{period}</span>

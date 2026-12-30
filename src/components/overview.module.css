@@ -77,17 +77,12 @@
   --muted: #d9ede0;
   --accent: #f3cc79;
   --tint: #ffffff20;
-  background: linear-gradient(118deg,#133f33,#1e6048);
+  background: linear-gradient(120deg,#124233,#1e5a46);
   color: #fff;
   border-color: transparent;
 }
-.card:first-child::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-radial-gradient(ellipse 66% 102% at 108% -36%,transparent 0 10px,#e5c57d38 10px 11px);
-  mask-image: linear-gradient(235deg,black,transparent 58%);
-  z-index: -1;
+@container (max-width: 165px) {
+  .card canvas { opacity: .62; }
 }
 .card:nth-child(3) { --accent: #99630e; --tint: #fbefd2; }
 .card:nth-child(4) { --accent: #446987; --tint: #e7eff6; }

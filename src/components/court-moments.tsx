@@ -1,5 +1,6 @@
 "use client";
 
+import { CardParticles } from "./card-particles";
 import { useEffect, useRef, useState } from "react";
 import { useAchievementRefresh } from "./club/achievement-events";
 import { Trophy } from "lucide-react";
@@ -40,6 +41,7 @@ export function GameWin({game}:{game:StackGame|null}) {
   if(!game || !finished || win!==id || game.team_a===game.team_b)return null;
   const side=game.team_a>game.team_b?0:2;
   return <div className={css.win} role="status">
+    <CardParticles />
     <Trophy size={34}/><strong>{game.players.slice(side,side+2).join(" & ")} win!</strong>
     <span>{Math.max(game.team_a,game.team_b)} – {Math.min(game.team_a,game.team_b)}</span>
   </div>;

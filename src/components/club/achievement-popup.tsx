@@ -1,5 +1,6 @@
 "use client";
 
+import { CardParticles } from "../card-particles";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Sparkles, X } from "lucide-react";
@@ -71,6 +72,7 @@ export default function AchievementPopup({
       }}
     >
       <div className={s.surface}>
+        <CardParticles variant="badge" />
         <div className={s.prize} key={item.id}>
           <div className={s.rays} aria-hidden="true" />
           <div className={s.badge}>

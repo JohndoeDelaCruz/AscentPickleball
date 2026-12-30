@@ -424,19 +424,7 @@ dialog.rankingsPanel:global(.modal)[data-placement="right"] {
   color: #fffef8;
 }
 
-.playerLiveCourt::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -18px -30px auto auto;
-  width: 44%;
-  aspect-ratio: 2 / 1;
-  transform: rotate(-18deg);
-  border: 1px solid rgb(214 237 158 / 24%);
-  background: linear-gradient(90deg, transparent 34%, rgb(214 237 158 / 14%) 34% 66%, transparent 66%),
-    linear-gradient(0deg, transparent calc(50% - 0.5px), rgb(214 237 158 / 24%) calc(50% - 0.5px) calc(50% + 0.5px), transparent calc(50% + 0.5px));
-  pointer-events: none;
-}
+.playerLiveCourt canvas { opacity: .5; }
 
 .playerLiveCourtHeading {
   display: flex;

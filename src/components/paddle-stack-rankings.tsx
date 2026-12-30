@@ -1,3 +1,4 @@
+import { CardParticles } from "./card-particles";
 import { Ace } from "@/components/ace";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -21,6 +22,7 @@ export function Podium({ players, title }: { players: Leader[]; title: string })
   const classic = leaders.length === 3 && leaders.every((player, i) => player.rank === i + 1);
   return (
     <section className={panel.podium} aria-label={title}>
+      <CardParticles variant="badge" />
       <h3><Ace scene="trophy" size={60} />{title}</h3>
       <div className={panel.places} data-classic={classic || undefined}>
         {leaders.map(({ id, name, rank, avatar, wins, played }) => (

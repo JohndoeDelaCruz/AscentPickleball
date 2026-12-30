@@ -1,3 +1,4 @@
+import { CardParticles } from "../card-particles";
 import Link from "next/link";
 import { useState } from "react";
 import { Check, ChevronLeft, Trophy } from "lucide-react";
@@ -50,6 +51,7 @@ export function AchievementCollection({ stats }: { stats: RecordStats }) {
         <ChevronLeft size={16} /> Player card
       </Link>
       <section className={s.hero}>
+        <CardParticles />
         <div>
           <h2>Achievements</h2>
           <strong>
