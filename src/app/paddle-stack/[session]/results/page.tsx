@@ -6,6 +6,7 @@ import { z } from "zod";
 import { OpenPlayStandings, SessionChampionCard } from "@/app/open-play/open-play-standings";
 import leaderboard from "@/app/open-play/open-play.module.css";
 import { MatchScoreLines } from "@/components/match-teams";
+import { Recap } from "@/components/player-progress";
 import { RankingsPhotoButton } from "@/components/paddle-session-photo";
 import { SessionChampionKudos } from "@/components/paddle-stack-champions";
 import { PlayerSessionViews } from "@/components/player-session-views";
@@ -25,7 +26,10 @@ export default async function OpenPlayResults({ params }: { params: Promise<{ se
   const { session } = await params;
   if (!z.uuid().safeParse(session).success) notFound();
   const db = await createClient();
-  const { data, error } = await db.rpc("paddle_stack_final_results", { p_session: session });
+  const [{ data, error }, mine] = await Promise.all([
+    db.rpc("paddle_stack_final_results", { p_session: session }),
+    db.rpc("my_play_insights", { p_session: session }),
+  ]);
   const header = <header className={app.header}>
     <h1>Session results</h1>
     <Link href={playerOpenPlayPath} className={app.quietAction}>Session history</Link>
@@ -88,6 +92,7 @@ export default async function OpenPlayResults({ params }: { params: Promise<{ se
         <span>{matches && `${matches.length} scored ${matches.length === 1 ? "match" : "matches"} · `}
           {players.length} {players.length === 1 ? "player" : "players"}</span>
       </div>
+      {mine.data && <Recap data={mine.data}/>}
       {matches?.length ? <PlayerSessionViews<"standings" | "scores"> id="session-results" label="Result views" initialView="standings" views={[
         { id: "standings", label: "Standings", content: standings },
         { id: "scores", label: "Match scores", content: <section className={app.group} aria-labelledby="final-match-scores">

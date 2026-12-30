@@ -180,13 +180,18 @@
   .board .heading :is(h2,h3) { font-size: 1rem; }
   .divider { font-size: .62rem; }
 }
+@container scoreboard (max-width: 280px) {
+  .heading { gap:4px; }
+  .heading > [data-ace] { max-width:18%; }
+  .status { padding-inline:6px; gap:4px; }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .score span { animation: point .3s cubic-bezier(.22,.8,.28,1) both; }
+  .score span { animation: point .38s cubic-bezier(.22,.8,.28,1) both; }
   .empty > svg { animation: arrive .38s cubic-bezier(.22,.8,.28,1) both; }
   .status[data-live]::before { animation: pulse 2.3s ease-out infinite; }
 }
 @keyframes point {
-  from { opacity: .3; transform: translateY(8px) scale(.87); }
+  from { opacity: .35; transform: translateY(12px) rotate(-5deg) scale(.78); }
   62% { transform: translateY(-2px) scale(1.05); }
 }
 @keyframes arrive {

@@ -26,7 +26,7 @@ export function PlayerNavigation() {
   const active = path === playerHomePath ? playerHomePath
     : isMembershipPath(path) || (isPolicyPath(path) && path !== "/court-rules") ? playerAccountPath
     : path === playerAccountPath || path === playerProfilePath ? path
-    : path === playerOpenPlayPath || isPlayerBoardPath(path) || (path === "/book" && search.get("play") === "open") ? playerOpenPlayPath
+    : path === "/club" || path === playerOpenPlayPath || isPlayerBoardPath(path) || (path === "/book" && search.get("play") === "open") ? playerOpenPlayPath
     : playerBookingsPath;
 
   return (

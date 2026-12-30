@@ -25,6 +25,8 @@ import {
 } from "@/lib/paddle-stack";
 import { BuddyControl, BuddyDialog, BuddyTag } from "./paddle-buddies";
 import { Modal } from "./modal";
+import { QueueFace, Wait, usePersonalSession } from "./court-moments";
+import { Recap } from "./player-progress";
 import { PaddleScoreboard } from "./paddle-scoreboard";
 import { WorkspacePageHeading } from "./workspace-page-heading";
 import { PaddleStackCheckIn, type StackCheckIn } from "./paddle-stack-check-in";
@@ -82,7 +84,7 @@ function SessionSummary({ board, reconnecting }: { board: StackBoard; reconnecti
 }
 
 function PlayerOrder({
-  waiting,
+  avatars, board, waiting,
   nextPlayers,
   openingShufflePending,
   actions,
@@ -94,6 +96,8 @@ function PlayerOrder({
   queueHint,
   touchHint,
 }: {
+  avatars: Record<string,string>;
+  board: StackBoard;
   waiting: StackPlayer[];
   nextPlayers?: string[];
   openingShufflePending?: boolean;
@@ -116,8 +120,8 @@ function PlayerOrder({
           data-queue-player={dropProps ? player.id : undefined} data-insert-before={dropBefore === player.id || undefined}
           data-lifted-player={liftedPlayer === player.id || undefined}>
           {dragHandle?.(player)}
-          <span className={styles.position}>{index + 1}</span>
-          {playerStats ? <PlayerQueueDetails player={player} players={waiting} stats={playerStats[player.id]} /> : <strong>{player.name}</strong>}
+          <QueueFace player={player} src={avatars[player.id]} position={index+1}/>
+          {playerStats ? <PlayerQueueDetails board={board} player={player} players={waiting} stats={playerStats[player.id]} /> : <strong>{player.name}</strong>}
           {next.has(player.id) && <span className={styles.nextLabel}>Next<span className="sr-only"> match</span></span>}
           {actions?.(player)}
         </li>
@@ -148,7 +152,7 @@ function PlayerOrder({
   );
 }
 
-function PlayerQueueDetails({ player, players, stats }: { player: StackPlayer; players: StackPlayer[]; stats?: StackPlayerStats }) {
+function PlayerQueueDetails({ board, player, players, stats }: { board:StackBoard; player: StackPlayer; players: StackPlayer[]; stats?: StackPlayerStats }) {
   const last = stats?.last_match;
   const result = last && (last.points_for > last.points_against ? "Won" : last.points_for < last.points_against ? "Lost" : "Tied");
   const points = stats?.series_points ?? 0;
@@ -162,6 +166,7 @@ function PlayerQueueDetails({ player, players, stats }: { player: StackPlayer; p
         </span>
       </div>
       <BuddyTag player={player} players={players} />
+      <Wait board={board} id={player.id}/>
       <p className={styles.lastMatch}>
         {last ? <><span className="sr-only">Last match </span><span className={styles.matchResult} data-result={result}>{result} {last.points_for}–{last.points_against}</span>
           <span>vs {last.opponents.join(" & ")}</span></> : "No finished matches"}
@@ -376,6 +381,8 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
   const showToast = useToast();
   const state = useStackBoard(session, true);
   const { board, busy, run, score, clearError } = state;
+  const portraits = usePaddleStackAvatarState(session,board?.rankings);
+  const { avatars } = portraits;
   const [rankingsView, setRankingsView, rankingsClosing] = useAnimatedModal<"session" | "photo">();
   const [share, setShare, shareClosing] = useAnimatedModal<{ path: string; scorekeeper: boolean }>();
   const [checkoutPlayer, setCheckoutPlayer, checkoutClosing] = useAnimatedModal<StackPlayer>();
@@ -642,7 +649,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
         </div>
       </div>
       {canPair && <BuddyControl board={board} onOpen={() => { clearError(); setBuddyOpen(true); }} />}
-      {canPair && buddyOpen && <BuddyDialog board={board} busy={busy} unavailable={state.connectionLost}
+      {canPair && buddyOpen && <BuddyDialog avatars={avatars} board={board} busy={busy} unavailable={state.connectionLost}
         closing={buddyClosing} error={state.error} onClose={() => setBuddyOpen(null)}
         onChange={async (change, message) => {
           if (!await run("paddle_stack_buddy_lock", change)) return false;
@@ -697,7 +704,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
       </div>
       {!isClosed && (
         <div className={styles.queues} ref={queueRef} data-queue-press={queueEnabled || undefined}>
-          <PlayerOrder waiting={board.waiting} nextPlayers={nextFour} openingShufflePending={board.opening_shuffle_pending}
+          <PlayerOrder avatars={avatars} board={board} waiting={board.waiting} nextPlayers={nextFour} openingShufflePending={board.opening_shuffle_pending}
             playerStats={board.player_stats}
             actions={(player) => playerActions(player, true)}
             dropProps={queueDropProps("waiting")} dropBefore={drop?.to === "waiting" ? drop.before : null}
@@ -717,6 +724,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
                   {board.resting.map((player) => <li key={player.id} data-queue-player={player.id}
                     data-lifted-player={lifted?.id === player.id || undefined}>
                     {dragHandle(player, "resting")}
+                    <QueueFace player={player} src={avatars[player.id]}/>
                     <div className={styles.playerProfile}>
                       <strong>{player.name}</strong><BuddyTag player={player} players={board.resting} />
                     </div>
@@ -750,7 +758,7 @@ function StaffBoard({ session, canReorderQueue }: { session: string; canReorderQ
         </section>
       )}
       {rankingsView && (
-        <PaddleRankingsPanel board={board} session={session} initialView={rankingsView}
+        <PaddleRankingsPanel portraits={portraits} board={board} session={session} initialView={rankingsView}
           reconnecting={state.connectionLost} closing={rankingsClosing} onClose={() => setRankingsView(null)} />
       )}
       {checkoutPlayer && (
@@ -816,8 +824,8 @@ function LiveBoard({ session, scorer, scorerRequested, initialView }: {
 }) {
   const state = useStackBoard(session, false, scorer);
   const { board, busy, score } = state;
-  const [rankingsOpened, setRankingsOpened] = useState(initialView === "rankings");
-  const { avatars, loading: loadingAvatars } = usePaddleStackAvatarState(session, rankingsOpened ? board?.rankings : undefined);
+  const mine = usePersonalSession(board);
+  const { avatars, loading: loadingAvatars } = usePaddleStackAvatarState(session, board?.rankings);
   return (
     <div className={sessionStyles.layout}>
       <PlayerSessionHeader title="Open Play live board" session={board ?? undefined}
@@ -837,7 +845,7 @@ function LiveBoard({ session, scorer, scorerRequested, initialView }: {
             </p>
           )}
           <PlayerSessionViews<LiveView> id="live-board" label="Session views" initialView={initialView}
-            onViewChange={(view) => { if (view === "rankings") setRankingsOpened(true); }} views={[
+            views={[
             { id: "matches", label: "Matches", content: <div className={styles.courts}>
               {board.courts.map((court) => (
                 <CourtScore key={court.id} court={court} busy={busy || state.connectionLost}
@@ -848,15 +856,16 @@ function LiveBoard({ session, scorer, scorerRequested, initialView }: {
               <PaddleStackRankings rankings={board.rankings} playerAvatars={avatars} final={board.status === "closed"}
                 session={session} playerView action={<RankingsPhotoButton board={board} avatars={avatars}
                   loadingAvatars={loadingAvatars} reconnecting={state.connectionLost} />} /> },
-            { id: "queue", label: "Up next", content: <LiveQueue board={board} /> },
+            { id: "queue", label: "Up next", content: <LiveQueue board={board} avatars={avatars} current={mine?.player}/> },
           ]} />
+          {mine && <Recap data={mine}/>}
         </>
       )}
     </div>
   );
 }
 
-function LiveQueue({ board }: { board: StackBoard }) {
+function LiveQueue({ board, avatars, current }: { board: StackBoard; avatars:Record<string,string>; current?:string|null }) {
   const open = board.status === "check_in" || board.status === "playing";
   const next = new Set(board.opening_shuffle_pending ? []
     : (board.next_players ?? board.waiting.slice(0, 4).map(({ id }) => id)));
@@ -874,10 +883,12 @@ function LiveQueue({ board }: { board: StackBoard }) {
           {board.waiting.map((player, index) => {
             const upNext = next.size === 4 && next.has(player.id);
             return (
-              <li key={player.id} data-next={upNext || undefined}>
-                <span className={sessionStyles.position}>{index + 1}</span>
+              <li key={player.id} data-next={upNext || undefined} data-me={current===player.id || undefined}>
+                <QueueFace player={player} position={index+1} src={avatars[player.id]}/>
                 <div className={styles.playerProfile}>
-                  <strong>{player.name}</strong><BuddyTag player={player} players={board.waiting} />
+                  <strong>{player.name}{current===player.id && " · You"}</strong>
+                  <BuddyTag player={player} players={board.waiting} />
+                  <Wait board={board} id={player.id}/>
                 </div>
                 {upNext && <span className={sessionStyles.nextBadge}>Next match</span>}
               </li>

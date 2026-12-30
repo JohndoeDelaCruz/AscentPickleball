@@ -1,10 +1,12 @@
 import layout from "@/components/player-page.module.css";
+import Link from "next/link";
 import { DetailBanner } from "./banner";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getSession, getVenue } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import { BookingDetail } from "@/components/booking-detail";
+import { isPastSlot } from "@/lib/booking";
 import type { Booking } from "@/lib/types";
 export const metadata: Metadata = { title: "Booking details" };
 export default async function BookingPage({
@@ -30,6 +32,9 @@ export default async function BookingPage({
   return (
     <main id="main" className={`${layout.page} player-dashboard`}>
       <DetailBanner />
+      {b.user_id === user.id && b.booking_type === "court" && b.status === "confirmed" &&
+        !isPastSlot(b.booking_date, b.start_hour + b.duration - 1) &&
+        <Link href={`/club?view=coaching&booking=${b.id}`} className="text-link">Find coaching for this booking →</Link>}
       <BookingDetail customer booking={b} venue={venue} owner={b.user_id === user.id} />
     </main>
   );

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowUpRight, ChevronRight, ThumbsUp, Trophy } from "lucide-react";
 import layout from "@/components/player-page.module.css";
+import { ClubLink } from "@/components/club/club-link";
 import { PlayerMatchRecord } from "@/components/player-match-record";
 import { playerMatchRecordSchema, playerOpenPlayPath } from "@/lib/player";
 import { createClient } from "@/lib/supabase/server";
@@ -36,6 +37,7 @@ export default async function PlayerProfilePage() {
         email={user.email} profile={profile} available={available} coverAvailable={coverAvailable}
         membership={membership && membershipStatus(membership)} hasChampionships={titles.length > 0}>
         <aside className={styles.activity} aria-label="Player activity">
+          <ClubLink/>
           <PlayerMatchRecord home id="profile-match-record" period="All time"
             record={playerMatchRecordSchema.safeParse(record.data).data} emptyMessage="Play a scored match to start your record.">
             <Link className={styles.history} href={playerOpenPlayPath} prefetch={false}>

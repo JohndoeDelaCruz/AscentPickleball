@@ -108,6 +108,8 @@
 .queue li + li { border-top: 1px solid #e5e9dc; }
 .queue li[data-next] { background: #f2f9e7; }
 .queue li[data-next] .position { background: #194a37; color: #cefc70; }
+.queue li[data-me] { background:#d4fc88; box-shadow:inset 5px 0 #175740; }
+.queue li[data-me] .nextBadge { color:white; background:#174734; }
 .queue li strong { overflow-wrap: anywhere; }
 .position {
   display: grid;

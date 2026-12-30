@@ -3,6 +3,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { Elapsed } from "./court-moments";
+import { NextGame } from "./player-pass";
 import { DashboardWelcome } from "./dashboard-welcome";
 import type { CourtsideScene } from "./courtside";
 import { formatDate, formatHour } from "@/lib/booking";
@@ -126,13 +128,14 @@ type ScheduleProps = {
   initialTime: number;
   firstName: string;
   welcomeMessage: string;
+  appointment?: {date:string;hour:number};
   avatar: ReactNode;
   membership: ReactNode;
   shortcuts: ReactNode;
   children: ReactNode;
 };
 
-export function PlayerHomeSchedule({ initial, initialTime, firstName, welcomeMessage, avatar, membership, shortcuts, children }: ScheduleProps) {
+export function PlayerHomeSchedule({ initial, initialTime, firstName, welcomeMessage, appointment, avatar, membership, shortcuts, children }: ScheduleProps) {
   const { snapshot, unavailable } = useCurrentMatches(true, initial);
   const { matches = [], queue = [] } = snapshot ?? {};
   const playing = queue.find(entry => entry.status === "playing");
@@ -149,12 +152,13 @@ export function PlayerHomeSchedule({ initial, initialTime, firstName, welcomeMes
         Player board <ArrowRight size={13} aria-hidden="true" />
       </Link>}
       message={<span aria-live="polite" aria-atomic="true">
-        {update ? <>{update.title}<span>{update.detail}</span></> : welcomeMessage}
+        {update ? <>{update.title}<span>{update.detail}</span></> : appointment
+          ? <NextGame {...appointment} initialTime={initialTime} fallback={welcomeMessage}/> : welcomeMessage}
       </span>}>
       {shortcuts}
     </DashboardWelcome>
     {unavailable && <p className="notice" role="status">Live updates are paused. Reconnecting…</p>}
-    {children}
+    {!primary && children}
     {(featured || primary) && <section className={`${styles.currentMatches} ${styles.playerOpenPlay}`} aria-label="Open play">
       {queue.filter(entry => entry !== primary).map(entry => {
         const other = queueUpdate(entry, matches);
@@ -165,12 +169,12 @@ export function PlayerHomeSchedule({ initial, initialTime, firstName, welcomeMes
       {featured && (
         <article className={styles.playerLiveCourt}>
           <div className={styles.playerLiveCourtHeading}>
-            <h2>Live courts</h2>
+            <h2>{playing && update?.liveMatch ? "Your match" : "Live courts"}</h2>
             {!unavailable && <span className={styles.playerLiveBadge}>
               {courtCount === 1 ? "1 court live" : `${courtCount} courts live`}
             </span>}
           </div>
-          <h3>{featured.court_name}</h3>
+          <h3>{featured.court_name}<Elapsed start={featured.game.started_at}/></h3>
           <MatchTeams game={featured.game} />
           <div className={styles.playerLiveActions}>
             <Link href={playerBoardPath(featured.session_id)} className={styles.playerLivePrimary} prefetch={false}>
@@ -186,5 +190,6 @@ export function PlayerHomeSchedule({ initial, initialTime, firstName, welcomeMes
         </Link>
       )}
     </section>}
+    {primary && children}
   </>;
 }

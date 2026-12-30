@@ -106,6 +106,7 @@ export type PlayerRecognition = {
 };
 
 export type StackGame = {
+  started_at?: string;
   buddy_teams?: ("a" | "b")[];
   id: string;
   revision: number;
@@ -116,7 +117,7 @@ export type StackGame = {
   players: [string, string, string, string];
 };
 
-export type MatchScore = Pick<StackGame, "id" | "team_a" | "team_b" | "players">;
+export type MatchScore = Pick<StackGame, "started_at" | "id" | "team_a" | "team_b" | "players">;
 
 export type CurrentMatch = {
   session_id: string;

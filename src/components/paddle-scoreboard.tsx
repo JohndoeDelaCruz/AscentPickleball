@@ -1,3 +1,4 @@
+import { GameWin, Elapsed } from "./court-moments";
 import { Ace } from "@/components/ace";
 import type { ReactNode } from "react";
 import { LockKeyhole, Trophy } from "lucide-react";
@@ -31,6 +32,7 @@ export function PaddleScoreboard({ court, scoreAction, monitor = false }: {
   const Heading = monitor ? "h3" : "h2";
   return (
     <div className={styles.board} data-monitor={monitor || undefined}>
+      <GameWin game={game}/>
       <header className={styles.heading}>
         <Heading>
           <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" strokeWidth="1.5" fill="none" aria-hidden="true">
@@ -42,6 +44,7 @@ export function PaddleScoreboard({ court, scoreAction, monitor = false }: {
         {game && <Ace scene={live ? "rally" : "highFive"} size={84} />}
         <span className={styles.status} data-live={live || undefined}>
           {live ? "Live" : !court.active ? "Inactive" : "Court free"}
+          {game && <Elapsed start={game.started_at} end={game.finished_at}/>}
         </span>
       </header>
       {game ? (

@@ -26,6 +26,8 @@ import {
 } from "@/lib/booking";
 import type { Availability, PaymentOption, VenueSettings } from "@/lib/types";
 import { reserveCourt } from "@/app/actions";
+import { CourtAlternatives, useCourtFinder } from "./court-finder";
+import { courtOptions } from "@/lib/court-finder";
 import { BookingDatePicker } from "./booking-date-picker";
 import { OpenPlayBooking } from "@/components/open-play-booking";
 import { sessionCount, useOpenPlayAttendance } from "./use-open-play-attendance";
@@ -155,6 +157,12 @@ export function BookingCalendar({
   const [pending, startTransition] = useTransition();
   const layoutRef = useRef<HTMLDivElement>(null);
   const focusStep = useRef(reviewing);
+  // Coaching links specify a time, with the court chosen after checking live availability.
+  const requestedTime = useRef(
+    !initialOpenPlay && initialCourt === undefined && initialHour !== undefined && initialDate === validInitial
+      ? { date: validInitial, hour: initialHour, duration }
+      : null,
+  );
   const router = useRouter();
   if (mode !== previousMode) {
     setPreviousMode(mode);
@@ -195,6 +203,8 @@ export function BookingCalendar({
     times: court.times.filter(({ hour }) => isSlotAvailable(slots, court.id, hour, duration)),
   })).filter(({ times }) => times.length > 0);
   const noPrivateTimes = !loading && !loadError && availableCourts.length === 0;
+  const counts = useCourtFinder(ready && mode === "court" && !reviewActive, initialVenue, date, today,
+    !loading && !loadError ? availableCourts.reduce((sum,c)=>sum+c.times.length,0) : undefined, duration, now, revision);
   const noPrivateTimesMessage = !hasFutureCourtHours
     ? "Choose another date to see private court times."
     : courtStarts.every(court => !court.times.length)
@@ -299,6 +309,16 @@ export function BookingCalendar({
             },
           }
         : initialVenue;
+      const request = requestedTime.current;
+      requestedTime.current = null;
+      if (request && date === request.date && duration === request.duration) {
+        const option = courtOptions(checkedVenue, date, data || [], duration, new Date())
+          .find((item) => item.hour === request.hour && item.duration === duration);
+        if (option) {
+          setSelection((selected) => selected ?? { court: option.court, hour: option.hour });
+          return;
+        }
+      }
       setSelection((selected) =>
         selected &&
         !isPastSlot(date, selected.hour) &&
@@ -416,7 +436,7 @@ export function BookingCalendar({
         <div className={styles.calendarPanel}>
           {!reviewActive && (
             <div>
-              <BookingDatePicker today={today} date={date} onChange={changeDate} />
+              <BookingDatePicker counts={counts} today={today} date={date} onChange={changeDate} />
               {daySchedule.override && (
                 <p className={styles.scheduleNotice}>
                   <strong>{daySchedule.override.name}</strong> · Regular hours resume{" "}
@@ -531,9 +551,9 @@ export function BookingCalendar({
                   <h2 id="court-availability" data-booking-availability-heading tabIndex={-1}>Available times</h2>
                   <span>Philippine time</span>
                 </div>
-                {(hasFutureCourtHours || loadError) && (
+                {(courts.length > 0 || loadError) && (
                   <div className={styles.durationToolbar}>
-                    {hasFutureCourtHours && (
+                    {courts.length > 0 && (
                       <div className={styles.durations} role="group" aria-label="Duration">
                         {courtDurations.map((hours) => (
                           <button key={hours} type="button" aria-pressed={duration === hours}
@@ -583,11 +603,10 @@ export function BookingCalendar({
                   ))}
                 </div>
               )}
-              {courts.length > 0 && noPrivateTimes && openSessions.length === 0 && (
-                <div className={styles.sessionCard}>
-                  <h3>No private court times</h3>
-                  <p>{noPrivateTimesMessage}</p>
-                </div>
+              {courts.length > 0 && noPrivateTimes && (
+                <CourtAlternatives date={date} duration={duration} counts={counts} changeDate={changeDate}
+                  message={noPrivateTimesMessage} options={courtOptions(venue,date,slots,duration,now)}
+                  choose={option => { setDuration(option.duration); selectSlot(option.court,option.hour); }} />
               )}
               {openSessions.length > 0 && (
                 <div className={`${styles.sessionCard} ${styles.openAlternative}`}>
@@ -596,7 +615,6 @@ export function BookingCalendar({
                   </div>
                   <div className={styles.alternativeContent}>
                     <h3>Open play</h3>
-                    {noPrivateTimes && <p>{noPrivateTimesMessage}</p>}
                     {openSessions.map((session) => {
                       const ended = isPastSlot(date, session.end, now);
                       const count = sessionCount(attendance, date, session);

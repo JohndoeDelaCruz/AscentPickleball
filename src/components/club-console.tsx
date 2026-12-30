@@ -1,5 +1,6 @@
 "use client";
 import { Ace } from "@/components/ace";
+import { StaffPulse } from "./staff-pulse";
 import { OverviewWelcome } from "./overview-welcome";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
@@ -598,6 +599,9 @@ export function ClubConsole({
           <div hidden={isNavigating}>
           {tab === "overview" && (
             <div className={overview.content}>
+              {!isNavigating && <StaffPulse key={date} data={data} date={date} today={today} calendar={calendarHref}
+                pending={pending.length} stock={lowStock.length} onPayments={() => go("bookings", true)}
+                onInventory={() => go("inventory", false, true)}/>}
               <OverviewCharts data={data} date={date} />
               <OverviewSchedule data={data} date={date} today={today}
                 calendarHref={calendarHref} />

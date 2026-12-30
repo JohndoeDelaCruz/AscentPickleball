@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Check, ChevronRight, Link2, LockKeyhole, LockKeyholeOpen, Minus, Plus } from "lucide-react";
 import type { StackBoard, StackPlayer } from "@/lib/paddle-stack";
 import { Modal } from "./modal";
-import { usePaddleStackAvatars } from "./use-paddle-stack-avatars";
 import styles from "./paddle-buddies.module.css";
 
 type Mode = "off" | "limited" | "unlimited";
@@ -50,7 +49,8 @@ function Portrait({ player, avatars }: { player?: StackPlayer; avatars: Record<s
 type BuddyChange = { p_action: "configure"; p_limit: number | null; p_expected_limit: number | null }
   | { p_action: "lock" | "unlock"; p_first: string; p_second: string };
 
-export function BuddyDialog({ board, busy, unavailable, closing, error, onClose, onChange }: {
+export function BuddyDialog({ avatars, board, busy, unavailable, closing, error, onClose, onChange }: {
+  avatars:Record<string,string>;
   board: StackBoard;
   busy: boolean;
   unavailable: boolean;
@@ -59,7 +59,6 @@ export function BuddyDialog({ board, busy, unavailable, closing, error, onClose,
   onClose: () => void;
   onChange: (change: BuddyChange, message: string) => Promise<boolean>;
 }) {
-  const avatars = usePaddleStackAvatars(board.id, board.rankings);
   const pairs = board.buddy_pairs ?? [];
   const saved = board.buddy_limit ?? null;
   const [draft, setDraft] = useState<number | null | undefined>();

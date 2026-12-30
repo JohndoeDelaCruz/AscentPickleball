@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { LockKeyhole, Maximize, Monitor, Trophy } from "lucide-react";
 import { formatDate, formatHour } from "@/lib/booking";
 import type { StackBoard, StackRankings } from "@/lib/paddle-stack";
+import { QueueFace } from "./court-moments";
 import { PaddleScoreboard, PickleballMark } from "./paddle-scoreboard";
 import { usePaddleStackAvatars } from "./use-paddle-stack-avatars";
 import { useStackBoard } from "./use-paddle-stack-board";
@@ -22,9 +23,8 @@ const statuses: Record<StackBoard["status"], string> = {
 const rankPageSize = 8;
 const winRate = new Intl.NumberFormat("en-PH", { style: "percent" });
 
-function MonitorRankings({ session, rankings, final }: { session: string; rankings?: StackRankings; final: boolean }) {
+function MonitorRankings({ avatars, rankings, final }: { avatars:Record<string,string>; rankings?: StackRankings; final: boolean }) {
   const [page, setPage] = useState(0);
-  const avatars = usePaddleStackAvatars(session, rankings);
   const players = rankings?.players ?? [];
   const pages = Math.max(1, Math.ceil(players.length / rankPageSize));
   const showing = page % pages;
@@ -75,7 +75,7 @@ function MonitorRankings({ session, rankings, final }: { session: string; rankin
   );
 }
 
-function MonitorQueue({ board }: { board: StackBoard }) {
+function MonitorQueue({ board, avatars }: { board: StackBoard; avatars:Record<string,string> }) {
   const nextIds = board.next_players ?? board.waiting.slice(0, 4).map(({ id }) => id);
   const next = board.opening_shuffle_pending || nextIds.length < 4
     ? [] : board.waiting.filter((player) => nextIds.includes(player.id));
@@ -93,6 +93,7 @@ function MonitorQueue({ board }: { board: StackBoard }) {
           {next.length === 4 ? (
             <ol className={styles.nextGroup} aria-label="Next group">
               {next.map(({ id, name, buddy_id }) => <li key={id}>
+                  <QueueFace player={{name}} src={avatars[id]}/>
                   {buddy_id && <LockKeyhole size={15} aria-label={`Locked with ${board.waiting.find(p => p.id === buddy_id)?.name ?? "buddy"}`} />} {name}
                 </li>)}
             </ol>
@@ -103,6 +104,7 @@ function MonitorQueue({ board }: { board: StackBoard }) {
               <h3 id="monitor-waiting-list">Waiting list</h3>
               <ul role="list" aria-labelledby="monitor-waiting-list" tabIndex={0}>
                 {waiting.map(({ id, name, buddy_id }) => <li key={id}>
+                  <QueueFace player={{name}} src={avatars[id]}/>
                   {buddy_id && <LockKeyhole size={15} aria-label={`Locked with ${board.waiting.find(p => p.id === buddy_id)?.name ?? "buddy"}`} />} {name}
                 </li>)}
               </ul>
@@ -116,6 +118,7 @@ function MonitorQueue({ board }: { board: StackBoard }) {
 
 export function PaddleStackDisplay({ session }: { session: string }) {
   const { board, loading, connectionLost } = useStackBoard(session);
+  const avatars = usePaddleStackAvatars(session, board?.rankings);
   const screen = useRef<HTMLElement>(null);
   const [supportsPlacement, setSupportsPlacement] = useState(false);
   const [message, setMessage] = useState("");
@@ -179,12 +182,12 @@ export function PaddleStackDisplay({ session }: { session: string }) {
 
       {board ? (
         <div className={styles.boards}>
-          <MonitorQueue board={board} />
+          <MonitorQueue avatars={avatars} board={board} />
           <section className={`${styles.panel} ${styles.courts}`} aria-labelledby="monitor-courts">
             <div className={styles.panelHeading}><h2 id="monitor-courts">Courts</h2></div>
             {board.courts.map((court) => <PaddleScoreboard key={court.id} court={court} monitor />)}
           </section>
-          <MonitorRankings session={session} rankings={board.rankings} final={board.status === "closed"} />
+          <MonitorRankings avatars={avatars} rankings={board.rankings} final={board.status === "closed"} />
         </div>
       ) : (
         <p className={styles.feedback} role="status">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ClubLink } from "@/components/club/club-link";
 import { Ace } from "@/components/ace";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -37,6 +38,7 @@ export default async function OpenPlay({ searchParams }: { searchParams: Promise
   return (
     <main id="main" className={`${layout.page} ${styles.openPlay} player-dashboard`}>
       <OpenPlayBanner />
+      {!user.is_anonymous && <ClubLink/>}
       <nav className={`${bookings.views} ${styles.tabs}`} aria-label="Open Play views">
         <DashboardLink href={playerOpenPlayPath} aria-current={!leaderboard ? "page" : undefined} scroll={false}>
           <History size={17} aria-hidden="true" /> Session history

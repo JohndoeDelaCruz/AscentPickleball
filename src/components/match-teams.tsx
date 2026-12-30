@@ -1,3 +1,4 @@
+import css from "./court-moments.module.css";
 import type { ReactNode } from "react";
 import type { MatchScore } from "@/lib/paddle-stack";
 import styles from "./paddle-stack.module.css";
@@ -19,7 +20,7 @@ export function MatchScoreLines({ game, scoreAction }: {
               <h3>{team}</h3>
               <p>{game.players.slice(index * 2, index * 2 + 2).join(" & ")}</p>
             </div>
-            <strong aria-label={`${team} score ${score}`}>{score}</strong>
+            <strong className={css.point} key={score} aria-label={`${team} score ${score}`}>{score}</strong>
             {scoreAction?.(side)}
           </div>
         );
@@ -40,7 +41,7 @@ export function MatchTeams({ game, scoreAction }: {
         return (
           <div className={styles.team} key={side}>
             <span>{label}</span>
-            <strong className={styles.score} aria-label={`${label} score ${score}`}>{score}</strong>
+            <strong className={`${styles.score} ${css.point}`} key={score} aria-label={`${label} score ${score}`}>{score}</strong>
             <p>{game.players.slice(index * 2, index * 2 + 2).join(" & ")}</p>
             {scoreAction?.(side)}
           </div>

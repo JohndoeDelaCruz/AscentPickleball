@@ -15,7 +15,7 @@ export const isMembershipPath = (path: string) => path === "/membership" || path
 export const isPolicyPath = (path: string) => path === "/court-rules" || path === "/privacy" || path === "/terms";
 
 export function isPlayerPath(path: string) {
-  return [playerHomePath, playerBookingsPath, playerProfilePath, playerAccountPath, playerOpenPlayPath, "/book"].includes(path)
+  return [playerHomePath, playerBookingsPath, playerProfilePath, playerAccountPath, playerOpenPlayPath, "/club", "/book"].includes(path)
     || isMembershipPath(path) || isPolicyPath(path) || path.startsWith("/booking/") || isPlayerBoardPath(path);
 }
 

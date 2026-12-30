@@ -3,7 +3,7 @@
 import { DashboardLink } from "./dashboard-link";
 import { usePathname } from "next/navigation";
 import {
-  LayoutDashboard, ShoppingBasket, CalendarDays, Package, ReceiptText,
+  Trophy, LayoutDashboard, ShoppingBasket, CalendarDays, Package, ReceiptText,
   ChartNoAxesCombined, FileChartColumn, Settings2, ListOrdered, Wallet, ShieldCheck, IdCard, ShoppingBag,
   type LucideIcon,
 } from "lucide-react";
@@ -27,6 +27,7 @@ const groups: NavigationGroup[] = [
     { href: "/admin", label: "Court calendar", icon: CalendarDays },
     { tab: "bookings" },
     { href: paddleStackPath, label: "Paddle Stack", icon: ListOrdered },
+    { href: "/staff/club", label: "Ascent Club", icon: Trophy },
   ] },
   { label: "Sales & stock", items: [
     { tab: "pos" },

@@ -3,7 +3,8 @@ import { addDays, formatDate } from "@/lib/booking";
 import { DateSlider } from "./date-slider";
 import styles from "./booking-calendar.module.css";
 
-export function BookingDatePicker({ today, date, onChange }: {
+export function BookingDatePicker({ today, date, onChange, counts }: {
+  counts?: Record<string,number>;
   today: string;
   date: string;
   onChange: (date: string) => void;
@@ -18,7 +19,10 @@ export function BookingDatePicker({ today, date, onChange }: {
             min={today} max={addDays(today, 30)} onChange={(event) => onChange(event.target.value)} />
         </label>
       </div>
-      <DateSlider today={today} date={date} onChange={onChange} />
+      <DateSlider today={today} date={date} onChange={onChange} counts={counts} />
+      {counts && <div className={styles.key}>
+        <span data-load="many">Available</span><span data-load="few">1–3 starts</span><span data-load="none">No slots</span>
+      </div>}
     </div>
   );
 }

@@ -1,0 +1,9 @@
+.panel { background: #eef5e9; color:#163d31; border:1px solid #d2e3cb; padding:clamp(15px,3vw,24px); border-radius:20px; display:grid; gap:10px; }
+.panel h3 { font-size:1.15rem; letter-spacing:-.025em; margin:0; }
+.panel p,.panel small { display:block; color:#486253; font-size:.87rem; margin:0; }
+.panel button { text-align:left; display:flex; gap:10px; align-items:center; justify-content:space-between; border:1px solid #dce7da; padding:12px 14px; border-radius:13px; color:#173e30; background:white; font-size:.95rem; }
+.panel button span { flex:1; }
+.panel button:hover { border-color:#317352; }
+.panel .find { background:#134c3c; color:white; font-weight:700; }
+.panel .find svg { color:#d1ff79; }
+.panel .find:hover { background:#0b392e; }

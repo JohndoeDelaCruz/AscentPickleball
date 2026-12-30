@@ -13,10 +13,12 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { addDays, formatDate } from "@/lib/booking";
 
 export function DateSlider({
+  counts,
   today,
   date,
   onChange,
 }: {
+  counts?: Record<string,number>;
   today: string;
   date: string;
   onChange: (date: string) => void;
@@ -229,6 +231,8 @@ export function DateSlider({
               className={`date-button${value === date ? " active" : ""}`}
               key={value}
               data-date={value}
+              data-load={counts && (counts[value] > 3 ? "many" : counts[value] ? "few" : "none")}
+              aria-description={counts && (counts[value] ? counts[value] + " available starts" : "No slots")}
               onClick={() => chooseDate(value)}
               aria-label={formatDate(value, {
                 weekday: "long",

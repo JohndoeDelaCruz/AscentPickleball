@@ -151,6 +151,28 @@ Apply [migration 079](supabase/migrations/202612300079_paddle_stack_buddy_lock.s
 
 Select two waiting players and choose **Lock buddies**. The earlier player moves back to join the later player. The opening shuffle treats each pair as one entry. A call with buddies near the front uses the earliest four players who can play without splitting a pair. Sitting out and rejoining affect both players. Custom matches require both buddies on one team. Unlock between games to move or select one player independently. Checking out either player or closing the session clears the pairing. Scores and rankings remain individual.
 
+### Dashboard and court insights
+
+Apply [migration 080](supabase/migrations/202612300080_dashboard_insights.sql) after 079. No backfill or scheduled task is required. Deploy the matching app after the migration.
+
+- Player Home uses account-linked scored matches. The graph covers six Philippine calendar months. Partner and opponent records cover one session. **Book again** suggests the next occurrence of the last confirmed booking’s weekday, with availability and price checked again. Active members can open their QR card. Scanning takes signed-in staff to the reviewed membership for verification.
+- Private court availability markers cover today and the next 30 days. The selected day is checked separately. Alternative prices are court rates before membership discounts and equipment.
+- The staff overview uses net collections by payment time in Philippine time, with refunds subtracted when recorded. The comparison covers the selected month through the selected date and the equivalent period of the prior month. Managers and owners can set one daily target for the venue. Zero clears the target. Private utilization divides confirmed hours by scheduled private hours after blocks.
+- Paddle Stack shows approximate waits only for complete groups, using recent game durations when available and a 15-minute assumption otherwise. The opening shuffle, staff calls, breaks, and scoring can change the wait. Victory screens appear only for a game the viewer saw live.
+
+### Ascent Club
+
+Apply [migration 081](supabase/migrations/202612300081_ascent_club.sql) after 080, then deploy the matching app. It reads existing games, court payments and pickup sales. No background worker or backfill is required.
+
+Players can open **Ascent Club** from Home, Profile or Open Play. Staff use **Ascent Club** in the workspace sidebar.
+
+- **Player card and achievements** use account-linked Paddle Stack games with a recorded score. Ascent Rating starts at 1,000 and changes by 10 plus the score margin capped at 5, up on wins and down on losses. Ties are neutral. The rating is independent of DUPR. The six badges track wins, streaks, days played, games and team points.
+- **Wrapped** uses the selected Philippine calendar month or year. Players can save a 1080 × 1350 PNG of their card or recap. Supported browsers also record a silent 10-second vertical MP4 or WebM. The browser creates the files locally. The player’s photo or initials appear on the export and partner names stay private.
+- **Partners** is opt-in. Members share a nickname and skill level, filter by level and invite a player for a date within 30 days. Both players book separately. Hiding the listing withdraws active invitations. Blocking someone removes existing invitations and hides both listings from each other.
+- **Competitions** support 2–16 teams. A captain registers a team name or a manager adds it at the desk. Managers and owners close registration, publish the draw in registration order and confirm final scores. Scores are permanent. Single elimination advances winners automatically. Round robin and weekly leagues pair each team once. Standings use wins, point difference, points scored and registration order. Reserve the courts separately.
+- **Coaching** requires a manager or owner to publish a coach, time and fee. A player can reserve one lesson inside a confirmed private booking. The desk collects the coach fee separately. Cancelling the booking automatically releases the coach.
+- **Rewards** earn one point per ₱100 of combined eligible spend from fully paid confirmed bookings after play and paid account-linked pickup purchases, net of refunds. Managers and owners publish rewards and set their point costs. A claim reserves the points until cancelled or collected. Staff verify the player’s pickup code. A refund can reduce the available balance and prevent collection.
+
 ### Player Home and installation
 
 Apply `202612060053_player_profiles.sql` before deploying the player profile editor. Supabase stores each profile and its resized photo in an account-owned row, which is removed with the account. Existing customers can use Player Home without filling out a profile. Personal match history requires linking Paddle Stack results to player accounts.

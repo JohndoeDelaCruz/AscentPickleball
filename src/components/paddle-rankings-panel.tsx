@@ -10,7 +10,6 @@ import { useAnimatedModal } from "./use-animated-modal";
 import { Modal } from "./modal";
 import { WorkspaceTabs } from "./workspace-tabs";
 import { PaddleStackRankings, Podium, RankingsTable } from "./paddle-stack-rankings";
-import { usePaddleStackAvatarState } from "./use-paddle-stack-avatars";
 import { monthlyPoster } from "@/lib/paddle-session-poster";
 import { RankingsPhoto } from "./paddle-session-photo";
 import styles from "./paddle-stack.module.css";
@@ -137,12 +136,13 @@ function SessionStandings({ board, session, reconnecting, avatars }: {
   );
 }
 
-export function PaddleRankingsPanel({ board, session, initialView, reconnecting, closing, onClose }: {
+export function PaddleRankingsPanel({ portraits, board, session, initialView, reconnecting, closing, onClose }: {
+  portraits:{avatars:Record<string,string>;loading:boolean};
   board: StackBoard; session: string; initialView: "session" | "photo";
   reconnecting: boolean; closing: boolean; onClose: () => void;
 }) {
   const [view, setView] = useState<"session" | "monthly" | "photo">(initialView);
-  const { avatars, loading } = usePaddleStackAvatarState(session, view === "monthly" ? undefined : board.rankings);
+  const { avatars, loading } = portraits;
   return (
     <Modal icon={view === "photo" ? ImagePlus : Trophy} title={view === "photo" ? "Session photo" : "Rankings"} placement="right"
       className={styles.rankingsPanel} closing={closing} onClose={onClose}>

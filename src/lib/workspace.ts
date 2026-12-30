@@ -17,7 +17,7 @@ export type WorkspaceTab = (typeof workspaceTabs)[number]["id"];
 export type WorkspaceView = WorkspaceTab | "calendar" | "finance" | "expenses" | "settings" | "account" | "access" | "memberships";
 
 export function isWorkspacePath(path: string) {
-  return path === "/staff" || path === paddleStackPath || path === expensesPath || path === membershipReviewPath || path === pickupOrdersPath || path === "/admin" || path.startsWith("/admin/") || path === "/account";
+  return path === "/staff" || path === "/staff/club" || path === paddleStackPath || path === expensesPath || path === membershipReviewPath || path === pickupOrdersPath || path === "/admin" || path.startsWith("/admin/") || path === "/account";
 }
 
 export function workspaceTab(value: unknown): WorkspaceTab {

@@ -149,10 +149,11 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       ]);
       assert.deepEqual(current.waiting, [lastWaiting]);
       const matches = await currentMatches();
+      assert.ok(matches.every(({game})=>Number.isFinite(Date.parse(game.started_at ?? ""))));
       assert.deepEqual(matches, current.courts.map(({ name, game }) => ({
         session_id: session,
         court_name: name,
-        game: { id: game!.id, team_a: 0, team_b: 0, players: game!.players },
+        game: { id: game!.id, started_at: game!.started_at, team_a: 0, team_b: 0, players: game!.players },
       })));
       await assert.rejects(() => call(staff, "paddle_stack_shuffle", [session, [lastWaiting.id]]), /before the first game/i);
     });
