@@ -532,37 +532,6 @@
   width: 100%;
   margin: 9px 0;
 }
-.badges {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 22px 9px;
-  text-align: center;
-  margin-top: 20px;
-}
-.badges > div {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 4px;
-  font-size: 0.89rem;
-}
-.badges span {
-  display: grid;
-  place-items: center;
-  background: #eef2eb;
-  color: #607568;
-  width: 56px;
-  aspect-ratio: 1;
-  clip-path: polygon(50% 0, 96% 22%, 96% 77%, 50% 100%, 4% 77%, 4% 22%);
-  margin-bottom: 4px;
-}
-.badges [data-earned="true"] span {
-  background: linear-gradient(140deg, #dfff99, #a2e653);
-  color: #184634;
-}
-.badges [data-earned="true"]:nth-child(even) span {
-  background: linear-gradient(140deg, #ffebac, #f5bd58);
-}
 .poster {
   justify-items: center;
 }
@@ -577,7 +546,17 @@
   font-family: var(--font-admin), sans-serif;
 }
 .poster .buttons {
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(100%, 515px);
+}
+.poster .buttons button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.poster .buttons button {
+  padding-inline: 8px;
+  gap: 5px;
+  font-size: clamp(.82rem, 4.8cqi, .92rem);
 }
 .poster .primary {
   background: var(--acid);
@@ -633,9 +612,6 @@
   }
   .list {
     max-height: 212px;
-  }
-  .badges strong {
-    font-size: 0.8rem;
   }
 }
 @container club (max-width:450px) {

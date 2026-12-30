@@ -653,7 +653,7 @@ dialog.rankingsPanel:global(.modal)[data-placement="right"] {
   box-shadow: 0 1px 3px #102c2214, 0 0 0 1px #16392710;
   container: court / inline-size;
 }
-.courtActions { padding: 12px; gap: 6px; }
+.courtActions { padding: 12px; gap: 6px; align-items: stretch; }
 .courtActions .controls { display: contents; }
 .courtActions p { flex-basis: 100%; font-size: .92rem; }
 .courtActions .controls :global(.button) {
@@ -667,6 +667,13 @@ dialog.rankingsPanel:global(.modal)[data-placement="right"] {
 .courtActions .controls .finish:hover:enabled { background: #dff2d4; }
 @container court (max-width: 438px) {
   .courtActions .controls :global(.button) { flex-basis: 44%; }
+}
+@container court (max-width: 305px) {
+  .courtActions .controls :global(.button) {
+    gap: 4px;
+    padding-inline: 4px;
+    font-size: .78rem;
+  }
 }
 @container stack (max-width: 890px) {
   .summary dl div { flex-direction: column-reverse; gap: 4px; }
@@ -682,8 +689,15 @@ dialog.rankingsPanel:global(.modal)[data-placement="right"] {
   .summary dt { font-size: .75rem; text-align: center; }
   .summary dt svg { display: none; }
   .summary dd { font-size: 1.25rem; }
-  .tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(26%, 1fr)); gap: 6px; }
-  .tools :global(.button) { padding-inline: 3px; gap: 4px; font-size: .8rem; min-height: 44px; }
+  .tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(26%, 1fr)); gap: 6px; align-items: stretch; }
+  .tools > :global(.button.button-small) {
+    padding-inline: 4px;
+    gap: 5px;
+    font-size: .82rem;
+    min-height: 44px;
+    line-height: 1.25;
+  }
+  .tools > :global(.button) svg { flex: none; }
   .tools .moreSelect {
     display: block;
     width: 100%;
@@ -697,7 +711,7 @@ dialog.rankingsPanel:global(.modal)[data-placement="right"] {
 
 @container stack (max-width: 310px) {
   .summary { padding: 10px 5px; }
-  .tools > :global(.button) { font-size: .75rem; }
+  .tools > :global(.button.button-small) { font-size: .75rem; gap: 3px; padding-inline: 2px; }
   .tools > :global(.button) svg { width: 14px; }
 }
 

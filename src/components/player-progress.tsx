@@ -1,10 +1,12 @@
-import { Award, Flame, Medal, Trophy, UsersRound, Swords } from "lucide-react";
+import { UsersRound, Swords } from "lucide-react";
 import { formatDate } from "@/lib/booking";
 import { sessionTotals, type Insights } from "@/lib/play-insights";
+import { AchievementPreview } from "./club/achievement-preview";
+import type { RecordStats } from "@/lib/ascent-club";
 import css from "./player-progress.module.css";
 
-export function PlayerProgress({insights,today,record,titles}:{
-  insights?:Insights|null; today:string; record:{played:number;wins:number}; titles:number;
+export function PlayerProgress({insights,today,stats}:{
+  insights?:Insights|null; today:string; stats?: RecordStats;
 }) {
   const months = Array.from({length:6},(_,i)=>{
     const d=new Date(today.slice(0,7)+"-01T12:00:00Z");
@@ -14,12 +16,6 @@ export function PlayerProgress({insights,today,record,titles}:{
     return {month,played:row?.played??0,wins:row?.wins??0};
   });
   const max=Math.max(1,...months.map(m=>m.played));
-  const badges=[
-    {icon:Medal,label:"First rally",earned:record.played>0},
-    {icon:Award,label:"First win",earned:record.wins>0},
-    {icon:Flame,label:"10 wins",earned:record.wins>=10},
-    {icon:Trophy,label:"Champion",earned:titles>0},
-  ];
   return <section className={css.panel}>
     {!!insights && <>
       <header><h2>Monthly form</h2><small>Last 6 months</small></header>
@@ -32,13 +28,7 @@ export function PlayerProgress({insights,today,record,titles}:{
       </div>
       <p className={css.legend}>Wins <span>/</span> Games played</p>
     </>}
-    <header><h2>Achievements</h2><small>{badges.filter(b=>b.earned).length} of {badges.length}</small></header>
-    <ul className={css.badges}>
-      {badges.map(({icon:Icon,label,earned})=><li key={label} data-earned={earned}>
-        <span><Icon size={22} aria-hidden="true"/></span>{label}
-        <span className="sr-only">{earned?"Earned":"Locked"}</span>
-      </li>)}
-    </ul>
+    <AchievementPreview stats={stats}/>
   </section>;
 }
 

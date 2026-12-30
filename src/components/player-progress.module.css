@@ -10,14 +10,13 @@
 .legend { display:flex; align-items:center; justify-content:center; gap:6px; margin:0 0 18px; padding:0 0 16px; color:#355a49; font-size:.8rem; border-bottom:1px solid #e6ece3; }
 .legend::before,.legend span::after { display:inline-block; content:""; width:9px; height:9px; border-radius:3px; background:#175b45; }
 .legend span::after { margin-left:6px; background:#bfe599; }
-.badges { list-style:none; display:grid; grid-template-columns:repeat(4,1fr); gap:5px; padding:0; margin:16px 0 0; font-size:.76rem; font-weight:650; text-align:center; }
-.badges li { color:#627168; }
-.badges li>span:first-child { display:grid; place-items:center; width:46px; aspect-ratio:1; margin:0 auto 7px; background:#edf1ed; clip-path:polygon(50% 0,95% 22%,95% 75%,50% 100%,5% 75%,5% 22%); }
-.badges [data-earned=true] { color:#153d31; }
-.badges [data-earned=true]>span:first-child { background:linear-gradient(140deg,#efff95,#b6ed64); }
-.badges [data-earned=true]:last-child>span:first-child { background:#ffe198; }
-.passButton,.tools a { display:inline-flex; align-items:center; justify-content:center; gap:7px; font-weight:700; font-size:.88rem; color:#15563f; padding:9px 13px; min-height:42px; background:#fff; border:1px solid #d8e3d4; border-radius:12px; text-decoration:none; }
-.tools>* { flex:1; }
+.passButton,.tools a { display:inline-flex; align-items:center; justify-content:center; gap:7px; font-weight:700; font-size:.88rem; color:#15563f; padding:9px 13px; min-height:44px; background:#fff; border:1px solid #d8e3d4; border-radius:12px; text-decoration:none; }
+.tools { align-items:stretch; }
+.tools>* { flex:1; text-align:center; }
+@media (max-width:360px) {
+  .tools { gap:6px; }
+  .tools :is(a,.passButton) { padding-inline:6px; gap:5px; font-size:.82rem; }
+}
 .tools a:hover,.passButton:hover { background:#ecf7e7; }
 .pass { padding:24px 14px; background:repeating-radial-gradient(circle at 120% -20%,transparent 0 19px,#cfff731c 20px 21px),#123f32; color:white; border-radius:20px; text-align:center; display:grid; justify-items:center; gap:6px; overflow-wrap:anywhere; }
 .pass h2,.pass p { color:white; margin:0; }

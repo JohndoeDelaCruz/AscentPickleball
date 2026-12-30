@@ -1,4 +1,5 @@
-import { achievements, type RecordStats } from "@/lib/ascent-club";
+import type { RecordStats } from "@/lib/ascent-club";
+import { achievements, highlights } from "@/lib/achievements";
 
 export type Art = {
   stats: RecordStats;
@@ -177,14 +178,11 @@ export function draw(canvas: HTMLCanvasElement, art: Art, story = false, time = 
     text(String(v), 220 + i * 320, 920, 88, pale, 280, 780, "center");
     text(String(k), 220 + i * 320, 985, 40, mint, 285, 550, "center");
   });
-  const badges = achievements(s).filter((a) => a.count >= a.goal);
+  const badges = period ? [] : highlights(achievements(s));
   const label = period
     ? s.visits + (s.visits === 1 ? " day" : " days") + " played   /   " + s.points + " team points"
     : badges.length
-      ? badges
-          .slice(-3)
-          .map((a) => a.label)
-          .join("   /   ")
+      ? badges.map((a) => a.label).join("   /   ")
       : s.played
         ? "Chasing the first win"
         : "Ready for the first rally";

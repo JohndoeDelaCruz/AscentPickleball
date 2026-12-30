@@ -191,7 +191,7 @@
   .page .card h2 { gap: 6px; font-size: .79rem; min-height: 34px; }
   .card h2 > span { height: 26px; width: 26px; border-radius: 8px; }
   .card h2 svg { width: 15px; }
-  .foot { flex-wrap: wrap; }
+  .foot { flex: 1; flex-direction: column; align-items: flex-start; }
   .foot > span { font-size: .71rem; }
   .amount { font-size: clamp(1rem, 15cqi, 1.42rem); }
   .spark { width: 54px; }

@@ -1,19 +1,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import {
-  Award,
-  CalendarCheck,
-  Download,
-  Film,
-  Flame,
-  Medal,
-  Play,
-  Share2,
-  Sparkles,
-  Star,
-  Trophy,
-} from "lucide-react";
-import { achievements, type ClubProps, type RecordStats } from "@/lib/ascent-club";
+import { Download, Film, Play, Share2, Sparkles } from "lucide-react";
+import { AchievementPreview } from "./achievement-preview";
+import { type ClubProps, type RecordStats } from "@/lib/ascent-club";
 import { formatDate } from "@/lib/booking";
 import { draw, slides, type Art } from "./art";
 import s from "./club.module.css";
@@ -106,8 +95,12 @@ function Poster({
       draw(canvas, art, true);
       if (mode === "save") {
         // Generic MP4 can select VP9. Prefer H.264 for phone galleries and social sharing.
-        const type = ["video/mp4;codecs=avc1.42E028", "video/mp4", "video/webm;codecs=vp8", "video/webm"]
-          .find((t) => MediaRecorder.isTypeSupported(t));
+        const type = [
+          "video/mp4;codecs=avc1.42E028",
+          "video/mp4",
+          "video/webm;codecs=vp8",
+          "video/webm",
+        ].find((t) => MediaRecorder.isTypeSupported(t));
         if (!type) throw Error();
         stream = canvas.captureStream(24);
         recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 4500000 });
@@ -256,7 +249,6 @@ function Rating({ stats }: { stats: RecordStats }) {
     10 + (480 * i) / Math.max(1, values.length - 1),
     105 - ((v - min) * 90) / Math.max(1, max - min),
   ]);
-  const badgeIcons = [Medal, Flame, CalendarCheck, Star, Trophy, Award];
   return (
     <>
       <section className={s.box}>
@@ -320,29 +312,7 @@ function Rating({ stats }: { stats: RecordStats }) {
         </details>
       </section>
       <section className={s.box}>
-        <h2>Achievements</h2>
-        <div className={s.badges}>
-          {achievements(stats).map(({ label, count, goal }, i) => {
-            const Icon = badgeIcons[i];
-            return (
-              <div key={label} data-earned={count >= goal}>
-                <span>
-                  <Icon size={25} />
-                </span>
-                <strong>{label}</strong>
-                <small>
-                  {count >= goal
-                    ? "Earned"
-                    : count +
-                      " / " +
-                      goal +
-                      " " +
-                      ["wins", "straight wins", "play days", "games", "wins", "team points"][i]}
-                </small>
-              </div>
-            );
-          })}
-        </div>
+        <AchievementPreview stats={stats} />
       </section>
       <Link className={s.entry} href="/club?view=wrapped">
         <Sparkles />

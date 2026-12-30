@@ -9,6 +9,7 @@ import { titles, type Actions, type ClubProps, type Responses, type View } from 
 import { Modal } from "../modal";
 import { Events } from "./events";
 import { Partners, Coaching, RewardDesk } from "./services";
+import { AchievementCollection } from "./achievement-collection";
 import { PlayerStudio } from "./studio";
 import css from "./club.module.css";
 
@@ -59,12 +60,23 @@ export function Club(props: ClubProps) {
           );
         })}
       </nav>
-      <Section key={view} {...props} view={view} booking={params.get("booking")} />
+      <Section
+        key={view}
+        collection={!props.staff && params.get("view") === "achievements"}
+        {...props}
+        view={view}
+        booking={params.get("booking")}
+      />
     </div>
   );
 }
 
-function Section({ view, booking, ...props }: ClubProps & { view: View; booking: string | null }) {
+function Section({
+  view,
+  booking,
+  collection,
+  ...props
+}: ClubProps & { view: View; booking: string | null; collection: boolean }) {
   const [period, setPeriod] = useState(props.today.slice(0, 7));
   const [data, setData] = useState<Responses[View]>();
   const [busy, setBusy] = useState(false);
@@ -76,10 +88,11 @@ function Section({ view, booking, ...props }: ClubProps & { view: View; booking:
   const feedback = useRef<HTMLDivElement>(null);
   const read = useCallback(async () => {
     const request = ++generation.current;
-    const { data: result, error } = await createClient().rpc("club_screen", {
-      p_view: view,
-      p_period: view === "wrapped" ? period : null,
-    });
+    const db = createClient();
+    const [{ data: result, error }, recognition] = await Promise.all([
+      db.rpc("club_screen", { p_view: view, p_period: view === "wrapped" ? period : null }),
+      view === "player" ? db.rpc("paddle_stack_my_recognition", { p_include_titles: true }) : null,
+    ]);
     if (request !== generation.current) return;
     if (error || !result) {
       setError(
@@ -88,7 +101,15 @@ function Section({ view, booking, ...props }: ClubProps & { view: View; booking:
           : "Couldn’t load this section. Try refreshing.",
       );
     } else {
-      setData(result);
+      setData(
+        view === "player"
+          ? {
+              ...result,
+              sessionTitles: recognition?.data?.titles?.length,
+              kudos: recognition?.data?.total_kudos,
+            }
+          : result,
+      );
       setError("");
     }
   }, [period, view]);
@@ -158,7 +179,7 @@ function Section({ view, booking, ...props }: ClubProps & { view: View; booking:
           </p>
         ) : null}
       </div>
-      {!data && !error && <p role="status">Loading {titles[view]}…</p>}
+      {!data && !error && <p role="status">Loading {collection ? "achievements" : titles[view]}…</p>}
       {data && (
         <>
           {view === "events" && <Events {...actions} data={data as Responses["events"]} />}
@@ -167,7 +188,8 @@ function Section({ view, booking, ...props }: ClubProps & { view: View; booking:
           )}
           {view === "rewards" && <RewardDesk {...actions} data={data as Responses["rewards"]} />}
           {view === "partners" && <Partners {...actions} data={data as Responses["partners"]} />}
-          {(view === "player" || view === "wrapped") && (
+          {collection && <AchievementCollection stats={data as Responses["player"]} />}
+          {!collection && (view === "player" || view === "wrapped") && (
             <PlayerStudio
               {...props}
               stats={data as Responses["player"]}
@@ -189,7 +211,7 @@ function Section({ view, booking, ...props }: ClubProps & { view: View; booking:
               void read();
             }}
           >
-            <RefreshCw size={15} /> Refresh {titles[view].toLowerCase()}
+            <RefreshCw size={15} /> Refresh {collection ? "achievements" : titles[view].toLowerCase()}
           </button>
         </>
       )}

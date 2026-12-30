@@ -39,6 +39,8 @@ export type RecordStats = {
   history: number[];
   partner: string | null;
   together: number | null;
+  sessionTitles?: number;
+  kudos?: number;
 };
 export type Team = { id: string; name: string; mine: boolean };
 export type Game = {
@@ -130,15 +132,4 @@ export function standings(e: Competition) {
       b.diff - a.diff ||
       b.points - a.points,
   );
-}
-
-export function achievements(s: RecordStats) {
-  return [
-    { label: "First win", count: s.wins, goal: 1 },
-    { label: "Hot streak", count: s.streak, goal: 3 },
-    { label: "Regular", count: s.visits, goal: 5 },
-    { label: "25 games", count: s.played, goal: 25 },
-    { label: "10 wins", count: s.wins, goal: 10 },
-    { label: "Centurion", count: s.points, goal: 100 },
-  ];
 }

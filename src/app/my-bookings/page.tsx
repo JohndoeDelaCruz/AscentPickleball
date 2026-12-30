@@ -8,6 +8,7 @@ import { ClubLink } from "@/components/club/club-link";
 import { MemberPass } from "@/components/player-pass";
 import { PlayerProgress, Recap } from "@/components/player-progress";
 import progress from "@/components/player-progress.module.css";
+import type { RecordStats } from "@/lib/ascent-club";
 import type { Insights } from "@/lib/play-insights";
 import { CurrentMatches, PlayerHomeSchedule } from "@/components/current-matches";
 import { DashboardRetry } from "@/components/dashboard-retry";
@@ -242,16 +243,20 @@ export default async function MyBookings() {
 async function MatchRecord() {
   const db = await createClient();
   const [result, recognition, personal] = await Promise.all([
-    db.rpc("paddle_stack_my_match_record"), getPlayerRecognition(false), db.rpc("my_play_insights")
+    db.rpc("club_screen", { p_view: "player", p_period: null }), getPlayerRecognition(true), db.rpc("my_play_insights")
   ]);
   const insights=personal.data as Insights|null;
-  const record = playerMatchRecordSchema.safeParse(result.data).data;
+  const source = result.error ? await db.rpc("paddle_stack_my_match_record") : result;
+  const record = playerMatchRecordSchema.safeParse(source.data).data;
+  const stats: RecordStats | undefined = result.data ? {
+    ...result.data, sessionTitles: recognition?.titles.length, kudos: recognition?.total_kudos,
+  } : undefined;
   return <><PlayerMatchRecord home id="customer-match-record" period="All time" record={record} emptyMessage="Play a scored match to start your record.">
     {recognition?.latest_session && <Link href={playerFinalResultsPath(recognition.latest_session.session_id)} className={styles.textLink} prefetch={false}>
       <CalendarDays size={17} aria-hidden="true" /> Your last session
     </Link>}
   </PlayerMatchRecord>
-    {record && <PlayerProgress insights={insights} today={localDate()} record={record} titles={recognition?.titles.length ?? 0}/>}
+    {record && <PlayerProgress insights={insights} today={localDate()} stats={stats}/>}
     {insights && <Recap data={insights}/>}
   </>;
 }
