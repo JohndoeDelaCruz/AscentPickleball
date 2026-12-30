@@ -1,3 +1,4 @@
+import { bookingTime } from "@/lib/booking-time";
 import { CardParticles } from "../card-particles";
 import { useState } from "react";
 import Link from "next/link";
@@ -247,9 +248,9 @@ export function Coaching({
                   <label key={field}>
                     {index ? "End" : "Start"}
                     <select name={field} defaultValue={9 + index}>
-                      {Array.from({ length: 24 }, (_, i) => (
-                        <option key={i} value={i + index}>
-                          {formatHour(i + index)}
+                      {Array.from({ length: 48 }, (_, i) => (
+                        <option key={i} value={(i + index) / 2}>
+                          {formatHour((i + index) / 2)}
                         </option>
                       ))}
                     </select>
@@ -324,7 +325,7 @@ export function Coaching({
         {lessons.map((l) => {
           const available = data.bookings.filter((b) => fits(l, b) && (!mine || b.id === mine.id));
           const past =
-            Date.parse(l.day + "T" + String(l.start_hour).padStart(2, "0") + ":00:00+08:00") <= Date.now();
+            bookingTime(l.day, l.start_hour) <= Date.now();
           return (
             <article className={s.line} key={l.id}>
               <div className={s.row}>

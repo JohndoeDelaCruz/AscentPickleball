@@ -9,6 +9,10 @@ function readInteger(value: string | undefined) {
   return typeof value === "string" && /^\d+$/.test(value) ? Number(value) : undefined;
 }
 
+function readTime(value: string | undefined) {
+  return typeof value === "string" && /^\d+(?:\.5)?$/.test(value) ? Number(value) : undefined;
+}
+
 export default async function BookPage({
   searchParams,
 }: {
@@ -39,10 +43,10 @@ export default async function BookPage({
         syncPlayerMode={Boolean(user) && !staff}
         userName={user?.user_metadata?.full_name || ""}
         initialDate={params.date}
-        initialSession={readInteger(params.session)}
+        initialSession={readTime(params.session)}
         initialCourt={readInteger(params.court)}
-        initialHour={readInteger(params.start)}
-        initialDuration={readInteger(params.duration)}
+        initialHour={readTime(params.start)}
+        initialDuration={readTime(params.duration)}
         initialPlayers={readInteger(params.players)}
         initialEquipment={readInteger(params.equipment)}
         initialPayment={params.payment === "reservation_fee" ? "reservation_fee" : "full"}

@@ -1,3 +1,4 @@
+import { halfHours } from "./booking-time";
 import { z } from "zod";
 import { courtName, type Court } from "./courts";
 import type { VenueSettings } from "./types";
@@ -49,8 +50,8 @@ const blockSchema = z
       .array(z.number().int().min(1).max(7))
       .min(1, "Choose at least one day.")
       .max(7),
-    start: z.number().int().min(0).max(23),
-    end: z.number().int().min(1).max(24),
+    start: z.number().multipleOf(0.5).min(0).max(23.5),
+    end: z.number().multipleOf(0.5).min(0.5).max(24),
     kind: z.enum(["court", "open_play"]),
     rate: z
       .number()
@@ -168,7 +169,7 @@ export function legacySchedule(venue: VenueSettings): ScheduleConfig {
     return { weekly, overrides: [] };
   for (let day = 1; day <= 7; day++) {
     const openPlay = venue.open_play_enabled && day >= 6;
-    for (let hour = venue.opening_hour; hour < venue.closing_hour; hour++) {
+    for (let hour = venue.opening_hour; hour < venue.closing_hour; hour += 0.5) {
       if (
         openPlay &&
         hour >= venue.weekend_court_end_hour &&
@@ -186,13 +187,13 @@ export function legacySchedule(venue: VenueSettings): ScheduleConfig {
         previous.end === hour &&
         previous.rate === rate
       )
-        previous.end++;
+        previous.end += 0.5;
       else
         weekly.push({
-          id: `legacy-${day}-${hour}`,
+          id: `legacy-${day}-${String(hour).replace('.', '_')}`,
           days: [day],
           start: hour,
-          end: hour + 1,
+          end: hour + 0.5,
           kind: "court",
           rate,
           capacity: venue.private_court_capacity,
@@ -254,30 +255,37 @@ export function scheduleHours(blocks: ScheduleBlock[]) {
   if (!blocks.length) return [];
   const start = Math.min(...blocks.map((b) => b.start));
   const end = Math.max(...blocks.map((b) => b.end));
-  return Array.from({ length: end - start }, (_, i) => start + i);
+  return halfHours(start, end);
 }
 export function scheduleCourtParts(
   blocks: ScheduleBlock[],
   start: number,
   duration: number,
 ) {
-  return blocks
-    .filter((b) => b.kind === "court")
-    .flatMap((b) => {
-      const from = Math.max(start, b.start),
-        to = Math.min(start + duration, b.end);
-      return to > from
-        ? [
-            {
-              start: from,
-              end: to,
-              rate: b.rate,
-              hours: to - from,
-              amount: Math.round(b.rate * (to - from) * 100) / 100,
-            },
-          ]
-        : [];
-    });
+  return rateParts(blocks.filter((block) => block.kind === "court"), start, duration);
+}
+
+export function rateParts(
+  periods: Pick<ScheduleBlock, "start" | "end" | "rate">[],
+  start: number,
+  duration: number,
+) {
+  // Round the running total to match the database even across two half-cent charges.
+  let cents = 0;
+  return periods.flatMap((period) => {
+    const from = Math.max(start, period.start);
+    const to = Math.min(start + duration, period.end);
+    if (to <= from) return [];
+    const previous = Math.round(cents);
+    cents += Math.round(period.rate * 100) * (to - from);
+    return [{
+      start: from,
+      end: to,
+      rate: period.rate,
+      hours: to - from,
+      amount: (Math.round(cents) - previous) / 100,
+    }];
+  });
 }
 export function daysLabel(days: number[]) {
   return [...days]

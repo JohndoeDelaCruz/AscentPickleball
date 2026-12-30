@@ -572,15 +572,17 @@ header.banner {
   .reviewPanel :global(.payment-option) { display: grid; grid-template-columns: auto minmax(0, 1fr); }
   .reviewPanel :global(.payment-option > b) { grid-column: 2; max-width: none; }
 }
-@container (max-width: 400px) {
-  .durationToolbar:has(.durations) {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 5px;
-  }
-  .durations { display: contents; }
-  .durations button { background: var(--booking-tint); min-height: 44px; }
-  .durationToolbar > button { justify-self: center; }
+.durationToolbar:has(.durations) {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  width: min(100%, 560px);
+}
+.durations { display: contents; }
+.durations button { background: var(--booking-tint); min-height: 44px; padding-inline: 5px; white-space: nowrap; }
+.durationToolbar > button { justify-self: center; }
+@container (max-width: 490px) {
+  .durationToolbar:has(.durations) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 .key { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; font-size:.78rem; color:#455c51; margin-top:10px; }

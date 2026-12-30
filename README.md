@@ -71,7 +71,7 @@ Apply **`supabase/migrations/202610260010_schedule_editor.sql`** after migration
 
 For independent court schedules, apply [migration 078](supabase/migrations/202612300078_per_court_schedules.sql) after 077 and deploy the updated app. Existing time blocks keep **All active courts**. The migration does not change the venue’s hours, prices, or reservations.
 
-In **Venue settings → Court hours & prices**, edit the regular weekly schedule or a temporary override. Each block has weekdays, whole-hour start and end times, courts, a booking type, a rate, and a player limit. Gaps are closed. Select **Save schedule** to apply the complete schedule.
+In **Venue settings → Court hours & prices**, edit the regular weekly schedule or a temporary override. Each block has weekdays, start and end times in 30-minute increments, courts, a booking type, a rate, and a player limit. Gaps are closed. Select **Save schedule** to apply the complete schedule.
 
 For example, to keep Court 1 private while Court 2 switches to open play, set these blocks on the same days.
 
@@ -88,6 +88,12 @@ Shorten or reassign any existing all-court block that overlaps the new hours. To
 Temporary overrides replace the weekly schedule within their date range and automatically give way to regular hours afterward. Their date ranges cannot overlap. Existing reservations keep their saved prices, equipment inclusions, and payment terms. The database rejects schedule changes that remove reserved private time, change a reserved open-play session's boundaries, or reduce a session below its reserved player count. Resolve those reservations with customers before changing the affected hours. Concurrent staff edits require reloading the newer saved schedule.
 
 Customer calendars, staff walk-ins, session availability, prices, and homepage schedules use the same effective date-based schedule. Active reservations and unpaid holds consume places in their selected session only. Prices and capacity are validated in Postgres, including requests from older clients. Regular weekly and temporary schedule edits require staff access. Tests use an isolated database and do not write live bookings.
+
+### Half-hour scheduling
+
+Apply [migration 082](supabase/migrations/202612300082_half_hour_scheduling.sql) after 081 and before deploying the updated app. Run it during a quiet period because changing the time columns and rebuilding the overlap constraints locks the affected tables. Existing whole-hour values keep their meaning. A value of `22.5` represents 10:30 PM and `24` is midnight at the end of the day.
+
+Private bookings start on the hour or half hour and last 1 to 7 hours in 30-minute steps. Each rate applies only to the time spent in that block. Open play retains the per-player session price. Adjacent blocks can meet at the same time on the same court. Overnight bookings are not supported.
 
 ## Booking request limits
 
@@ -234,7 +240,7 @@ Apply `202611150035_private_booking_member_discounts.sql` after 034 and deploy t
 
 - A database exclusion constraint prevents overlapping court reservations even when requests arrive together. Adjacent bookings and bookings on the other court remain valid.
 - Open-play passes cover one selected session, with 1–20 players per reservation. Each session has its own optional player limit; leaving it blank allows unlimited players. A database lock protects capacity and prevents private bookings or maintenance blocks from conflicting with active passes.
-- Rates, time blocks, session capacity, and private-court player limits are saved together with **Save schedule**. The equipment price, rental ball count, default private capacity, and unpaid hold duration retain individual **Apply** buttons. These defaults are separate from the limits saved in existing schedule rows. Native clock pickers accept whole hours, including midnight at the end of a day.
+- Rates, time blocks, session capacity, and private-court player limits are saved together with **Save schedule**. The equipment price, rental ball count, default private capacity, and unpaid hold duration retain individual **Apply** buttons. These defaults are separate from the limits saved in existing schedule rows. Native clock pickers accept whole and half hours, including midnight at the end of a day.
 - Membership plans default to ₱500 per year and ₱300 for six months. The quoted fee and GCash destination are saved before payment. Staff verify payments. Eligible online private bookings show the member discount in the booking summary, and staff arrange other perks.
 - Rental ball counts are saved per booking. Existing rental reservations retain the previously advertised 2 balls; new reservations use the configured ball count. Capacity and equipment inclusions appear on the homepage, court rules, and booking flow. Full court rules are linked from the booking agreements and footer.
 - Passes use the same GCash reference, hold, confirmation, cancellation, and account pages as court bookings. Staff can record paid walk-in passes in the calendar. Prices and session times are saved on each reservation, preserving past totals when settings change.

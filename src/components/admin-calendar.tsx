@@ -1,5 +1,7 @@
 "use client";
 
+import { halfHours } from "@/lib/booking-time";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, CalendarDays, Plus } from "lucide-react";
@@ -44,14 +46,14 @@ export function AdminCalendar({ bookings, date, venue, manager, register, operat
   const hours = [...new Set([
     ...scheduleHours(schedule.blocks),
     ...activeBookings.flatMap(({ start_hour, duration }) =>
-      Array.from({ length: duration }, (_, offset) => start_hour + offset)),
+      halfHours(start_hour, start_hour + duration)),
   ])].sort((a, b) => a - b);
   const rows = hours.flatMap<CalendarRow>((hour) => {
     const session = sessions.find(({ start, end }) => start <= hour && hour < end);
     if (!session || session.court_ids) return [{ hour }];
     const entries: CalendarRow[] = hour === session.start ? [{ hour, session }] : [];
     // A court block can close an open-play session. Keep affected court slots visible.
-    if (privateBookings.some((booking) => overlaps(booking, hour, hour + 1))) entries.push({ hour });
+    if (privateBookings.some((booking) => overlaps(booking, hour, hour + 0.5))) entries.push({ hour });
     return entries;
   });
   const pagination = useTablePage(rows.length, date);
@@ -123,7 +125,7 @@ export function AdminCalendar({ bookings, date, venue, manager, register, operat
                 if (active && current?.court_ids && usesCourt(current, id)
                   && !privateBookings.some(b => b.court_id === id && overlaps(b, current.start, current.end))) {
                   if (index > 0 && hour > current.start) return null;
-                  return <td key={id} className={styles.sessionCell} rowSpan={Math.min(current.end - hour, pageRows.length - index)}>
+                  return <td key={id} className={styles.sessionCell} rowSpan={Math.min((current.end - hour) * 2, pageRows.length - index)}>
                     {openPlaySlot(current)}
                   </td>;
                 }
@@ -131,9 +133,17 @@ export function AdminCalendar({ bookings, date, venue, manager, register, operat
                   && hour >= block.start && hour < block.end);
                 const emptyLabel = current && usesCourt(current, id) ? "Unavailable" : available
                   ? isPastSlot(date, hour) ? "Past time" : "Available"
-                  : courtScheduleLabel(venue, date, hour, 1, id) ?? "Closed";
-                const booking = privateBookings.find((b) => b.court_id === id && overlaps(b, hour, hour + 1));
-                return <td key={id}>
+                  : courtScheduleLabel(venue, date, hour, 0.5, id) ?? "Closed";
+                const booking = privateBookings.find((b) => b.court_id === id && overlaps(b, hour, hour + 0.5));
+                // A reservation may continue across a page break or a full-width open-play row.
+                const previous = pageRows[index - 1];
+                if (booking && previous && !previous.session && previous.hour >= booking.start_hour) return null;
+                let span = 1;
+                if (booking) {
+                  const end = booking.start_hour + booking.duration;
+                  while (index + span < pageRows.length && !pageRows[index + span].session && pageRows[index + span].hour < end) span++;
+                }
+                return <td key={id} rowSpan={span}>
                   {booking ? <CalendarSlot booking={booking} date={date} manager={manager}
                     court={name} onRelease={() => setBlockedBooking(booking)} />
                     : <span className={styles.emptySlot}>{active ? emptyLabel : "Inactive"}</span>}

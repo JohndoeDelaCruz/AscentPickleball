@@ -33,8 +33,8 @@ function Hours({ end = false, value, onChange, index }: {
   const label = end ? "End time" : "Start time";
   return <label>{label}
     <select aria-label={label + ", block " + (index + 1)} value={value} onChange={e => onChange(Number(e.target.value))}>
-      {Array.from({ length: 24 }, (_, i) => {
-        const hour = end ? i + 1 : i;
+      {Array.from({ length: 48 }, (_, i) => {
+        const hour = (end ? i + 1 : i) / 2;
         return <option key={hour} value={hour}>{formatHour(hour)}{hour === 24 && " (next day)"}</option>;
       })}
     </select>
@@ -253,11 +253,11 @@ export function ScheduleEditor({ initial }: { initial: VenueSettings }) {
           {groups.flatMap(group => previewCourts.map(court => (
             <div key={group.days[0] + "-" + court?.id} className={s.trackRow}>
               <span>{dayLabel(group.days)}{court && <small className={s.trackCourt}>{court.name}</small>}</span>
-              <div className={s.track} style={{ gridTemplateColumns: "repeat(" + (24 - firstHour) + ", minmax(0, 1fr))" }}>
+              <div className={s.track} style={{ gridTemplateColumns: "repeat(" + (24 - firstHour) * 2 + ", minmax(0, 1fr))" }}>
                 {group.blocks.filter(block => !court || usesCourt(block, court.id)).map(block => {
                   const label = [dayLabel(group.days), court?.name, kindName[block.kind], timeRange(block), money(block.rate)].filter(Boolean).join(" · ");
                   return <button key={block.id} type="button" data-kind={block.kind} data-selected={block.id === editing}
-                    aria-label={"Edit " + label} title={label} style={{ gridColumn: (block.start - firstHour + 1) + " / span " + (block.end - block.start) }}
+                    aria-label={"Edit " + label} title={label} style={{ gridColumn: ((block.start - firstHour) * 2 + 1) + " / span " + (block.end - block.start) * 2 }}
                     onClick={() => edit(block.id, true)}>
                     <span>{money(block.rate)}</span>
                   </button>;

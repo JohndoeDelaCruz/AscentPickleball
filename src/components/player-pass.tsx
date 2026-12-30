@@ -1,4 +1,6 @@
 "use client";
+
+import { bookingTime } from "@/lib/booking-time";
 import { CardParticles } from "./card-particles";
 import { useState, useRef, useEffect } from "react";
 import { BadgeCheck, QrCode } from "lucide-react";
@@ -43,7 +45,7 @@ export function NextGame({date,hour,initialTime,fallback}:{date:string;hour:numb
     const timer=setInterval(()=>setNow(Date.now()),30000);
     return ()=>clearInterval(timer);
   },[]);
-  const minutes=Math.ceil((Date.parse(date+"T"+String(hour).padStart(2,"0")+":00:00+08:00")-now)/60000);
+  const minutes=Math.ceil((bookingTime(date, hour)-now)/60000);
   if(minutes<=0)return <>Check your booking for court details.</>;
   const hours=Math.floor(minutes/60);
   const time=hours ? hours+"h "+minutes%60+"m" : minutes+" min";

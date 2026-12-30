@@ -16,11 +16,11 @@ export function dayCourts(data:PosData, stats:DayInsights, date:string, currentH
     const slots=stats.schedule?.filter(b=>!b.court_ids || b.court_ids.includes(court.id))??[];
     const covers=(b:PosBooking,h:number)=>b.start_hour<=h && b.start_hour+b.duration>h;
     let total=0, reserved=0;
-    for (let hour=0;hour<24;hour++) {
+    for (let hour=0;hour<24;hour+=0.5) {
       if (!slots.some(b=>b.kind==="court" && b.start<=hour && b.end>hour)) continue;
       if (bookings.some(b=>b.status==="blocked" && covers(b,hour))) continue;
-      total++;
-      if (bookings.some(b=>b.status==="confirmed" && covers(b,hour))) reserved++;
+      total += 0.5;
+      if (bookings.some(b=>b.status==="confirmed" && covers(b,hour))) reserved += 0.5;
     }
     const now=currentHour;
     const occupied=now===null?null:bookings.find(b=>covers(b,now));

@@ -1,11 +1,12 @@
+import { bookingTime, halfHours } from "./booking-time";
 import { z } from "zod";
 import type { Availability, VenueSettings } from "./types";
 import { paymentOptionSchema } from "./payment";
-import { resolveSchedule, scheduleCourtParts } from "./schedule";
+import { rateParts, resolveSchedule, scheduleCourtParts } from "./schedule";
 
 export const TIME_ZONE = "Asia/Manila";
 export const maxCourtHours = 7;
-export const courtDurations = Array.from({ length: maxCourtHours }, (_, index) => index + 1);
+export const courtDurations = halfHours(1, maxCourtHours + 0.5);
 export function isValidDate(value: string | undefined): value is string {
   return z.iso.date().safeParse(value).success;
 }
@@ -23,9 +24,8 @@ const manilaHour = new Intl.DateTimeFormat("en-PH", { timeZone: TIME_ZONE, hour:
 
 export function upcomingBookingFilters(now: Date) {
   const today = localDate(now);
-  const hour = Number(manilaHour.format(now));
-  // Booking start times and durations are stored as whole hours.
-  const remainingToday = Array.from({ length: hour }, (_, start) =>
+  const hour = Number(manilaHour.format(now)) + (now.getUTCMinutes() >= 30 ? 0.5 : 0);
+  const remainingToday = halfHours(0, hour).map((start) =>
     `and(start_hour.eq.${start},duration.gt.${hour - start})`);
   remainingToday.push(`start_hour.gte.${hour}`);
   return {
@@ -54,7 +54,7 @@ export function formatDate(
   }).format(new Date(`${date}T12:00:00+08:00`));
 }
 export function formatHour(hour: number) {
-  return `${hour % 12 || 12}:00 ${hour < 12 || hour === 24 ? "AM" : "PM"}`;
+  return `${Math.floor(hour) % 12 || 12}:${Number.isInteger(hour) ? "00" : "30"} ${hour < 12 || hour === 24 ? "AM" : "PM"}`;
 }
 export function money(amount: number) {
   return new Intl.NumberFormat("en-PH", {
@@ -136,21 +136,7 @@ export function getPriceBreakdown(
       start,
       duration,
     );
-  return getRatePeriods(venue).flatMap((period) => {
-    const from = Math.max(start, period.start);
-    const to = Math.min(start + duration, period.end);
-    return to > from
-      ? [
-          {
-            start: from,
-            end: to,
-            rate: period.rate,
-            hours: to - from,
-            amount: Math.round(period.rate * (to - from) * 100) / 100,
-          },
-        ]
-      : [];
-  });
+  return rateParts(getRatePeriods(venue), start, duration);
 }
 export function calculateCourtTotal(
   venue: VenueSettings,
@@ -161,8 +147,8 @@ export function calculateCourtTotal(
 ) {
   const parts = getPriceBreakdown(venue, start, duration, date, court);
   if (
-    !Number.isInteger(start) ||
-    !Number.isInteger(duration) ||
+    !Number.isInteger(start * 2) || start < 0 || start + duration > 24 ||
+    !Number.isInteger(duration * 2) ||
     duration < 1 ||
     duration > maxCourtHours ||
     parts.reduce((sum, part) => sum + part.hours, 0) !== duration
@@ -173,11 +159,7 @@ export function calculateCourtTotal(
   );
 }
 export function isPastSlot(date: string, hour: number, now = new Date()) {
-  return (
-    new Date(
-      `${date}T${String(hour).padStart(2, "0")}:00:00+08:00`,
-    ).getTime() <= now.getTime()
-  );
+  return bookingTime(date, hour) <= now.getTime();
 }
 export function isWeekend(date: string) {
   const day = new Date(`${date}T12:00:00+08:00`).getUTCDay();
@@ -270,8 +252,8 @@ export const bookingSchema = z.object({
   equipment_quantity: z.number().int().min(0).max(100).optional(),
   court_id: z.coerce.number().int().min(1).max(32767),
   booking_date: z.iso.date(),
-  start_hour: z.coerce.number().int().min(0).max(23),
-  duration: z.coerce.number().int().min(1).max(maxCourtHours),
+  start_hour: z.coerce.number().multipleOf(0.5).min(0).max(23.5),
+  duration: z.coerce.number().multipleOf(0.5).min(1).max(maxCourtHours),
   expected_total_cents: z.number().int().min(1).max(9_999_999_999).optional(),
   customer_name: z
     .string()
@@ -298,7 +280,7 @@ export const openPlaySchema = bookingSchema
   })
   .extend({
     participant_count: z.coerce.number().int().min(1).max(20),
-    start_hour: z.coerce.number().int().min(0).max(23).optional(),
+    start_hour: z.coerce.number().multipleOf(0.5).min(0).max(23.5).optional(),
   });
 export function calculateReservationTotal(
   base: number,
@@ -337,18 +319,18 @@ export const settingsSchema = z
     ]),
     hourly_rate: z.number().positive().max(100000).nullable(),
     evening_hourly_rate: z.number().positive().max(100000),
-    evening_start_hour: z.number().int().min(1).max(23),
+    evening_start_hour: z.number().multipleOf(0.5).min(0.5).max(23.5),
     equipment_rental_price: z.number().min(0).max(100000),
     equipment_ball_count: z.number().int().min(1).max(20),
     private_court_capacity: z.number().int().min(1).max(100),
-    opening_hour: z.number().int().min(0).max(23).nullable(),
-    closing_hour: z.number().int().min(1).max(24).nullable(),
+    opening_hour: z.number().multipleOf(0.5).min(0).max(23.5).nullable(),
+    closing_hour: z.number().multipleOf(0.5).min(0.5).max(24).nullable(),
     hold_minutes: z.number().int().min(15).max(120),
     booking_enabled: z.boolean(),
     open_play_enabled: z.boolean(),
-    open_play_start_hour: z.number().int().min(0).max(23),
-    open_play_end_hour: z.number().int().min(1).max(24),
-    weekend_court_end_hour: z.number().int().min(0).max(23),
+    open_play_start_hour: z.number().multipleOf(0.5).min(0).max(23.5),
+    open_play_end_hour: z.number().multipleOf(0.5).min(0.5).max(24),
+    weekend_court_end_hour: z.number().multipleOf(0.5).min(0).max(23.5),
     open_play_price: z.number().positive().max(100000),
     open_play_capacity: z.number().int().min(1).max(100000).nullable(),
     gcash_name: z.string().trim().max(100),

@@ -144,11 +144,11 @@ export async function findWalkInCustomers(input: unknown): Promise<{ customers: 
 const memberQuoteFields = z.object({
   customerId: id,
   bookingDate: z.iso.date(),
-  startHour: z.int().min(0).max(23),
+  startHour: z.number().multipleOf(0.5).min(0).max(23.5),
   equipmentQuantity: z.int().min(0).max(100),
 });
 const memberQuoteRequest = z.discriminatedUnion("kind", [
-  memberQuoteFields.extend({ kind: z.literal("court"), courtId: z.int().min(1).max(32767).optional(), duration: z.int().min(1).max(maxCourtHours) }),
+  memberQuoteFields.extend({ kind: z.literal("court"), courtId: z.int().min(1).max(32767).optional(), duration: z.number().multipleOf(0.5).min(1).max(maxCourtHours) }),
   memberQuoteFields.extend({ kind: z.literal("open_play"), people: z.int().min(1).max(20) }),
 ]);
 const memberQuoteSchema = z.object({

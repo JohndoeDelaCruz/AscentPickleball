@@ -40,14 +40,16 @@ test("typed hold and player limits accept integers within the existing ranges", 
     { value: null },
   );
 });
-test("typed times accept AM/PM and 24-hour formats while keeping bookings on whole hours", () => {
+test("typed times accept AM/PM and 24-hour formats in half-hour increments", () => {
   const range = { min: 0, max: 23 };
   for (const value of ["4 PM", "4:00 PM", "4:00pm", "16:00", "16", " 16:00 "])
     assert.deepEqual(parseSettingHour(value, range), { value: 16 }, value);
   assert.deepEqual(parseSettingHour("12 PM", range), { value: 12 });
   assert.deepEqual(parseSettingHour("12 AM", range), { value: 0 });
   assert.deepEqual(parseSettingHour("6AM", range), { value: 6 });
-  for (const value of ["4:30 PM", "13 PM", "24:00", "25", "0 AM", "abc", ""])
+  assert.deepEqual(parseSettingHour("10:30 PM", range), { value: 22.5 });
+  assert.equal(formatSettingTime(22.5), "22:30");
+  for (const value of ["4:15 PM", "16:45", "24:30", "13 PM", "24:00", "25", "0 AM", "abc", ""])
     assert.ok(parseSettingHour(value, range).error, value);
 });
 test("closing midnight remains hour 24 and converted drafts retain server schedule validation", () => {

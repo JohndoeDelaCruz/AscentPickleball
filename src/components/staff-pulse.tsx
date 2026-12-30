@@ -103,7 +103,8 @@ export function StaffPulse({data,date,today,calendar,pending,stock,onPayments,on
   useEffect(()=>{
     if(!data.ready)return;
     const controller=new AbortController();
-    setTime(new Date(Date.now()+8*3600000).getUTCHours());
+    const local = new Date(Date.now()+8*3600000);
+    setTime(local.getUTCHours() + (local.getUTCMinutes() >= 30 ? 0.5 : 0));
     void createClient().rpc("staff_day_insights",{p_date:date}).abortSignal(controller.signal)
       .then(({data:result,error})=>{
         if(controller.signal.aborted)return;
@@ -117,7 +118,7 @@ export function StaffPulse({data,date,today,calendar,pending,stock,onPayments,on
   const courts=stats?dayCourts(data,stats,date,hour):[];
   const names=activeCourts(data.courts);
   const bookings=data.bookings.filter(b=>b.booking_date===date && b.status==="confirmed" &&
-    (hour===null || b.start_hour>=hour+1)).sort((a,b)=>a.start_hour-b.start_hour || a.customer_name.localeCompare(b.customer_name));
+    (hour===null || b.start_hour>hour)).sort((a,b)=>a.start_hour-b.start_hour || a.customer_name.localeCompare(b.customer_name));
   const balances=data.bookings.filter(b=>b.booking_date===date && b.status==="confirmed" && b.total_amount>b.paid_amount);
   return <>
     <div className={css.split}>

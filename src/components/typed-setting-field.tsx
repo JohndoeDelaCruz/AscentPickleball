@@ -63,7 +63,7 @@ export function TypedSettingField({
       aria-label={ariaLabel}
       ref={inputRef}
       type={kind === "hour" ? "time" : "text"}
-      step={kind === "hour" ? 3600 : undefined}
+      step={kind === "hour" ? 1800 : undefined}
       inputMode={
         kind === "hour" ? undefined : kind === "integer" ? "numeric" : "decimal"
       }

@@ -4,7 +4,7 @@ export type SettingInputResult =
 type InputRange = { min: number; max: number; optional?: boolean };
 
 export function formatSettingTime(hour: number | null) {
-  return hour === null ? "" : `${String(hour % 24).padStart(2, "0")}:00`;
+  return hour === null ? "" : `${String(Math.floor(hour) % 24).padStart(2, "0")}:${Number.isInteger(hour) ? "00" : "30"}`;
 }
 
 export function parseSettingNumber(
@@ -38,14 +38,15 @@ export function parseSettingHour(
   if (!draft) return optional ? { value: null } : { error: "Enter a time." };
   const match = /^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i.exec(draft);
   const invalid = {
-    error: "Enter a whole-hour time, such as 4:00 PM or 16:00.",
+    error: "Use 30-minute increments, such as 4:00 PM or 16:30.",
   };
-  if (!match || (match[2] !== undefined && match[2] !== "00")) return invalid;
+  if (!match || (match[2] !== undefined && match[2] !== "00" && match[2] !== "30")) return invalid;
   let hour = Number(match[1]);
   if (match[3]) {
     if (hour < 1 || hour > 12) return invalid;
     hour = (hour % 12) + (match[3].toLowerCase() === "pm" ? 12 : 0);
   }
+  if (match[2] === "30") hour += 0.5;
   // Closing/session-end midnight is the end of the day, saved as hour 24.
   if (hour === 0 && min > 0 && max === 24) hour = 24;
   if (hour < min || hour > max) return invalid;

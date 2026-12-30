@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { migrateVenue } from "./migrate-venue";
-import { calculateCourtTotal, courtScheduleLabel, privateEquipmentLimit } from "../src/lib/booking";
+import { addDays, calculateCourtTotal, courtScheduleLabel, privateEquipmentLimit } from "../src/lib/booking";
 import { resolveSchedule, scheduleConfigSchema } from "../src/lib/schedule";
 import { schedulePreview } from "../src/lib/schedule-preview";
 import { defaultVenue } from "../src/lib/types";
@@ -53,7 +53,7 @@ test("court assignments survive the Supabase booking, quote, and Paddle Stack pa
     await db.exec("update public.venue_settings set booking_enabled=true,gcash_name='Club',gcash_qr_url='https://example.com/qr.png'");
     const date = (await db.query<{ day: string }>("select ((now() at time zone 'Asia/Manila')::date+1)::text as day")).rows[0].day;
     const override = { id: "split", name: "Split evening", start_date: date, end_date: date, blocks: weekly };
-    const config = { weekly: [{ ...session, start: 0, end: 24 }], overrides: [override] };
+    const config = { weekly: [{ ...session, start: 0.5, end: 24 }], overrides: [override] };
     const save = (next: unknown, previous: unknown = null) =>
       call(manager, "save_court_schedule", [JSON.stringify(next), previous && JSON.stringify(previous)]);
     await assert.rejects(call(player, "save_court_schedule", [JSON.stringify(config), null]), /Staff access/);
@@ -65,7 +65,7 @@ test("court assignments survive the Supabase booking, quote, and Paddle Stack pa
     const schedule = await call<ReturnType<typeof resolveSchedule>>(player, "get_booking_schedule", [date]);
     assert.deepEqual(schedule.blocks.find(b => b.id === "play")?.court_ids, [2]);
     assert.equal(schedule.override?.id, "split");
-    const board = await call<string>(manager, "paddle_stack_open", [0, 24]);
+    const board = await call<string>(manager, "paddle_stack_open", [0.5, 24]);
     const result = await call<{ courts: { id: number }[] }>(manager, "get_paddle_stack", [board]);
     assert.deepEqual(result.courts.map(c => c.id), [2]);
     await assert.rejects(save({ ...config, weekly: [{ ...config.weekly[0], court_ids: [1] }] }, config), /Paddle Stack/);
@@ -91,5 +91,48 @@ test("court assignments survive the Supabase booking, quote, and Paddle Stack pa
     assert.deepEqual((await availability()).rows, [{ remaining: 9, conflict: false }]);
     assert.ok((await reserve(guest, { start_hour: 18, participant_count: 10 }, "reserve_open_play")).error);
     await assert.rejects(save({ ...config, overrides: [{ ...override, blocks: [second, session] }] }, config), /conflicts with reservation/);
+
+    // Keep the existing whole-hour reservations and add a split schedule on a new day.
+    const next = addDays(date, 1);
+    const split = [
+      { ...first, start: 16.5, end: 18, rate: 100.01 },
+      { ...first, id: "late", start: 18, end: 24, rate: 200.01 },
+      { ...second, start: 17, end: 18.5 },
+      { ...session, start: 18.5, end: 22.5 },
+    ];
+    const withSplit = (blocks: typeof split) => ({
+      ...config, overrides: [override, { ...override, id: "halves", start_date: next, end_date: next, blocks }],
+    });
+    await assert.rejects(save(withSplit([{ ...split[0], start: 16.25 }]), config), /30-minute/);
+    await save(withSplit(split), config);
+    const price = (start: number, duration: number, court = 1) =>
+      call<{ regularCents: number }>(manager, "pos_quote_member_walk_in", [player, next, start, duration, 0, court]);
+    assert.equal((await price(17.5, 1)).regularCents, 15001);
+    assert.equal((await price(17, 1.5, 2)).regularCents, 22500);
+    await assert.rejects(price(17.5, 1.5, 2), /available|court time/);
+    const sessions = await db.query<{ from_hour: number; to_hour: number }>(
+      "select start_hour::float as from_hour, end_hour::float as to_hour from public.get_open_play_sessions($1)", [next]);
+    assert.deepEqual(sessions.rows, [{ from_hour: 18.5, to_hour: 22.5 }]);
+    const latePlayer = randomUUID(), passHolder = randomUUID();
+    await db.query("insert into auth.users(id,email,email_confirmed_at) values ($1,'late@example.test',now()), ($2,'pass@example.test',now())", [latePlayer, passHolder]);
+    const book = (start: number, duration: number) =>
+      reserve(latePlayer, { booking_date: next, court_id: 1, start_hour: start, duration });
+    const privateBooking = await book(22.5, 1.5);
+    assert.ok(privateBooking.id, privateBooking.error);
+    assert.equal((await db.query<{ amount: number }>("select total_amount::float as amount from public.bookings where id=$1",
+      [privateBooking.id])).rows[0].amount, 300.02);
+    assert.match((await book(22, 1)).error ?? "", /available|taken|reserved|booked/i);
+    assert.ok((await book(20.25, 1)).error);
+    assert.ok((await book(20, 1.25)).error);
+    assert.ok((await book(20, 0.5)).error);
+    assert.ok(await call(manager, "reserve_staff_equipment_booking",
+      ["court", next, "Maintenance", "", 1, 21, 1.5, 1, false, true]));
+    assert.deepEqual((await db.query("select start_hour::float, duration::float from public.get_availability($1) order by start_hour", [next])).rows,
+      [{ start_hour: 21, duration: 1.5 }, { start_hour: 22.5, duration: 1.5 }]);
+    const pass = await reserve(passHolder, { booking_date: next, start_hour: 18.5, participant_count: 2 }, "reserve_open_play");
+    assert.ok(pass.id, pass.error);
+    assert.deepEqual((await db.query("select start_hour::float, duration::float, total_amount::float from public.bookings where id=$1",
+      [pass.id])).rows, [{ start_hour: 18.5, duration: 4, total_amount: 200 }]);
+    await assert.rejects(save(withSplit([{ ...split[0] }, { ...split[1], end: 23.5 }, ...split.slice(2)]), withSplit(split)), /conflicts with reservation/);
   } finally { await db.close(); }
 });

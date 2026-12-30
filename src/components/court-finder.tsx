@@ -28,10 +28,10 @@ export function useCourtFinder(enabled: boolean, venue: VenueSettings, date: str
       document.removeEventListener("visibilitychange",read);
     };
   },[enabled,today,revision]);
-  const hour = Math.floor(now.getTime()/3600000);
+  const halfHour = Math.floor(now.getTime()/1_800_000);
   const counts = useMemo(() => busy && enabled
-    ? availabilityStrip(venue,busy,duration,new Date(hour*3600000)) : undefined,
-    [busy,enabled,venue,duration,hour]);
+    ? availabilityStrip(venue,busy,duration,new Date(halfHour * 1_800_000)) : undefined,
+    [busy,enabled,venue,duration,halfHour]);
   return counts && available !== undefined ? {...counts,[date]:available} : counts;
 }
 

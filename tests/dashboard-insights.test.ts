@@ -31,6 +31,19 @@ test("shorter alternatives and day counts respect per-court gaps, holds, and ela
   assert.equal(courtOptions(venue,date,[],7,new Date(date+"T21:00:00+08:00")).length,0);
 });
 
+test("half-hour openings include the last full hour and respect adjacent reservations", () => {
+  const date = "2027-01-02";
+  const now = new Date(date + "T14:05:00+08:00");
+  const slots = [{ court_id: 1, start_hour: 16, duration: 3.5, status: "confirmed" as const }];
+  const options = courtOptions(venue, date, slots, 1.5, now).filter(item => item.court === 1);
+  assert.deepEqual(options.map(item => [item.hour, item.duration, item.total]),
+    [[14.5, 1.5, 300], [19.5, 1.5, 300], [15, 1, 200], [20, 1, 200]]);
+  const data = { bookings: [{ ...slots[0], booking_type: "court", booking_date: date }] } as PosData;
+  const stats = { schedule: [slot], playing: [] } as unknown as DayInsights;
+  const [row] = dayCourts(data, stats, date, 19.5);
+  assert.deepEqual([row.reserved, row.total, row.status], [3.5, 7, "Available"]);
+});
+
 test("utilization excludes blocked time and holds, and the heatmap preserves refunds",()=>{
   const date="2027-01-02";
   const data={bookings:["confirmed","blocked","awaiting_payment"].map((status,i)=>({

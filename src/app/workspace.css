@@ -585,6 +585,10 @@ dialog.court-time-modal .modal-heading h2 {
   grid-auto-columns: minmax(0, 1fr);
   gap: 8px;
 }
+.court-time-hours {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
 .court-time-types label, .court-time-hours label, .court-time-customer button {
   position: relative;
   display: flex;
@@ -773,7 +777,7 @@ dialog.court-time-modal .modal-heading h2 {
   .court-time-progress span { width: 20px; height: 20px; font-size: .7rem; }
   .court-time-scroll { padding-block: 16px; }
   .court-time-types label { flex-direction: column; gap: 5px; font-size: .79rem; min-height: 68px; }
-  .court-time-hours { gap: 5px; }
+  .court-time-hours { gap: 5px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .court-time-fields, .workspace-app .court-time-modal .field-grid { gap: 13px; }
   .court-time-modal .court-time-fields .field :is(input, select, textarea), .court-time-end {
     font-size: 1rem;

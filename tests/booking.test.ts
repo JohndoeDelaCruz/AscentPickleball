@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   addDays,
   bookingSchema,
+  courtDurations,
+  upcomingBookingFilters,
   canBook,
   calculateCourtTotal,
   calculateReservationTotal,
@@ -289,4 +291,35 @@ test("booking validation rejects invalid phones, court IDs, durations, and impos
       bookingSchema.safeParse({ ...valid, ...patch }).success,
       false,
     );
+});
+
+test("half-hour choices, Manila time boundaries and upcoming reservations stay aligned", () => {
+  assert.deepEqual(courtDurations, [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7]);
+  assert.deepEqual([0.5, 12.5, 22.5, 24].map(formatHour), ["12:30 AM", "12:30 PM", "10:30 PM", "12:00 AM"]);
+  const date = "2027-02-01";
+  const now = new Date("2027-02-01T22:30:00+08:00");
+  assert.equal(isPastSlot(date, 22.5, new Date(now.getTime() - 1)), false);
+  assert.equal(isPastSlot(date, 22.5, now), true);
+  assert.equal(isPastSlot(date, 24, now), false);
+  const filters = upcomingBookingFilters(now);
+  assert.equal(filters.hour, 22.5);
+  assert.match(filters.dateFilter, /and\(start_hour.eq.21.5,duration.gt.1\)/);
+  const input = { court_id: 1, booking_date: date, start_hour: 22.5, duration: 1.5,
+    customer_name: "Test Player", customer_phone: "09171234567" };
+  assert.ok(bookingSchema.safeParse(input).success);
+  assert.ok(openPlaySchema.safeParse({ ...input, participant_count: 2 }).success);
+  for (const duration of [0.5, 1.25, 7.5]) {
+    assert.equal(bookingSchema.safeParse({ ...input, duration }).success, false);
+  }
+  assert.equal(bookingSchema.safeParse({ ...input, start_hour: 22.25 }).success, false);
+});
+
+test("half hours prorate each rate and round the total only once", () => {
+  const venue = { ...defaultVenue, hourly_rate: 100.01, evening_hourly_rate: 200.01,
+    evening_start_hour: 16.5, closing_hour: 22.5 };
+  assert.equal(calculateCourtTotal(venue, 16, 1), 150.01);
+  assert.equal(calculateCourtTotal(venue, 16, 1, "2027-02-01"), 150.01);
+  assert.equal(calculateCourtTotal(venue, 21, 1.5), 300.02);
+  assert.equal(calculateCourtTotal(venue, 21.5, 1.5), null);
+  assert.equal(calculateCourtTotal(venue, 15.5, 7), 1300.07);
 });

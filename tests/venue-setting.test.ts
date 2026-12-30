@@ -35,8 +35,8 @@ test("individual Apply cannot update arbitrary columns or smuggle other fields t
 });
 
 test("individual time changes validate against saved session and opening hours", () => {
-  assert.deepEqual(venueSettingPatch(defaultVenue, "closing_hour", 23).data, {
-    closing_hour: 23,
+  assert.deepEqual(venueSettingPatch(defaultVenue, "closing_hour", 22.5).data, {
+    closing_hour: 22.5,
   });
   for (const [key, value] of [
     ["closing_hour", 15],
@@ -45,7 +45,7 @@ test("individual time changes validate against saved session and opening hours",
     ["open_play_start_hour", 17],
     ["weekend_court_end_hour", 10],
     ["open_play_end_hour", 23],
-    ["opening_hour", 6.5],
+    ["opening_hour", 6.25],
     ["closing_hour", null],
   ])
     assert.ok(

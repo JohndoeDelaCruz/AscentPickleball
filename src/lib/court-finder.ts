@@ -10,14 +10,15 @@ export type CourtOption = { court: number; name: string; hour: number; duration:
 export function courtOptions(venue: VenueSettings, date: string, slots: Availability[], duration: number, now: Date) {
   const choices: CourtOption[] = [];
   for (const {id, name} of activeCourts(venue.courts)) {
-    const hours = Array<boolean>(24).fill(false);
+    const hours = Array<boolean>(48).fill(false);
     for (const block of resolveSchedule(venue, date, id).blocks) {
-      if (block.kind === "court") hours.fill(true, block.start, block.end);
+      if (block.kind === "court") hours.fill(true, block.start * 2, block.end * 2);
     }
     let run = 0;
-    for (let hour = 23; hour >= 0; hour--) {
-      run = hours[hour] && isSlotAvailable(slots, id, hour, 1) && !isPastSlot(date, hour, now) ? run + 1 : 0;
-      if (!run) continue;
+    for (let tick = 47; tick >= 0; tick--) {
+      const hour = tick / 2;
+      run = hours[tick] && isSlotAvailable(slots, id, hour, 0.5) && !isPastSlot(date, hour, now) ? run + 0.5 : 0;
+      if (run < 1) continue;
       const length = Math.min(run, duration);
       const total = calculateCourtTotal(venue, hour, length, date, id);
       if (total !== null) choices.push({ court:id, name, hour, duration:length, total });

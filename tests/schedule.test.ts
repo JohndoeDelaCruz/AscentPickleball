@@ -145,7 +145,7 @@ test("private quotes split price changes, reject gaps and open-play boundaries, 
   assert.deepEqual(scheduleHours([]), []);
   assert.deepEqual(
     scheduleHours(venue.schedule_config.weekly),
-    Array.from({ length: 10 }, (_, i) => i + 14),
+    Array.from({ length: 20 }, (_, i) => i / 2 + 14),
   );
 });
 

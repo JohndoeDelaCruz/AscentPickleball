@@ -33,7 +33,7 @@ export function BookingOverview({
   const updatedTime = Math.max(now, clock);
   const { upcoming, payment, expired, next } = playerBookingActions(bookings, hold, updatedTime);
   const today = localDate(new Date(updatedTime));
-  const hour = Number(localHour.format(updatedTime));
+  const hour = Number(localHour.format(updatedTime)) + (new Date(updatedTime).getUTCMinutes() >= 30 ? 0.5 : 0);
   const deadline = Math.min(...[...(hold ? [hold] : []), ...upcoming]
     .map(unpaidHoldDeadline).filter((time): time is number => time !== undefined && time > updatedTime));
 

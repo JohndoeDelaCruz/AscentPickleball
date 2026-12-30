@@ -32,6 +32,8 @@ test("Ascent Club setup and account isolation", async (t) => {
     day = addDays(today, 2);
   try {
     await migrateVenue(db);
+    // The lesson and rewards fixtures need private courts at 9 AM even on weekends.
+    await db.exec("update public.venue_settings set open_play_enabled=false");
     for (const id of [manager, staff, alex, bea])
       await db.query("insert into auth.users(id,email_confirmed_at) values ($1,now())", [id]);
     await db.query("insert into public.staff_members(user_id,role) values($1,'manager'),($2,'cashier')", [
@@ -129,7 +131,7 @@ test("Ascent Club setup and account isolation", async (t) => {
     };
     await t.test("lesson availability, ownership and automatic cancellation", async () => {
       const booking = await reserve(day, "AP-TESTCOACH");
-      const args = { name: "Coach Kim", day, start: 10, end: 11, fee: 25000 };
+      const args = { name: "Coach Kim", day, start: 9.5, end: 11, fee: 25000 };
       await assert.rejects(act(manager, "coaching", "publish", { ...args, end: 10 }), /end time/);
       await act(manager, "coaching", "publish", args);
       await assert.rejects(act(manager, "coaching", "publish", { ...args, start: 9 }), /already/);

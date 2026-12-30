@@ -1,5 +1,7 @@
 "use client";
 
+import { halfHours } from "@/lib/booking-time";
+
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { ArrowRight, Ban, CalendarDays, Check, Clock3, Minus, Plus, UsersRound } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -12,7 +14,7 @@ import {
 import { activeCourts } from "@/lib/courts";
 import { paymentMethods } from "@/lib/finance";
 import { initialPaymentAmount } from "@/lib/payment";
-import { courtScopeLabel, resolveSchedule, scheduleHours, usesCourt } from "@/lib/schedule";
+import { courtScopeLabel, resolveSchedule, scheduleHours } from "@/lib/schedule";
 import type { PaymentOption, VenueSettings } from "@/lib/types";
 import { EquipmentRental } from "./equipment-rental";
 import { Modal } from "./modal";
@@ -85,10 +87,9 @@ export function CreateBookingModal({
   const stepTitle = ["Choose court time", blocked ? "Block details" : "Customer details", "Record payment"][step];
   const blocks = resolveSchedule(venue, bookingDate).blocks;
   const sessions = blocks.filter((block) => block.kind === "open_play" && !isPastSlot(bookingDate, block.end));
-  const startHours = (blocked ? Array.from({ length: 24 }, (_, hour) => hour) : scheduleHours(blocks))
-    .filter((hour) => !isPastSlot(bookingDate, hour) && (blocked || blocks.some(
-      (block) => block.kind === "court" && courtId !== undefined && usesCourt(block, courtId) && hour >= block.start && hour < block.end,
-    )));
+  const startHours = (blocked ? halfHours(0, 23.5) : scheduleHours(blocks))
+    .filter((hour) => !isPastSlot(bookingDate, hour) && (blocked ||
+      (courtId !== undefined && calculateCourtTotal(venue, hour, 1, bookingDate, courtId) !== null)));
   const selectedHour = startHours.includes(startHour) ? startHour : step === 0 ? startHours[0] : undefined;
   const session = sessions.find((item) => item.start === sessionStart) ?? (step === 0 ? sessions[0] : undefined);
   const count = session && sessionCount(attendance, bookingDate, session);
