@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { achievements, categories, highlights, upcoming } from "../src/lib/achievements";
+import { acknowledgeUnlocks, detectUnlocks } from "../src/lib/achievement-unlocks";
 import type { RecordStats } from "../src/lib/ascent-club";
 
 const fresh: RecordStats = {
@@ -83,4 +84,30 @@ test("missing recognition results stay unavailable instead of appearing locked",
   assert.equal(all.filter((a) => a.unavailable).length, 16);
   assert.ok(upcoming(all).every((a) => !a.unavailable));
   assert.equal(upcoming(all).length, 8);
+});
+
+test("first visit is silent and later unlocks are grouped without replaying", () => {
+  const old = { ...fresh, played: 24, wins: 9, streak: 2, partner: "Private name" };
+  const first = detectUnlocks(old, null);
+  assert.deepEqual(first.unlocked, []);
+  assert.equal(first.stored.includes("Private name"), false);
+  const after = { ...old, played: 25, wins: 10, streak: 3 };
+  const update = detectUnlocks(after, first.stored);
+  assert.deepEqual(update.unlocked.map(a => a.label).sort(), ["10 wins", "25 games", "Hot streak"]);
+  assert.deepEqual(detectUnlocks(after, update.stored).unlocked, update.unlocked);
+  const acknowledged = acknowledgeUnlocks(update.stored, update.unlocked);
+  assert.deepEqual(detectUnlocks(after, acknowledged).unlocked, []);
+  const corrected = detectUnlocks(old, acknowledged);
+  assert.deepEqual(detectUnlocks(after, corrected.stored).unlocked, []);
+  assert.deepEqual(detectUnlocks(after, "invalid").unlocked, []);
+});
+
+test("an unavailable category catches up independently without replaying old titles", () => {
+  const offline = { ...fresh, kudos: undefined, sessionTitles: undefined };
+  const initial = detectUnlocks(offline, null);
+  const restored = detectUnlocks({ ...fresh, kudos: 2, sessionTitles: 1, played: 1 }, initial.stored);
+  assert.deepEqual(restored.unlocked.map(a => a.label), ["First rally"]);
+  const missing = detectUnlocks(offline, restored.stored);
+  const later = detectUnlocks({ ...fresh, kudos: 3, sessionTitles: 1 }, missing.stored);
+  assert.deepEqual(later.unlocked.map(a => a.id), ["kudos-3"]);
 });

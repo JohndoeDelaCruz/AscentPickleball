@@ -5,6 +5,7 @@ import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { PlayerNavigation } from "@/components/player-navigation";
 import { PlayerServiceWorker } from "@/components/player-service-worker";
+import { AchievementEvents } from "@/components/club/achievement-events";
 import { ToastProvider } from "@/components/toast";
 import { getSession } from "@/lib/data";
 import "./globals.css";
@@ -62,7 +63,11 @@ export default async function RootLayout({
           Skip to content
         </a>
         <Header signedIn={Boolean(user)} staff={staff} />
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          {user && !staff && !user.is_anonymous ? (
+            <AchievementEvents key={user.id} userId={user.id}>{children}</AchievementEvents>
+          ) : children}
+        </ToastProvider>
         {user && !staff && <Suspense><PlayerNavigation /></Suspense>}
         <Footer signedIn={Boolean(user)} staff={staff} year={new Date().getFullYear()} />
         <PlayerServiceWorker />

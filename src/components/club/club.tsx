@@ -9,6 +9,7 @@ import { titles, type Actions, type ClubProps, type Responses, type View } from 
 import { Modal } from "../modal";
 import { Events } from "./events";
 import { Partners, Coaching, RewardDesk } from "./services";
+import { AchievementSnapshot } from "./achievement-events";
 import { AchievementCollection } from "./achievement-collection";
 import { PlayerStudio } from "./studio";
 import css from "./club.module.css";
@@ -188,6 +189,7 @@ function Section({
           )}
           {view === "rewards" && <RewardDesk {...actions} data={data as Responses["rewards"]} />}
           {view === "partners" && <Partners {...actions} data={data as Responses["partners"]} />}
+          {view === "player" && <AchievementSnapshot stats={data as Responses["player"]} />}
           {collection && <AchievementCollection stats={data as Responses["player"]} />}
           {!collection && (view === "player" || view === "wrapped") && (
             <PlayerStudio

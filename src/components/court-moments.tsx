@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useAchievementRefresh } from "./club/achievement-events";
 import { Trophy } from "lucide-react";
 import type { StackBoard, StackGame, StackPlayer } from "@/lib/paddle-stack";
 import { estimateWait, type Insights } from "@/lib/play-insights";
@@ -61,6 +62,7 @@ export function Wait({board,id}:{board:StackBoard;id:string}) {
 
 export function usePersonalSession(board:StackBoard|null) {
   const [mine,setMine]=useState<{session:string;data:Insights}>();
+  const refresh = useAchievementRefresh();
   const session=board?.id;
   // Public boards omit the staff game log. Standings change when games finish.
   const key=board?.rankings?.players.reduce((sum,p)=>sum+p.played,0) ?? board?.results[0]?.id;
@@ -77,5 +79,13 @@ export function usePersonalSession(board:StackBoard|null) {
     });
     return ()=>controller.abort();
   },[session,key,count,status]);
+  const games = mine?.session === session ? mine?.data.games.length : undefined;
+  const previous = useRef<{session:string; games:number; status:StackBoard["status"]} | null>(null);
+  useEffect(()=>{
+    if(!session || !status || games===undefined)return;
+    const before=previous.current;
+    if(before?.session===session && (games>before.games || (status==="closed" && before.status!=="closed")))refresh?.();
+    previous.current={session,games,status};
+  },[session,status,games,refresh]);
   return session && mine?.session===session?mine.data:undefined;
 }

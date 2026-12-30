@@ -1,6 +1,7 @@
 import { UsersRound, Swords } from "lucide-react";
 import { formatDate } from "@/lib/booking";
 import { sessionTotals, type Insights } from "@/lib/play-insights";
+import { AchievementSnapshot } from "./club/achievement-events";
 import { AchievementPreview } from "./club/achievement-preview";
 import type { RecordStats } from "@/lib/ascent-club";
 import css from "./player-progress.module.css";
@@ -28,6 +29,7 @@ export function PlayerProgress({insights,today,stats}:{
       </div>
       <p className={css.legend}>Wins <span>/</span> Games played</p>
     </>}
+    {stats && <AchievementSnapshot stats={stats}/>}
     <AchievementPreview stats={stats}/>
   </section>;
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { useAchievementRefresh } from "./club/achievement-events";
 import { Elapsed } from "./court-moments";
 import { NextGame } from "./player-pass";
 import { DashboardWelcome } from "./dashboard-welcome";
@@ -14,6 +15,7 @@ import { MatchTeams } from "./match-teams";
 import styles from "./paddle-stack.module.css";
 
 function useCurrentMatches(playerHome: boolean, initial: PlayerOpenPlay | null) {
+  const checkAchievements = useAchievementRefresh();
   const [snapshot, setSnapshot] = useState<PlayerOpenPlay | null>(initial);
   const [unavailable, setUnavailable] = useState(false);
 
@@ -22,6 +24,7 @@ function useCurrentMatches(playerHome: boolean, initial: PlayerOpenPlay | null) 
     const controller = new AbortController();
     let reading = false;
     let usePlayerHome = playerHome;
+    let previous = initial;
 
     async function read(): Promise<PlayerOpenPlay> {
       if (usePlayerHome) {
@@ -41,6 +44,12 @@ function useCurrentMatches(playerHome: boolean, initial: PlayerOpenPlay | null) 
       try {
         const data = await read();
         if (controller.signal.aborted) return;
+        if (playerHome && previous?.queue.some(entry =>
+          !data.queue.some(next => next.session_id === entry.session_id)
+          || (entry.status === "playing" && !data.queue.some(next =>
+            next.session_id === entry.session_id && next.status === "playing" && next.court_name === entry.court_name))
+        )) checkAchievements?.();
+        previous = data;
         setSnapshot(data);
         setUnavailable(false);
       } catch {
@@ -59,7 +68,7 @@ function useCurrentMatches(playerHome: boolean, initial: PlayerOpenPlay | null) 
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [playerHome, initial]);
+  }, [playerHome, initial, checkAchievements]);
 
   return { snapshot, unavailable };
 }
