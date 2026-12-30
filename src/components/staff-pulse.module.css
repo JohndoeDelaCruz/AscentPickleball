@@ -8,14 +8,85 @@
 .box button:hover,.box a:hover { text-decoration:underline; }
 .box small,.box p { display:block; font-size:.82rem; color:#576b60; }
 .box p { margin-top:18px; }
-.courts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,184px),1fr)); gap:18px; margin:20px 0 14px; }
-.courts>div { display:flex; align-items:center; gap:10px; }
-.courts strong,.agenda strong { display:block; overflow-wrap:anywhere; color:var(--ink); }
-.courts svg { width:40%; max-width:110px; flex:none; }
-.courts span { display:block; color:#19573f; font-size:.85rem; font-weight:650; }
-.todo { border-top:1px solid #e3eae0; margin-top:16px; padding-top:13px; flex-wrap:wrap; gap:7px; }
+.courts {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  list-style:none;
+  padding:0;
+  margin:12px 0 10px;
+  container-type:inline-size;
+}
+.court {
+  position:relative;
+  isolation:isolate;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:32px;
+  min-height:clamp(150px, 30cqi, 184px);
+  overflow:hidden;
+  border-radius:15px;
+  background:#123e30;
+  color:white;
+}
+.court:only-child { grid-column:1/-1; }
+.court img { z-index:-1; object-fit:cover; }
+.court .panorama { object-position:80% 45%; transform:scale(1.3); transform-origin:80% 45%; }
+.court .aerial { object-position:left 22%; transform:scale(1.32); transform-origin:left 44%; }
+.status {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  margin:12px 12px 0;
+  padding:5px 9px;
+  border-radius:20px;
+  background:#fff;
+  color:#173e2d;
+  font-size:.76rem;
+  line-height:1.3;
+  font-weight:700;
+}
+.status:is([data-status="Match live"],[data-status="Available"]) { background:#ceff73; }
+.status:is([data-status="Reserved"],[data-status="Open play"]) { background:#123e30; color:white; }
+.status:is([data-status="Blocked"],[data-status="On hold"]) { background:#ffe1a2; }
+.caption {
+  width:100%;
+  padding:40px 15px 14px;
+  background:linear-gradient(transparent,rgba(7,36,29,.82) 40px,#082f26);
+}
+.caption strong { display:block; font-size:1.35rem; line-height:1.18; letter-spacing:-.03em; overflow-wrap:anywhere; }
+.usage {
+  display:flex;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:2px 8px;
+  margin-top:5px;
+  font-size:.82rem;
+  font-weight:550;
+  font-variant-numeric:tabular-nums;
+}
+.usage b { color:#ceff73; font-size:.95rem; }
+@container (max-width:440px) {
+  .court { gap:20px; }
+  .caption { padding:40px 10px 12px; }
+  .caption strong { font-size:1.14rem; }
+  .status { margin:9px 9px 0; }
+  .usage { font-size:.78rem; gap:2px 4px; }
+  .usage b { font-size:.87rem; }
+  .booked { display:none; }
+}
+@container staff-overview (max-width:320px) {
+  .courts { grid-template-columns:minmax(0,1fr); }
+}
+.todo { margin-top:20px; flex-wrap:wrap; gap:10px 7px; }
 .todo strong { flex-basis:100%; }
+.todo strong:has(+span) { flex:1 0 auto; }
+.todo span { display:flex; gap:6px; align-items:center; font-size:.85rem; color:#17583e; font-weight:600; }
 .todo button,.todo a { background:#eef6e9; padding:8px 10px; font-size:.82rem; border-radius:9px; }
+.agenda strong { display:block; overflow-wrap:anywhere; color:var(--ink); }
 .agenda { margin-top:8px; max-height:218px; overflow-y:auto; }
 .agenda a { padding:11px 0; gap:14px; }
 .agenda a+a { border-top:1px solid var(--line); }

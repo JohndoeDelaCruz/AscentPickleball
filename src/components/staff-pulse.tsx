@@ -1,8 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, ChevronRight, Target, Pencil } from "lucide-react";
+import {
+  ArrowUpRight, Ban, CalendarCheck, Check, ChevronRight, CircleCheck,
+  Clock3, LockKeyhole, Pencil, Radio, Target, Users,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatDate, formatHour } from "@/lib/booking";
 import { activeCourts } from "@/lib/courts";
@@ -11,13 +15,34 @@ import { reservationsForDateHref } from "@/lib/workspace";
 import { dayCourts, heatRows, type DayInsights } from "@/lib/staff-insights";
 import css from "./staff-pulse.module.css";
 
-function Court({active}:{active:boolean}) {
-  return <svg viewBox="0 0 100 60" aria-hidden="true" width="98" height="60">
-    <rect width="100" height="60" rx="9" fill={active?"#174f40":"#dcebe1"}/>
-    <path d="M34 7h32v46H34z" fill={active?"#88bb59":"#bdd5c6"}/>
-    <path d="M7 7h86v46H7zM34 7v46M66 7v46M7 30h27M66 30h27M50 3v54" stroke={active?"#e7f8da":"#668879"} strokeWidth="1.6" fill="none"/>
-    {active && [[20,18],[26,43],[78,41],[76,16]].map(([x,y])=><circle key={x} cx={x} cy={y} r={4} fill="#ceff73"/>)}
-  </svg>;
+const statusIcons: Record<string, typeof Clock3> = {
+  "Match live": Radio,
+  "Open play": Users,
+  Available: Check,
+  Reserved: CalendarCheck,
+  Closed: LockKeyhole,
+  Blocked: Ban,
+};
+
+function Court({court}: {court: ReturnType<typeof dayCourts>[number]}) {
+  const {id, name, status, reserved, total} = court;
+  const Icon = statusIcons[status] ?? Clock3;
+  const aerial = id === 2;
+  return <li className={css.court}>
+    <Image src={aerial ? "/ascent-courts-hero.png" : "/ascent-courts-panorama.jpg"}
+      alt="" fill sizes="(max-width: 600px) 75vw, 480px"
+      className={aerial ? css.aerial : css.panorama} />
+    <span className={css.status} data-status={status}>
+      <Icon size={13} strokeWidth={2.4} aria-hidden="true" />{status}
+    </span>
+    <div className={css.caption}>
+      <strong>{name}</strong>
+      {total > 0 ? <div className={css.usage}>
+        <span>{reserved} / {total} hr<span className={css.booked}> booked</span></span>
+        <b>{Math.round(reserved / total * 100)}%</b>
+      </div> : <div className={css.usage}>No private hours</div>}
+    </div>
+  </li>;
 }
 
 function Heatmap({date,stats}:{date:string;stats:DayInsights}) {
@@ -103,13 +128,16 @@ export function StaffPulse({data,date,today,calendar,pending,stock,onPayments,on
   useEffect(()=>{
     if(!data.ready)return;
     const controller=new AbortController();
-    const local = new Date(Date.now()+8*3600000);
-    setTime(local.getUTCHours() + (local.getUTCMinutes() >= 30 ? 0.5 : 0));
     void createClient().rpc("staff_day_insights",{p_date:date}).abortSignal(controller.signal)
       .then(({data:result,error})=>{
         if(controller.signal.aborted)return;
         if(error || !result?.hours){setError(true);setStats(undefined);}
-        else {setStats(result);setError(false);}
+        else {
+          const local = new Date(Date.now()+8*3600000);
+          setTime(local.getUTCHours() + (local.getUTCMinutes() >= 30 ? 0.5 : 0));
+          setStats(result);
+          setError(false);
+        }
       });
     return ()=>controller.abort();
   },[data,date]);
@@ -120,28 +148,26 @@ export function StaffPulse({data,date,today,calendar,pending,stock,onPayments,on
   const bookings=data.bookings.filter(b=>b.booking_date===date && b.status==="confirmed" &&
     (hour===null || b.start_hour>hour)).sort((a,b)=>a.start_hour-b.start_hour || a.customer_name.localeCompare(b.customer_name));
   const balances=data.bookings.filter(b=>b.booking_date===date && b.status==="confirmed" && b.total_amount>b.paid_amount);
+  const caughtUp = !pending && !stock && !balances.length && data.paymentReviews;
   return <>
     <div className={css.split}>
       <section className={css.box}>
         <header><h2>{date===today?"Courts now":"Court utilization"}</h2><Link href={calendar}>Calendar <ArrowUpRight size={15}/></Link></header>
         {!error && !stats && <small role="status">Reading court status…</small>}
         {error && <small role="status">Court and collection insights unavailable. Refresh to retry.</small>}
-        {stats && <div className={css.courts}>
-          {courts.map(c=><div key={c.id}>
-            <Court active={["Reserved","Match live","Open play"].includes(c.status)}/>
-            <div><strong>{c.name}</strong><span>{c.status}</span>
-              <small>{c.total ? Math.round(c.reserved/c.total*100)+"% · "+c.reserved+"/"+c.total+" hr":"No private hours"}</small>
-            </div>
-          </div>)}
-        </div>}
-        {stats && <small>Confirmed private hours ÷ bookable hours. Blocks excluded.</small>}
+        {stats && (courts.length ? <>
+          <ul className={css.courts}>
+            {courts.map(court => <Court key={court.id} court={court} />)}
+          </ul>
+          <small>Confirmed private hours booked. Blocks excluded.</small>
+        </> : <p>No active courts.</p>)}
         <div className={css.todo}>
           <strong>Needs attention</strong>
+          {caughtUp && <span><CircleCheck size={16} aria-hidden="true" />All caught up</span>}
           {pending>0 && <button onClick={onPayments}>{pending} payment {pending===1?"review":"reviews"} <ChevronRight size={16}/></button>}
           {stock>0 && <button onClick={onInventory}>{stock} low-stock {stock===1?"item":"items"} <ChevronRight size={16}/></button>}
           {balances.length>0 && <Link href={reservationsForDateHref(date,balances.length===1?balances[0].reference:undefined)}>{balances.length} unpaid {balances.length===1?"balance":"balances"} <ChevronRight size={16}/></Link>}
           {!data.paymentReviews && <small>Payment reviews unavailable.</small>}
-          {!pending && !stock && !balances.length && data.paymentReviews && <small>All caught up</small>}
         </div>
       </section>
       <section className={css.box}>
