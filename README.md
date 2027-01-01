@@ -213,7 +213,9 @@ Apply `202611150033_membership_applications.sql` after 032. Signed-in customers 
 
 Apply `202611150034_membership_rate_limits.sql` after 033 and deploy the matching app. Membership starts, payment submissions, and cancellations each allow five attempts per account in a rolling ten-minute window. The database counts rejected requests and restricts customer mutations to the rate-limited entry point.
 
-Apply `202611150035_private_booking_member_discounts.sql` after 034 and deploy the matching app. Approved memberships valid on the play date receive online private court discounts. Annual members get ₱30 off bookings longer than an hour. Six-month members pay up to ₱170 per court per evening hour. The database saves the discount with the booking and checks the quoted total before creating the hold.
+Apply `202611150035_private_booking_member_discounts.sql` after 034 for online private court discounts. The database saves the discount with the booking and checks the quoted total before creating the hold.
+
+Apply [migration 084](supabase/migrations/202701010084_hourly_member_court_discounts.sql) after 083 for hourly private court discounts on new online and account-linked walk-in reservations. Both plans use the configured discount per hour, prorated for half hours. The standard ₱30 discount starts at one hour. At ₱200 per hour, a two-hour booking costs ₱340 before equipment.
 
 ## Main routes
 

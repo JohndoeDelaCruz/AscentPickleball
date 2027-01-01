@@ -35,7 +35,14 @@ test("a private reservation can end exactly when its court switches to shared pl
   assert.equal(schedulePreview([first, second, { ...session, court_ids: [1] }]).overlaps.size, 2);
 });
 
-test("court assignments survive the Supabase booking, quote, and Paddle Stack paths", async () => {
+async function withBookingDatabase(run: (context: {
+  db: PGlite;
+  manager: string;
+  player: string;
+  guest: string;
+  date: string;
+  call: <T>(user: string, rpc: string, args: unknown[]) => Promise<T>;
+}) => Promise<void>) {
   const db = new PGlite({ extensions: { btree_gist } });
   const manager = randomUUID(), player = randomUUID(), guest = randomUUID();
   async function call<T>(user: string, rpc: string, args: unknown[]) {
@@ -52,6 +59,58 @@ test("court assignments survive the Supabase booking, quote, and Paddle Stack pa
     await db.query("insert into public.staff_members(user_id,role) values($1,'manager')", [manager]);
     await db.exec("update public.venue_settings set booking_enabled=true,gcash_name='Club',gcash_qr_url='https://example.com/qr.png'");
     const date = (await db.query<{ day: string }>("select ((now() at time zone 'Asia/Manila')::date+1)::text as day")).rows[0].day;
+    await run({ db, manager, player, guest, date, call });
+  } finally { await db.close(); }
+}
+
+test("both member plans discount each private court hour online and at the counter", async () => {
+  await withBookingDatabase(async ({ db, manager, player, guest, date, call }) => {
+    const schedule = { weekly: [{ ...first, start: 16, end: 23 }], overrides: [] };
+    await call(manager, "save_court_schedule", [JSON.stringify(schedule), null]);
+    await db.exec("update public.venue_settings set equipment_rental_price = 30");
+    const quote = (user: string, duration: number, quantity = 0) =>
+      call<{ regularCents: number; discountCents: number; totalCents: number }>(
+        manager, "pos_quote_member_walk_in", [user, date, 16, duration, quantity, 1]);
+    assert.equal((await quote(player, 2)).totalCents, 40000);
+    for (const [account, plan] of [[player, "annual"], [guest, "six-month"]]) {
+      await db.query(`
+        insert into public.membership_applications (user_id, plan_id, plan_name, price_cents, status,
+          gcash_name, gcash_number, gcash_qr_url, payment_reference, submitted_at, reviewed_at, starts_on, expires_on)
+        values ($1, $2, 'Member plan', 50000, 'approved', 'Ascent', '', '', $3, now(), now(), $4::date - 1, $4::date + 90)`,
+        [account, plan, "MEMBER-" + plan, date]);
+      for (const duration of [1, 1.5, 2, 7]) {
+        const discount = await call(account, "get_private_booking_member_discount", [date, 16, duration, 1]);
+        assert.equal(Number(discount), 30 * duration);
+        assert.deepEqual(await quote(account, duration), {
+          regularCents: 20000 * duration, discountCents: 3000 * duration, totalCents: 17000 * duration,
+        });
+      }
+    }
+
+    const reserve = (expected: number) => call<{ id?: string; error?: string }>(
+      player, "request_customer_booking_v2", ["reserve_court", JSON.stringify({
+        booking_date: date, customer_name: "Member Online", customer_phone: "09171234567",
+        court_id: 1, start_hour: 16, duration: 2, expected_total_cents: expected, payment_option: "reservation_fee",
+      })]);
+    assert.match((await reserve(37000)).error ?? "", /price changed/);
+    const online = await reserve(34000);
+    assert.ok(online.id, online.error);
+    const amounts = async (id: string) => (await db.query(`
+      select membership_discount_amount::float as discount, total_amount::float as total,
+        initial_payment_amount::float as due from public.bookings where id = $1`, [id])).rows[0];
+    assert.deepEqual(await amounts(online.id), { discount: 60, total: 340, due: 170 });
+
+    await call(manager, "pos_open_shift", [0]);
+    const walkIn = await call<string>(manager, "pos_book_member_walk_in", [
+      randomUUID(), guest, date, "Member Walk In", "09171234567", 1, 18, 1.5, 1,
+      "full", "cash", "", true, 28500, 28500, "",
+    ]);
+    assert.deepEqual(await amounts(walkIn), { discount: 45, total: 285, due: 285 });
+  });
+});
+
+test("court assignments survive the Supabase booking, quote, and Paddle Stack paths", async () => {
+  await withBookingDatabase(async ({ db, manager, player, guest, date, call }) => {
     const override = { id: "split", name: "Split evening", start_date: date, end_date: date, blocks: weekly };
     const config = { weekly: [{ ...session, start: 0.5, end: 24 }], overrides: [override] };
     const save = (next: unknown, previous: unknown = null) =>
@@ -134,5 +193,5 @@ test("court assignments survive the Supabase booking, quote, and Paddle Stack pa
     assert.deepEqual((await db.query("select start_hour::float, duration::float, total_amount::float from public.bookings where id=$1",
       [pass.id])).rows, [{ start_hour: 18.5, duration: 4, total_amount: 200 }]);
     await assert.rejects(save(withSplit([{ ...split[0] }, { ...split[1], end: 23.5 }, ...split.slice(2)]), withSplit(split)), /conflicts with reservation/);
-  } finally { await db.close(); }
+  });
 });

@@ -58,6 +58,11 @@ test("the public court benefit shows saved terms and keeps custom membership ben
   const sixPublished = publishedMembershipDetails(six);
   assert.equal(sixPublished.benefits[0].title, "₱22.50 off private court bookings");
   assert.match(sixPublished.benefits[0].description, /at least 2 hours/);
+  const hourly = publishedMembershipDetails({ ...six, courtDiscountPerHour: true,
+    courtDiscount: { ...six.courtDiscount, amountCents: 3000, minHours: 1 } });
+  assert.equal(hourly.benefits[0].title, "₱30 off per private court hour");
+  assert.match(hourly.benefits[0].description, /at least 1 hour online or through staff/);
+  assert.match(hourly.redemption, /link your account at the counter/);
   assert.ok(!sixPublished.benefits.some((benefit) => benefit.title.includes("evening")));
   const disabled = publishedMembershipDetails({ ...six, courtDiscount: { ...six.courtDiscount, enabled: false } });
   assert.ok(!disabled.benefits.some((benefit) => benefit.title.includes("court bookings")));

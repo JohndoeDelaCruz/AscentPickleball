@@ -41,7 +41,7 @@ export const getMembershipPlans = cache(async (): Promise<MembershipPlan[]> => {
       const row = data.find(({ id }) => id === (plan.id === "annual"));
       if (!row || !Number.isInteger(row.revision)) return plan;
       const parsed = membershipDetailsSchema.safeParse(row.details ?? plan.details);
-      const perBooking = plan.id === "annual" || row.court_booking_discount_cents !== undefined;
+      const usesDiscountAmount = plan.id === "annual" || row.court_booking_discount_cents !== undefined;
       const discount = membershipCourtDiscountStateSchema.safeParse({ enabled: row.court_discount_enabled,
         amountCents: row.court_booking_discount_cents ?? row.court_discount_cents,
         minHours: row.court_discount_min_hours, revision: row.court_discount_revision });
@@ -50,9 +50,10 @@ export const getMembershipPlans = cache(async (): Promise<MembershipPlan[]> => {
         floorCents: row.open_play_member_floor_cents, revision: row.open_play_discount_revision,
       });
       return { ...plan, ...(parsed.success && { details: parsed.data, revision: row.revision }),
-        courtDiscount: perBooking && discount.success ? discount.data : null,
+        courtDiscount: usesDiscountAmount && discount.success ? discount.data : null,
+        courtDiscountPerHour: row.court_discount_per_hour === true,
         ...(openPlay.success && { openPlayDiscount: openPlay.data }),
-        ...(!perBooking && discount.success && { legacyCourtRates: {
+        ...(!usesDiscountAmount && discount.success && { legacyCourtRates: {
           daytime: row.court_daytime_cap_cents ?? null,
           evening: discount.data.enabled ? discount.data.amountCents : null,
         } }),

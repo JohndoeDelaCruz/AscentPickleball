@@ -85,7 +85,7 @@ export function MembershipDiscountEditor({ plan }: { plan: MembershipPlan }) {
           <span className="settings-card-icon"><KeyRound size={16} aria-hidden="true" /></span>
           <div>
             <h3 id={courtHeading}>Private court</h3>
-            <p>Once per eligible booking</p>
+            <p>{plan.courtDiscountPerHour ? "Half hours get half the discount" : "Once per eligible booking"}</p>
             {court && <label className={styles.discountToggle}>
               <input type="checkbox" checked={court.enabled} disabled={pending} aria-label="Enable private court discount"
                 onChange={(event) => setCourt({ ...court, enabled: event.target.checked })} /> Enabled
@@ -93,7 +93,7 @@ export function MembershipDiscountEditor({ plan }: { plan: MembershipPlan }) {
           </div>
         </div>
         {court ? <fieldset className={styles.discountFields} disabled={pending || !court.enabled} aria-labelledby={courtHeading}>
-          <DiscountAmountField label="Discount per booking" value={court.amount}
+          <DiscountAmountField label={plan.courtDiscountPerHour ? "Discount per hour" : "Discount per booking"} value={court.amount}
             onChange={(amount) => setCourt({ ...court, amount })} />
           <label className="field"><span>Minimum duration</span>
             <select value={court.minHours} onChange={(event) => setCourt({ ...court, minHours: Number(event.target.value) })}>

@@ -48,6 +48,7 @@ export type MembershipCourtDiscount = z.infer<typeof membershipCourtDiscountStat
 export type MembershipOpenPlayDiscount = z.infer<typeof membershipOpenPlayDiscountSchema>;
 export type MembershipPlan = { id: MembershipPlanId; details: MembershipDetails; revision: number | null;
   courtDiscount: MembershipCourtDiscount | null;
+  courtDiscountPerHour?: boolean;
   openPlayDiscount?: MembershipOpenPlayDiscount;
   legacyCourtRates?: { daytime: number | null; evening: number | null };
 };
@@ -150,6 +151,10 @@ function membershipCourtDiscountBenefits(plan: MembershipPlan): MembershipBenefi
     if (!discount.enabled) return [];
     const amount = money(discount.amountCents / 100);
     const minimum = discount.minHours;
+    if (plan.courtDiscountPerHour) {
+      return [{ icon, title: `${amount} off per private court hour`,
+        description: `Book at least ${minimum} ${minimum === 1 ? "hour" : "hours"} online or through staff with your account. Each extra half hour earns half the hourly discount.` }];
+    }
     return [{ icon, title: `${amount} off private court bookings`,
       description: `Save ${amount} once per online private court booking of at least ${minimum} ${minimum === 1 ? "hour" : "hours"}.` }];
   }
@@ -175,7 +180,11 @@ export function publishedMembershipDetails(plan: MembershipPlan): MembershipDeta
   }
   const benefits = [...discounts, ...details.benefits.filter((item) =>
     !isBuiltInCourtDiscountBenefit(plan, item) && !isBuiltInOpenPlayDiscountBenefit(plan, item))];
-  if (plan.id === "annual") return { ...details, benefits };
+  const defaultTerms = plan.id === "annual" ? defaultMembership : defaultSixMonthMembership;
+  const redemption = plan.courtDiscountPerHour && courtDiscount?.enabled && details.redemption === defaultTerms.redemption
+    ? "Sign in when booking online or ask staff to link your account at the counter. Your member rate applies automatically."
+    : details.redemption;
+  if (plan.id === "annual") return { ...details, benefits, redemption };
 
   const daytime = legacyCourtRates?.daytime != null;
   const evening = legacyCourtRates?.evening != null;
@@ -185,5 +194,5 @@ export function publishedMembershipDetails(plan: MembershipPlan): MembershipDeta
     home_summary: details.home_summary === defaultSixMonthMembership.home_summary
       ? `Member rates for open play${courtOffer}, free equipment use, and more.` : details.home_summary,
     redemption: !courtOffer && details.redemption === defaultSixMonthMembership.redemption
-      ? "Contact the Ascent team to redeem your membership perks." : details.redemption };
+      ? "Contact the Ascent team to redeem your membership perks." : redemption };
 }
