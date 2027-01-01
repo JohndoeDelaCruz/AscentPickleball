@@ -1117,7 +1117,7 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       assert.equal((await standings(latest.session)).find((player) => player.id === latest.player)?.name, fullName);
     });
 
-    await t.test("monthly rankings combine finalized sessions by account and preserve shared places", async () => {
+    await t.test("monthly rankings combine finalized sessions by account and preserve shared places", async (monthlyTest) => {
       const [first, second, newcomer] = Array.from({ length: 3 }, () => randomUUID());
       const firstAvatar = "data:image/webp;base64,AAAA";
       const newcomerAvatar = "data:image/webp;base64,AAAB";
@@ -1174,6 +1174,64 @@ test("Paddle Stack keeps the queue, court permissions, and final scores consiste
       assert.equal(me.point_difference, 14);
       assert.equal((await month(first, "2020-02-01")).players.find((player) => player.is_you)?.played, 1);
       assert.equal((await call<StackFinalResults>(customer, "paddle_stack_final_results", [firstSession])).matches?.length, 6);
+
+      monthlyTest.mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-17T08:00:00Z") });
+      try {
+        const november = await month(first, "2026-11-01");
+        assert.equal(november.minimum_matches, 6);
+        assert.equal(november.minimum_sessions, 2);
+
+        await addSession("2026-12-02", 6);
+        await addSession("2026-12-03", 6);
+        await addSession("2026-12-04", 6);
+        const fourthSession = await addSession("2026-12-05", 7);
+        const currentMonth = () => call<MonthlyLeaderboard>(first, "paddle_stack_monthly_leaderboard");
+        function myStanding({ players }: MonthlyLeaderboard) {
+          const player = players.find(({ is_you }) => is_you);
+          assert.ok(player);
+          return { played: player.played, sessions: player.sessions, place: player.place };
+        }
+        const fourSessions = await currentMonth();
+        assert.equal(fourSessions.month, "2026-12-01");
+        assert.equal(fourSessions.minimum_matches, 25);
+        assert.equal(fourSessions.minimum_sessions, 5);
+        assert.deepEqual(myStanding(fourSessions), { played: 25, sessions: 4, place: null });
+
+        const { rows: voidedMatches } = await db.query<{ id: string }>(`
+          update private.paddle_stack_games set voided_at = now()
+          where id in (select id from private.paddle_stack_games where session_id = $1 order by id limit 2)
+          returning id`, [fourthSession]);
+        await addSession("2026-12-06", 1);
+        const oneMatchShort = await currentMonth();
+        assert.deepEqual(myStanding(oneMatchShort), { played: 24, sessions: 5, place: null });
+
+        await db.query("update private.paddle_stack_games set voided_at = null where id = $1", [voidedMatches[0].id]);
+        const qualified = await currentMonth();
+        assert.deepEqual(myStanding(qualified), { played: 25, sessions: 5, place: 1 });
+        assert.equal((await month()).players.find((player) => player.is_you)?.place, 1);
+
+        monthlyTest.mock.timers.setTime(Date.parse("2026-12-31T16:00:00Z")); // Midnight in Manila
+        const january = await currentMonth();
+        assert.equal(january.month, "2027-01-01");
+        assert.equal(january.minimum_matches, 25);
+        assert.equal(january.minimum_sessions, 10);
+        const december = await month(first, "2026-12-31");
+        assert.equal(december.minimum_sessions, 5);
+        assert.deepEqual(myStanding(december), { played: 25, sessions: 5, place: 1 });
+
+        monthlyTest.mock.timers.setTime(Date.parse("2027-01-17T08:00:00Z"));
+        for (let day = 1; day <= 9; day++) {
+          await addSession(`2027-01-0${day}`, day <= 7 ? 3 : 2);
+        }
+        assert.deepEqual(myStanding(await currentMonth()), { played: 25, sessions: 9, place: null });
+        await addSession("2027-01-10", 1);
+        assert.deepEqual(myStanding(await currentMonth()), { played: 26, sessions: 10, place: 1 });
+
+        monthlyTest.mock.timers.setTime(Date.parse("2027-02-01T08:00:00Z"));
+        assert.equal((await currentMonth()).minimum_sessions, 10);
+      } finally {
+        monthlyTest.mock.timers.reset();
+      }
     });
   } finally {
     await db.close();
